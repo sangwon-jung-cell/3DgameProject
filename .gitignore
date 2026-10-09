@@ -110,3 +110,9 @@ InitTestScene*.unity*
 
 # macOS
 .DS_Store
+
+# Local / machine-specific
+.DS_Store
+mono_crash.*.json
+.claude/settings.local.json
+.mcp.json
