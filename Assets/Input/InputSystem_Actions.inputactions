@@ -117,9 +117,19 @@
                     "priority": 0
                 },
                 {
-                    "name": "CastSkill",
+                    "name": "MeleeAttack",
                     "type": "Button",
                     "id": "7ceb2e99-d480-4b9d-a077-87c9d72e415d",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "FireGun",
+                    "type": "Button",
+                    "id": "6c341a9c-d9db-4d25-bed1-f9d866a75ca9",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -537,12 +547,23 @@
                 },
                 {
                     "name": "",
-                    "id": "08b7cf37-db80-4b58-9519-7b4d7548ec5c",
+                    "id": "7027fc7f-0465-4e4b-a89d-d14e51887db5",
+                    "path": "<Keyboard>/q",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "MeleeAttack",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "1e27a51d-96fd-405f-9ea1-e4fed0bf1817",
                     "path": "<Mouse>/rightButton",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "CastSkill",
+                    "action": "FireGun",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

@@ -12,9 +12,6 @@ namespace Allike.Player
     [RequireComponent(typeof(Health))]
     public class PlayerMover : MonoBehaviour
     {
-        /// <summary>카메라에서 바닥을 찾을 때 쏘는 레이의 최대 길이 (m).</summary>
-        private const float PickRayDistance = 300f;
-
         /// <summary>레이가 맞은 지점에서 이 반경 안의 NavMesh를 목적지로 삼는다 (m).</summary>
         private const float NavMeshSampleRadius = 2f;
 
@@ -132,13 +129,12 @@ namespace Allike.Player
                 return false;
             }
 
-            Ray ray = viewCamera.ScreenPointToRay(inputReader.PointerPosition);
-            if (!Physics.Raycast(ray, out RaycastHit hit, PickRayDistance, groundMask, QueryTriggerInteraction.Ignore))
+            if (!PointerPicker.TryPickWorldPoint(viewCamera, inputReader.PointerPosition, groundMask, out Vector3 pickedPoint))
             {
                 return false;
             }
 
-            if (!NavMesh.SamplePosition(hit.point, out NavMeshHit navHit, NavMeshSampleRadius, NavMesh.AllAreas))
+            if (!NavMesh.SamplePosition(pickedPoint, out NavMeshHit navHit, NavMeshSampleRadius, NavMesh.AllAreas))
             {
                 return false;
             }

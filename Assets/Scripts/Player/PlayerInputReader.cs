@@ -13,7 +13,8 @@ namespace Allike.Player
         private const string PlayerMapName = "Player";
         private const string PointerPositionActionName = "PointerPosition";
         private const string MoveCommandActionName = "MoveCommand";
-        private const string CastSkillActionName = "CastSkill";
+        private const string MeleeAttackActionName = "MeleeAttack";
+        private const string FireGunActionName = "FireGun";
 
         [Tooltip("Assets/Input/InputSystem_Actions.inputactions")]
         [SerializeField] private InputActionAsset inputActions;
@@ -21,7 +22,8 @@ namespace Allike.Player
         private InputActionMap playerMap;
         private InputAction pointerPositionAction;
         private InputAction moveCommandAction;
-        private InputAction castSkillAction;
+        private InputAction meleeAttackAction;
+        private InputAction fireGunAction;
 
         /// <summary>입력을 읽을 준비가 됐는지. false면 에셋 연결이 빠진 것이다.</summary>
         public bool IsReady => playerMap != null;
@@ -37,11 +39,15 @@ namespace Allike.Player
         public bool IsMoveCommandHeld => moveCommandAction != null && moveCommandAction.IsPressed();
 
         /// <summary>
-        /// 스킬 버튼(우클릭)을 이번 프레임에 눌렀는지.
+        /// 근접 공격 키(Q)를 이번 프레임에 눌렀는지.
         /// 누르고 있는 동안 연타되지 않도록 '눌림 상태'가 아니라 '누른 순간'으로 노출한다.
         /// </summary>
-        public bool WasCastSkillPressedThisFrame =>
-            castSkillAction != null && castSkillAction.WasPressedThisFrame();
+        public bool WasMeleeAttackPressedThisFrame =>
+            meleeAttackAction != null && meleeAttackAction.WasPressedThisFrame();
+
+        /// <summary>사격 버튼(우클릭)을 이번 프레임에 눌렀는지.</summary>
+        public bool WasFireGunPressedThisFrame =>
+            fireGunAction != null && fireGunAction.WasPressedThisFrame();
 
         private void Awake()
         {
@@ -60,12 +66,15 @@ namespace Allike.Player
 
             pointerPositionAction = playerMap.FindAction(PointerPositionActionName);
             moveCommandAction = playerMap.FindAction(MoveCommandActionName);
-            castSkillAction = playerMap.FindAction(CastSkillActionName);
+            meleeAttackAction = playerMap.FindAction(MeleeAttackActionName);
+            fireGunAction = playerMap.FindAction(FireGunActionName);
 
-            if (pointerPositionAction == null || moveCommandAction == null || castSkillAction == null)
+            if (pointerPositionAction == null || moveCommandAction == null
+                || meleeAttackAction == null || fireGunAction == null)
             {
                 Debug.LogError(
-                    $"[{nameof(PlayerInputReader)}] '{PointerPositionActionName}' / '{MoveCommandActionName}' / '{CastSkillActionName}' 중 일부 액션을 찾을 수 없습니다.",
+                    $"[{nameof(PlayerInputReader)}] '{PointerPositionActionName}' / '{MoveCommandActionName}' / "
+                    + $"'{MeleeAttackActionName}' / '{FireGunActionName}' 중 일부 액션을 찾을 수 없습니다.",
                     this);
             }
         }

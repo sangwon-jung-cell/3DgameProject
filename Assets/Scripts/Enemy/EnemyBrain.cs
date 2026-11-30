@@ -43,6 +43,9 @@ namespace Allike.Enemy
         private Health health;
         private float repathTimer;
 
+        /// <summary>한 번이라도 맞았는지. 맞은 몬스터는 거리가 멀어져도 추적을 포기하지 않는다.</summary>
+        private bool isAlerted;
+
         public EnemyState State { get; private set; } = EnemyState.Idle;
 
         private void Awake()
@@ -57,11 +60,13 @@ namespace Allike.Enemy
 
         private void OnEnable()
         {
+            health.OnDamaged += HandleDamaged;
             health.OnDied += HandleDied;
         }
 
         private void OnDisable()
         {
+            health.OnDamaged -= HandleDamaged;
             health.OnDied -= HandleDied;
         }
 
@@ -90,7 +95,8 @@ namespace Allike.Enemy
                     break;
 
                 case EnemyState.Chase:
-                    if (distanceToTarget > stats.LoseTargetRange) { EnterState(EnemyState.Idle); }
+                    // 맞아서 경계된 몬스터는 사거리 밖으로 벗어나도 끝까지 쫓아온다.
+                    if (!isAlerted && distanceToTarget > stats.LoseTargetRange) { EnterState(EnemyState.Idle); }
                     else if (distanceToTarget <= stats.AttackRange) { EnterState(EnemyState.Attack); }
                     break;
 
@@ -180,6 +186,19 @@ namespace Allike.Enemy
             // ResetPath()가 isStopped를 false로 되돌리므로 순서가 중요하다.
             agent.ResetPath();
             agent.isStopped = true;
+        }
+
+        /// <summary>
+        /// 맞으면 거리와 무관하게 추적을 시작한다.
+        /// 이게 없으면 발견 거리(14m) 밖에서 총(사거리 20m)으로 일방적으로 저격할 수 있다.
+        /// </summary>
+        private void HandleDamaged(float amount)
+        {
+            if (State == EnemyState.Dead) { return; }
+
+            isAlerted = true;
+
+            if (State == EnemyState.Idle) { EnterState(EnemyState.Chase); }
         }
 
         private void HandleDied()

@@ -75,7 +75,7 @@ namespace Allike.Player
                 cooldownRemaining = Mathf.Max(0f, cooldownRemaining - Time.deltaTime);
             }
 
-            if (!inputReader.WasCastSkillPressedThisFrame) { return; }
+            if (!inputReader.WasMeleeAttackPressedThisFrame) { return; }
 
             if (!IsReady)
             {
