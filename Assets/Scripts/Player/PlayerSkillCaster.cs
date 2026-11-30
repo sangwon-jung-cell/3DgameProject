@@ -1,4 +1,5 @@
 using Allike.Combat;
+using Allike.Core;
 using UnityEngine;
 
 namespace Allike.Player
@@ -14,6 +15,7 @@ namespace Allike.Player
         [SerializeField] private PlayerInputReader inputReader;
 
         private SkillExecutor executor;
+        private Health health;
         private float cooldownRemaining;
 
         /// <summary>남은 재사용 대기시간 (초). UI 표시용.</summary>
@@ -47,6 +49,23 @@ namespace Allike.Player
             }
 
             executor = new SkillExecutor(skill.MaxTargets);
+            health = GetComponent<Health>();
+        }
+
+        private void OnEnable()
+        {
+            if (health != null) { health.OnDied += HandleDied; }
+        }
+
+        private void OnDisable()
+        {
+            if (health != null) { health.OnDied -= HandleDied; }
+        }
+
+        /// <summary>죽은 플레이어는 스킬을 쓰지 못한다. 각 컴포넌트가 자기 몫의 사망 처리를 한다.</summary>
+        private void HandleDied()
+        {
+            enabled = false;
         }
 
         private void Update()

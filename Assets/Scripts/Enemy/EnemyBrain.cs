@@ -177,8 +177,9 @@ namespace Allike.Enemy
         {
             if (!agent.isOnNavMesh) { return; }
 
-            agent.isStopped = true;
+            // ResetPath()가 isStopped를 false로 되돌리므로 순서가 중요하다.
             agent.ResetPath();
+            agent.isStopped = true;
         }
 
         private void HandleDied()

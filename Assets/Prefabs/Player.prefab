@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 1026319851922015687}
   - component: {fileID: 2833569906319618999}
   - component: {fileID: 1828572747066769226}
+  - component: {fileID: 3125114805904279051}
   m_Layer: 2
   m_Name: Player
   m_TagString: Player
@@ -185,3 +186,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Player.PlayerSkillCaster
   skill: {fileID: 11400000, guid: fb7b679bd6b1647ec91f0346f7819ce7, type: 2}
   inputReader: {fileID: 1026319851922015687}
+--- !u!114 &3125114805904279051
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3427220560855904790}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2fc0ec15ef8a42d4ad1a39d8560491a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Core.Health
+  fallbackMaxHealth: 100

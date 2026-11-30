@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 8018070801011354516}
   - component: {fileID: 1710616063453516532}
   - component: {fileID: 6484043931722090810}
+  - component: {fileID: 7679380016479388815}
   m_Layer: 8
   m_Name: Enemy_Grunt
   m_TagString: Untagged
@@ -166,3 +167,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Enemy.EnemyBrain
   stats: {fileID: 11400000, guid: 175c4b8e9b8cc4f9b88b2d5cc52ebb20, type: 2}
   target: {fileID: 0}
+--- !u!114 &7679380016479388815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6910925691957373962}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5670c1271e3a4f02a260c894a395be3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Enemy.EnemyAttacker
+  attackSkill: {fileID: 11400000, guid: 67b6c663de2ba4cb283da154abc615c3, type: 2}
