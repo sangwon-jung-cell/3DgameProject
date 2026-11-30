@@ -37,6 +37,11 @@ namespace Allike.Enemy
         [Min(0.02f)]
         [SerializeField] private float repathInterval = 0.2f;
 
+        [Header("사망")]
+        [Tooltip("사망 후 오브젝트가 사라지기까지의 시간 (초). 나중에 사망 연출을 넣을 자리")]
+        [Min(0f)]
+        [SerializeField] private float despawnDelay = 0.4f;
+
         public float MaxHealth => maxHealth;
         public float MoveSpeed => moveSpeed;
         public float AngularSpeed => angularSpeed;
@@ -45,6 +50,7 @@ namespace Allike.Enemy
         public float LoseTargetRange => loseTargetRange;
         public float AttackRange => attackRange;
         public float RepathInterval => repathInterval;
+        public float DespawnDelay => despawnDelay;
 
         private void OnValidate()
         {

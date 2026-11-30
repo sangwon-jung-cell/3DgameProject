@@ -163,6 +163,12 @@ namespace Allike.Enemy
                 case EnemyState.Dead:
                     StopAgent();
                     agent.enabled = false;
+
+                    // 시체가 살아있는 몬스터의 길을 막거나 클릭을 가로채지 않도록 한다.
+                    foreach (Collider bodyCollider in GetComponentsInChildren<Collider>())
+                    {
+                        bodyCollider.enabled = false;
+                    }
                     break;
             }
         }
@@ -179,6 +185,9 @@ namespace Allike.Enemy
         {
             EnterState(EnemyState.Dead);
             Debug.Log($"[{nameof(EnemyBrain)}] {name} 사망.", this);
+
+            // 사망 처리를 Health가 아니라 구독자가 결정한다는 설계에 따라 여기서 제거한다.
+            Destroy(gameObject, stats.DespawnDelay);
         }
 
         private void ApplyStats()
