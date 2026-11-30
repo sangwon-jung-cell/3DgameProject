@@ -10,27 +10,45 @@
 - 이동: 플레이어·몬스터 모두 NavMesh (AI Navigation 패키지) 사용.
   플레이어는 마우스 클릭 지점으로 이동 (디아블로 방식), CharacterController 미사용
 - 에디터 조작: Unity MCP 서버로 Claude가 에디터를 직접 조작
+- UI: TextMeshPro (Essentials 임포트 완료, `Assets/TextMesh Pro/`)
+
+## 조작 (InputSystem_Actions의 Player 맵)
+| 액션 | 바인딩 | 동작 |
+|---|---|---|
+| MoveCommand | 좌클릭 | 클릭 지점으로 이동 (누르고 있으면 계속 갱신) |
+| FireGun | 우클릭 | 히트스캔 사격 |
+| MeleeAttack | Q | 근접 범위 공격 |
+| Reload | R | 재장전 |
 
 # 폴더 구조
 ```
 Assets/
 ├── Scripts/
 │   ├── Core/       Health, IDamageable
-│   ├── Player/     PlayerInputReader, PlayerMover, PlayerSkillCaster, PlayerStats(SO)
-│   ├── Combat/     SkillData(SO), SkillExecutor
+│   ├── Player/     PlayerInputReader, PlayerMover, PlayerSkillCaster,
+│   │               PlayerGunner, PlayerStats(SO), PointerPicker(static)
+│   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), HitscanTracer
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker
-│   └── Camera/     TopDownCameraFollow
+│   ├── Camera/     TopDownCameraFollow
+│   └── UI/         AmmoHud
 ├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/
 ├── Prefabs/        Player.prefab, Enemy_Grunt.prefab
 ├── Scenes/         Sandbox.unity
 ├── Settings/       URP 설정 (기존)
 ├── Input/          InputSystem_Actions.inputactions
-├── Materials/      구분용 단색 머티리얼
+├── Materials/      구분용 단색 머티리얼 (M_Tracer는 URP Unlit)
+├── TextMesh Pro/   TMP Essentials (자동 생성, 직접 편집 금지)
 ├── Editor/TemporaryGeneratedScripts/   임시 에디터 스크립트 전용
 └── Plugins/        MCP 플러그인
 ```
-- 네임스페이스는 Scripts 하위 폴더와 1:1 대응: `Allike.Core`, `Allike.Player`, `Allike.Combat`, `Allike.Enemy`, `Allike.CameraSystem` (`Allike.Camera`는 `UnityEngine.Camera`와 충돌하므로 사용 금지)
+- 네임스페이스는 Scripts 하위 폴더와 1:1 대응: `Allike.Core`, `Allike.Player`, `Allike.Combat`, `Allike.Enemy`, `Allike.CameraSystem`, `Allike.UI` (`Allike.Camera`는 `UnityEngine.Camera`와 충돌하므로 사용 금지)
 - Assembly Definition은 슬라이스 단계에서 사용하지 않음
+
+## 레이어
+| # | 이름 | 용도 |
+|---|---|---|
+| 8 | Enemy | 몬스터. 플레이어 스킬·탄의 타격 대상 |
+| 9 | Player | 플레이어. 몬스터 공격의 타격 대상이자 자기 레이캐스트에서는 제외 |
 
 # 코딩 컨벤션
 - C# 네이밍은 Unity 표준 컨벤션 따르기 (PascalCase 클래스/메서드, camelCase 필드)
@@ -39,17 +57,35 @@ Assets/
 - 아이템/스킬/몬스터 스탯 등은 하드코딩 대신 ScriptableObject로 분리
 - 매직 넘버 대신 상수나 설정값으로 관리
 
-# 설계 원칙 (슬라이스)
-- **ScriptableObject**: 인스턴스 간 공유되는 정의/튜닝값 (최대 HP, 속도, 데미지, 쿨다운 등)
-- **MonoBehaviour**: 씬 오브젝트에 붙어야 하거나 Unity 라이프사이클이 필요한 것 (입력, 이동, NavMeshAgent 조작, 현재 HP 등 인스턴스 상태)
-- **일반 C# 클래스**: Unity 오브젝트 없이 동작하는 로직 (예: `SkillExecutor`)
+# 설계 원칙
+- **ScriptableObject**: 인스턴스 간 공유되는 정의/튜닝값 (최대 HP, 속도, 데미지, 쿨다운, 탄약 등)
+- **MonoBehaviour**: 씬 오브젝트에 붙어야 하거나 Unity 라이프사이클이 필요한 것 (입력, 이동, NavMeshAgent 조작, 현재 HP·탄약 등 인스턴스 상태)
+- **일반 C# 클래스**: Unity 오브젝트 없이 동작하는 로직 (예: `SkillExecutor`, `PointerPicker`)
 - 데미지는 `IDamageable` 인터페이스를 통해서만 전달. `Health`는 HP 보관 + `OnDamaged`/`OnDied` 이벤트만 발행하고 사망 처리는 구독자가 결정
-- 스킬은 근접 범위 공격(시전자 주변 원형 히트, `Physics.OverlapSphere`)으로 고정
+- 공격 방식은 두 가지
+  - **범위 근접**: 시전자 주변 원형 히트 (`Physics.OverlapSphere`). `SkillData` + `SkillExecutor`. 플레이어 근접과 몬스터 공격이 같은 코드를 공유
+  - **히트스캔 사격**: 커서 방향 수평 레이캐스트. `GunData` + `PlayerGunner`. 벽·장애물에 막히고 `HitscanTracer`가 예광선을 보여줌
 - 몬스터 AI는 `EnemyBrain` 단일 상태 머신: Idle → Chase → Attack → Dead
+  - 거리 판정만 하고 시야(LoS) 검사는 하지 않음. 우회는 NavMesh가 처리
+  - **맞으면 거리와 무관하게 경계**되어 끝까지 추적 (총 사거리 20m > 발견 거리 14m라서 없으면 일방적 저격이 가능해짐)
+- UI는 폴링하지 않고 이벤트 구독으로 갱신 (`OnAmmoChanged` 등). 초기 표시는 `Awake` 순서가 보장되지 않으므로 `Start`에서 맞춤
+- 자원을 소모하는 메서드는 호출자를 믿지 말고 스스로 검사 (예: `PlayerGunner.Fire`의 탄약 가드)
 
-# 슬라이스에서 의도적으로 제외한 것
-- 인벤토리/아이템, 레벨/경험치, 다중 스킬 슬롯, 스킬 트리
-- 애니메이션 (캡슐/큐브 프리미티브로 진행), UI, 오디오, VFX (SkillData에 이펙트 프리팹 슬롯만 비워둠)
+# 현재 튜닝값
+| 대상 | 값 |
+|---|---|
+| PlayerStats | HP 100, 이동속도 6 |
+| EnemyStats_Grunt | HP 40, 이동속도 4.3, 발견 14m / 포기 18m / 공격 2m, 경로갱신 0.2초, 소멸 0.4초 |
+| Skill_Swing (플레이어 근접) | 데미지 15, 반경 3m, 쿨다운 0.6초 |
+| Skill_EnemyClaw (몬스터) | 데미지 8, 반경 2.2m, 쿨다운 1.2초 |
+| Gun_Pistol | 데미지 20, 사거리 20m, 쿨다운 1초, 탄창 8발, 총 24발, 재장전 1.2초 |
+| 씬 배치 | 몬스터 7마리 (시작 2 / 동쪽 2 / 북서 3) |
+
+# 의도적으로 제외한 것
+- 인벤토리/아이템, 레벨/경험치, 스킬 트리
+- 탄약 보충 수단 (24발 소진 시 근접만 남음)
+- 애니메이션 (캡슐/큐브 프리미티브로 진행), 오디오, VFX (SkillData에 이펙트 프리팹 슬롯만 비워둠)
+- HP UI (탄약 UI만 있음. 플레이어 피격은 `PlayerMover`의 콘솔 로그로 대체 — UI 생기면 제거할 임시 코드)
 - 세이브/로드, 씬 전환, 게임 매니저 싱글톤, 오브젝트 풀링, 스포너 (몬스터는 씬에 직접 배치)
 
 # 작업 규칙
@@ -58,25 +94,35 @@ Assets/
 - .meta 파일은 Unity가 자동 생성하므로 직접 만들지 않는다
 - 스크립트 작성 후 컴파일 에러는 MCP 콘솔 조회 또는 ~/Library/Logs/Unity/Editor.log로 확인
 - 한 번에 한 커밋씩만 진행하고, 사용자가 Play로 확인한 뒤 다음 커밋으로 넘어간다
+- 씬을 수정했으면 사용자가 커밋하기 전에 알린다 (커밋 4에 몬스터 배치가 섞여 들어간 전례 있음)
 
-# 현재 진행 단계
+# 진행 상황
 - 버티컬 슬라이스 목표: 캐릭터 1명 + 스킬 1개 + 몬스터 1종 + 작은 맵 1개
-- 설계 확정 완료 (2026-09-18). 아래 커밋 순서대로 진행하며 완료 시 체크
-- 각 커밋은 에디터 Play로 눈으로 확인 가능한 단위로 자름
+- 설계 확정 2026-09-18, **슬라이스 완료 2026-11-30**
 
-| # | 커밋 | 내용 | 확인 | 상태 |
-|---|---|---|---|---|
-| 0 | chore: 폴더 구조 정리 | 폴더 생성, inputactions 이동, 씬 이름 Sandbox로 변경, 미커밋 변경사항 정리 | 컴파일 에러 없음 | [x] |
-| 1 | feat: 샌드박스 맵 및 NavMesh 베이크 | Plane + 벽 + 조명, NavMeshSurface 베이크 | NavMesh 표시됨 | [ ] |
-| 2 | feat: Health 및 IDamageable | Core 스크립트 2개 | 컴파일 | [ ] |
-| 3 | feat: 플레이어 클릭 이동 | PlayerStats SO, PlayerInputReader, PlayerMover, Player 프리팹 | 클릭한 지점으로 이동 | [ ] |
-| 4 | feat: 탑다운 카메라 추적 | TopDownCameraFollow | 카메라 추적 | [ ] |
-| 5 | feat: 몬스터 추적 AI | EnemyStats SO, EnemyBrain, Enemy 프리팹, 씬에 3마리 배치 | 몬스터가 벽 우회하며 추적 | [ ] |
-| 6 | feat: 스킬 시전 및 몬스터 사망 | SkillData SO, SkillExecutor, PlayerSkillCaster | 클릭 → 몬스터 HP 감소 → 사라짐 | [ ] |
-| 7 | feat: 몬스터 공격 및 플레이어 사망 | EnemyAttacker, 플레이어 사망 시 로그 + 이동 정지 | 둘러싸이면 사망 | [ ] |
-| 8 | chore: 스탯 튜닝 및 슬라이스 마무리 | SO 수치 조정, 히트 범위 Gizmo | 30초 플레이 루프 확인 | [ ] |
+| # | 커밋 | 상태 |
+|---|---|---|
+| 0 | chore: 폴더 구조 정리 | [👌] |
+| 1 | feat: 샌드박스 맵 및 NavMesh 베이크 | [👌] |
+| 2 | feat: Health 및 IDamageable | [👌] |
+| 3 | feat: 플레이어 클릭 이동 | [👌] |
+| 4 | feat: 탑다운 카메라 추적 | [👌] |
+| 5 | feat: 몬스터 추적 AI | [👌] |
+| 6 | feat: 스킬 시전 및 몬스터 사망 | [👌] |
+| 7 | feat: 몬스터 공격 및 플레이어 사망 | [👌] |
+| 8 | chore: 스탯 튜닝 및 슬라이스 마무리 | [👌] |
+| 9 | feat: 히트스캔 총기 추가 및 피격 시 몬스터 경계 | [👌] *계획 외 추가* |
+| 10 | feat: 탄약 시스템 및 탄약 HUD | [👌] *계획 외 추가* |
 
-- 다음 작업: 커밋 1
+- 다음 작업: 미정. 아래 열린 항목부터 상의할 것
+
+## 열린 항목
+- 체감 피드백 대기 중: 재장전 1.2초 / 발사 쿨다운 1초, 몬스터 이동속도 4.3
+- 탄약 보충 수단 (아이템 드롭? 리필 지점?) — 없으면 24발 후 근접만 남음
+- HP UI (현재 콘솔 로그로만 확인 가능)
+- Cinemachine 교체 검토 (슬라이스 완료했으므로 가능)
 
 # 기타 참고사항
 - 기능 하나씩 작게 요청하고 리뷰하는 방식 선호
+- MCP 플러그인 토큰이 만료된 적 있음. 명령이 안 먹으면 AI Game Developer 창에서 재로그인
+- Play 모드에서 에디터가 포커스를 잃으면 Input System이 마우스를 리셋해 입력 시뮬레이션이 씹힌다. 실제 키 입력 검증은 사용자가 직접 해야 함
