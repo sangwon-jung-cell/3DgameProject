@@ -226,10 +226,16 @@ namespace Allike.Enemy
         {
             if (stats == null) { return; }
 
-            Gizmos.color = Color.yellow;
+            // 노랑 = 플레이어를 발견하는 거리
+            Gizmos.color = new Color(1f, 0.92f, 0.2f, 0.7f);
             Gizmos.DrawWireSphere(transform.position, stats.DetectionRange);
 
-            Gizmos.color = Color.red;
+            // 주황 = 추적을 포기하는 거리
+            Gizmos.color = new Color(1f, 0.6f, 0.1f, 0.4f);
+            Gizmos.DrawWireSphere(transform.position, stats.LoseTargetRange);
+
+            // 빨강 = 멈춰서 공격 자세를 잡는 거리 (실제 타격 범위는 EnemyAttacker가 그린다)
+            Gizmos.color = new Color(1f, 0.2f, 0.2f, 0.9f);
             Gizmos.DrawWireSphere(transform.position, stats.AttackRange);
         }
     }

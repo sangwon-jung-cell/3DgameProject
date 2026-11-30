@@ -71,7 +71,8 @@ namespace Allike.Enemy
         {
             if (attackSkill == null) { return; }
 
-            Gizmos.color = new Color(1f, 0.1f, 0.1f, 0.9f);
+            // 자홍 = 실제 타격이 닿는 범위. EnemyBrain의 빨강(멈추는 거리)과 구분한다.
+            Gizmos.color = new Color(1f, 0.2f, 0.8f, 0.9f);
             Gizmos.DrawWireSphere(transform.position, attackSkill.Radius);
         }
     }

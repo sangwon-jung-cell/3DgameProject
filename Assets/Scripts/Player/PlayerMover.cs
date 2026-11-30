@@ -51,11 +51,13 @@ namespace Allike.Player
 
         private void OnEnable()
         {
+            health.OnDamaged += HandleDamaged;
             health.OnDied += HandleDied;
         }
 
         private void OnDisable()
         {
+            health.OnDamaged -= HandleDamaged;
             health.OnDied -= HandleDied;
         }
 
@@ -70,6 +72,15 @@ namespace Allike.Player
             {
                 agent.SetDestination(destination);
             }
+        }
+
+        /// <summary>
+        /// 피격 피드백. 슬라이스에는 HP UI가 없어서 콘솔 로그가 유일한 전달 수단이다.
+        /// UI가 생기면 이 로그는 지운다.
+        /// </summary>
+        private void HandleDamaged(float amount)
+        {
+            Debug.Log($"[{nameof(PlayerMover)}] 피격 -{amount} → HP {health.CurrentHealth}/{health.MaxHealth}", this);
         }
 
         /// <summary>

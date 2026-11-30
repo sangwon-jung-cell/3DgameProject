@@ -19,5 +19,5 @@ MonoBehaviour:
   cooldown: 1.2
   targetMask:
     serializedVersion: 2
-    m_Bits: 4
+    m_Bits: 512
   effectPrefab: {fileID: 0}
