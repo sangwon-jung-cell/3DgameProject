@@ -1,0 +1,58 @@
+using UnityEngine;
+
+namespace Allike.Enemy
+{
+    /// <summary>몬스터 1종의 공유 튜닝값. 인스턴스별 상태는 EnemyBrain과 Health가 들고 있는다.</summary>
+    [CreateAssetMenu(fileName = "EnemyStats", menuName = "Allike/Enemy Stats")]
+    public class EnemyStats : ScriptableObject
+    {
+        [Header("체력")]
+        [Min(1f)]
+        [SerializeField] private float maxHealth = 40f;
+
+        [Header("이동")]
+        [Min(0.1f)]
+        [SerializeField] private float moveSpeed = 3.5f;
+
+        [Min(0f)]
+        [SerializeField] private float angularSpeed = 720f;
+
+        [Min(0.1f)]
+        [SerializeField] private float acceleration = 20f;
+
+        [Header("인지")]
+        [Tooltip("플레이어를 발견하는 거리 (m). 시야 판정은 하지 않으므로 벽 너머도 감지하고, 우회는 NavMesh가 처리한다")]
+        [Min(0.1f)]
+        [SerializeField] private float detectionRange = 14f;
+
+        [Tooltip("추적을 포기하는 거리 (m). 발견 거리보다 커야 경계선에서 Idle↔Chase가 깜빡이지 않는다")]
+        [Min(0.1f)]
+        [SerializeField] private float loseTargetRange = 18f;
+
+        [Tooltip("멈춰서 공격 자세를 잡는 거리 (m). 실제 공격은 커밋 7의 EnemyAttacker가 담당한다")]
+        [Min(0.1f)]
+        [SerializeField] private float attackRange = 2f;
+
+        [Tooltip("추적 중 목적지를 다시 계산하는 간격 (초). 매 프레임 경로를 다시 깔면 비싸다")]
+        [Min(0.02f)]
+        [SerializeField] private float repathInterval = 0.2f;
+
+        public float MaxHealth => maxHealth;
+        public float MoveSpeed => moveSpeed;
+        public float AngularSpeed => angularSpeed;
+        public float Acceleration => acceleration;
+        public float DetectionRange => detectionRange;
+        public float LoseTargetRange => loseTargetRange;
+        public float AttackRange => attackRange;
+        public float RepathInterval => repathInterval;
+
+        private void OnValidate()
+        {
+            // 포기 거리가 발견 거리보다 짧으면 매 프레임 발견/포기를 반복한다.
+            loseTargetRange = Mathf.Max(loseTargetRange, detectionRange);
+
+            // 공격 사거리가 발견 거리보다 길면 Chase 상태를 건너뛰어 버린다.
+            attackRange = Mathf.Min(attackRange, detectionRange);
+        }
+    }
+}

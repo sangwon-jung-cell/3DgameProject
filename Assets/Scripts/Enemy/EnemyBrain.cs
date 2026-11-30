@@ -1,0 +1,226 @@
+using Allike.Core;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace Allike.Enemy
+{
+    /// <summary>몬스터의 행동 상태.</summary>
+    public enum EnemyState
+    {
+        /// <summary>플레이어를 아직 발견하지 못했다. 제자리 대기.</summary>
+        Idle,
+
+        /// <summary>플레이어를 향해 NavMesh 경로로 이동한다.</summary>
+        Chase,
+
+        /// <summary>사거리 안이다. 멈춰서 플레이어를 바라본다.</summary>
+        Attack,
+
+        /// <summary>사망. 더 이상 어떤 전이도 일어나지 않는다.</summary>
+        Dead
+    }
+
+    /// <summary>
+    /// 몬스터 단일 상태 머신: Idle → Chase → Attack → Dead.
+    /// 거리만으로 판정하며 시야(Line of Sight) 검사는 하지 않는다 — 벽 우회는 NavMesh가 처리한다.
+    /// </summary>
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(NavMeshAgent))]
+    [RequireComponent(typeof(Health))]
+    public class EnemyBrain : MonoBehaviour
+    {
+        private const string PlayerTag = "Player";
+
+        /// <summary>공격 사거리 경계에서 Chase↔Attack이 깜빡이지 않도록 두는 여유 (m).</summary>
+        private const float AttackRangeBuffer = 0.5f;
+
+        [SerializeField] private EnemyStats stats;
+
+        [Tooltip("비워두면 Awake에서 Player 태그를 가진 오브젝트를 찾는다.")]
+        [SerializeField] private Transform target;
+
+        private NavMeshAgent agent;
+        private Health health;
+        private float repathTimer;
+
+        public EnemyState State { get; private set; } = EnemyState.Idle;
+
+        private void Awake()
+        {
+            agent = GetComponent<NavMeshAgent>();
+            health = GetComponent<Health>();
+
+            if (target == null) { TryResolveTargetByTag(); }
+
+            ApplyStats();
+        }
+
+        private void OnEnable()
+        {
+            health.OnDied += HandleDied;
+        }
+
+        private void OnDisable()
+        {
+            health.OnDied -= HandleDied;
+        }
+
+        private void Update()
+        {
+            if (State == EnemyState.Dead) { return; }
+
+            if (target == null)
+            {
+                EnterState(EnemyState.Idle);
+                return;
+            }
+
+            float distanceToTarget = Vector3.Distance(transform.position, target.position);
+            UpdateState(distanceToTarget);
+            TickCurrentState();
+        }
+
+        /// <summary>거리에 따른 상태 전이만 판단한다. 실제 행동은 TickCurrentState가 한다.</summary>
+        private void UpdateState(float distanceToTarget)
+        {
+            switch (State)
+            {
+                case EnemyState.Idle:
+                    if (distanceToTarget <= stats.DetectionRange) { EnterState(EnemyState.Chase); }
+                    break;
+
+                case EnemyState.Chase:
+                    if (distanceToTarget > stats.LoseTargetRange) { EnterState(EnemyState.Idle); }
+                    else if (distanceToTarget <= stats.AttackRange) { EnterState(EnemyState.Attack); }
+                    break;
+
+                case EnemyState.Attack:
+                    if (distanceToTarget > stats.AttackRange + AttackRangeBuffer) { EnterState(EnemyState.Chase); }
+                    break;
+            }
+        }
+
+        private void TickCurrentState()
+        {
+            switch (State)
+            {
+                case EnemyState.Chase:
+                    TickChase();
+                    break;
+
+                case EnemyState.Attack:
+                    FaceTarget();
+                    break;
+            }
+        }
+
+        private void TickChase()
+        {
+            // 매 프레임 SetDestination을 부르면 경로를 계속 다시 깐다. 간격을 두고 갱신한다.
+            repathTimer -= Time.deltaTime;
+            if (repathTimer > 0f) { return; }
+
+            repathTimer = stats.RepathInterval;
+
+            if (agent.isOnNavMesh) { agent.SetDestination(target.position); }
+        }
+
+        /// <summary>Y축만 돌려 플레이어 쪽을 본다. 기울어지면 캡슐이 바닥을 파고든다.</summary>
+        private void FaceTarget()
+        {
+            Vector3 toTarget = target.position - transform.position;
+            toTarget.y = 0f;
+
+            if (toTarget.sqrMagnitude < Mathf.Epsilon) { return; }
+
+            Quaternion desired = Quaternion.LookRotation(toTarget, Vector3.up);
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation, desired, stats.AngularSpeed * Time.deltaTime);
+        }
+
+        private void EnterState(EnemyState next)
+        {
+            if (State == next) { return; }
+
+            State = next;
+
+            switch (next)
+            {
+                case EnemyState.Idle:
+                    StopAgent();
+                    break;
+
+                case EnemyState.Chase:
+                    // 즉시 경로를 깔도록 타이머를 비운다.
+                    repathTimer = 0f;
+                    if (agent.isOnNavMesh) { agent.isStopped = false; }
+                    break;
+
+                case EnemyState.Attack:
+                    StopAgent();
+                    break;
+
+                case EnemyState.Dead:
+                    StopAgent();
+                    agent.enabled = false;
+                    break;
+            }
+        }
+
+        private void StopAgent()
+        {
+            if (!agent.isOnNavMesh) { return; }
+
+            agent.isStopped = true;
+            agent.ResetPath();
+        }
+
+        private void HandleDied()
+        {
+            EnterState(EnemyState.Dead);
+            Debug.Log($"[{nameof(EnemyBrain)}] {name} 사망.", this);
+        }
+
+        private void ApplyStats()
+        {
+            if (stats == null)
+            {
+                Debug.LogError($"[{nameof(EnemyBrain)}] {name}: EnemyStats가 비어 있습니다. 몬스터가 동작하지 않습니다.", this);
+                enabled = false;
+                return;
+            }
+
+            agent.speed = stats.MoveSpeed;
+            agent.angularSpeed = stats.AngularSpeed;
+            agent.acceleration = stats.Acceleration;
+
+            // 사거리 안에서 멈추는 건 상태 머신이 하므로 에이전트 자체는 목적지까지 간다.
+            agent.stoppingDistance = 0f;
+
+            health.Initialize(stats.MaxHealth);
+        }
+
+        private void TryResolveTargetByTag()
+        {
+            GameObject tagged = GameObject.FindGameObjectWithTag(PlayerTag);
+            if (tagged != null)
+            {
+                target = tagged.transform;
+                return;
+            }
+
+            Debug.LogError($"[{nameof(EnemyBrain)}] {name}: 추적 대상이 비어 있고 '{PlayerTag}' 태그를 가진 오브젝트도 없습니다.", this);
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (stats == null) { return; }
+
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawWireSphere(transform.position, stats.DetectionRange);
+
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(transform.position, stats.AttackRange);
+        }
+    }
+}
