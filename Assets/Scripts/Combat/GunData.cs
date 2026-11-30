@@ -26,6 +26,19 @@ namespace Allike.Combat
         [Tooltip("탄이 맞을 수 있는 레이어. 벽·장애물도 포함해야 탄이 막힌다")]
         [SerializeField] private LayerMask hitMask = ~0;
 
+        [Header("탄약")]
+        [Tooltip("탄창 1개에 들어가는 탄 수")]
+        [Min(1)]
+        [SerializeField] private int magazineSize = 8;
+
+        [Tooltip("시작할 때 가진 총 탄약 수 (장전된 탄창 포함). 24발이면 8발 장전 + 예비 16발")]
+        [Min(0)]
+        [SerializeField] private int startingTotalAmmo = 24;
+
+        [Tooltip("재장전에 걸리는 시간 (초). 이 동안에는 쏠 수 없다")]
+        [Min(0.1f)]
+        [SerializeField] private float reloadDuration = 1.2f;
+
         [Header("총구")]
         [Tooltip("몸 중심에서 위아래로 얼마나 떨어진 곳에서 쏘는지 (m). 0이면 몬스터 캡슐 중심과 같은 높이라 수평 사격이 정확히 맞는다")]
         [SerializeField] private float muzzleHeightOffset = 0f;
@@ -38,6 +51,9 @@ namespace Allike.Combat
         public float Damage => damage;
         public float Range => range;
         public float Cooldown => cooldown;
+        public int MagazineSize => magazineSize;
+        public int StartingTotalAmmo => startingTotalAmmo;
+        public float ReloadDuration => reloadDuration;
         public LayerMask HitMask => hitMask;
         public float MuzzleHeightOffset => muzzleHeightOffset;
         public float MuzzleForward => muzzleForward;

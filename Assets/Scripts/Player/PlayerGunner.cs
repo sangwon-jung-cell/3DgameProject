@@ -1,3 +1,4 @@
+using System;
 using Allike.Combat;
 using Allike.Core;
 using UnityEngine;
@@ -23,11 +24,29 @@ namespace Allike.Player
 
         private Health health;
         private float cooldownRemaining;
+        private float reloadRemaining;
 
-        /// <summary>남은 재장전 시간 (초). UI 표시용.</summary>
+        /// <summary>남은 발사 대기시간 (초).</summary>
         public float CooldownRemaining => cooldownRemaining;
 
-        public bool IsReady => cooldownRemaining <= 0f;
+        /// <summary>탄창에 남은 탄 수.</summary>
+        public int AmmoInMagazine { get; private set; }
+
+        /// <summary>탄창 밖에 남은 예비 탄 수.</summary>
+        public int ReserveAmmo { get; private set; }
+
+        /// <summary>탄창 최대치. UI가 GunData를 직접 참조하지 않도록 여기서 알려준다.</summary>
+        public int MagazineSize => gun != null ? gun.MagazineSize : 0;
+
+        public bool IsReloading => reloadRemaining > 0f;
+
+        /// <summary>발사도 재장전도 불가능한 완전 탄약 고갈 상태.</summary>
+        public bool IsOutOfAmmo => AmmoInMagazine <= 0 && ReserveAmmo <= 0;
+
+        public bool IsReady => cooldownRemaining <= 0f && !IsReloading && AmmoInMagazine > 0;
+
+        /// <summary>탄약 수나 재장전 상태가 바뀔 때마다 발행. UI가 매 프레임 폴링하지 않도록 한다.</summary>
+        public event Action OnAmmoChanged;
 
         private void Awake()
         {
@@ -50,6 +69,10 @@ namespace Allike.Player
             if (viewCamera == null) { viewCamera = Camera.main; }
 
             health = GetComponent<Health>();
+
+            // 보유 탄약 중 한 탄창분을 먼저 장전한다. 24발 / 탄창 8발이면 8 + 예비 16.
+            AmmoInMagazine = Mathf.Min(gun.MagazineSize, gun.StartingTotalAmmo);
+            ReserveAmmo = gun.StartingTotalAmmo - AmmoInMagazine;
         }
 
         private void OnEnable()
@@ -69,13 +92,65 @@ namespace Allike.Player
                 cooldownRemaining = Mathf.Max(0f, cooldownRemaining - Time.deltaTime);
             }
 
+            TickReload();
+
+            if (inputReader.WasReloadPressedThisFrame) { TryStartReload(); }
+
             if (!inputReader.WasFireGunPressedThisFrame) { return; }
+
+            // 빈 탄창으로 방아쇠를 당기면 알아서 재장전한다.
+            if (AmmoInMagazine <= 0)
+            {
+                TryStartReload();
+                return;
+            }
 
             if (!IsReady) { return; }
 
             if (!TryGetAimDirection(out Vector3 direction)) { return; }
 
             Fire(direction);
+        }
+
+        private void TickReload()
+        {
+            if (reloadRemaining <= 0f) { return; }
+
+            reloadRemaining = Mathf.Max(0f, reloadRemaining - Time.deltaTime);
+
+            if (reloadRemaining <= 0f) { FinishReload(); }
+        }
+
+        /// <summary>재장전을 시작한다. 이미 가득 찼거나 예비 탄이 없으면 아무 일도 일어나지 않는다.</summary>
+        public bool TryStartReload()
+        {
+            // 꺼진 상태(사망 등)에서는 Update가 돌지 않아 재장전이 끝나지 않는다.
+            if (!isActiveAndEnabled) { return false; }
+
+            if (IsReloading) { return false; }
+
+            if (AmmoInMagazine >= gun.MagazineSize) { return false; }
+
+            if (ReserveAmmo <= 0)
+            {
+                Debug.Log($"[{nameof(PlayerGunner)}] 예비 탄약이 없습니다.", this);
+                return false;
+            }
+
+            reloadRemaining = gun.ReloadDuration;
+            OnAmmoChanged?.Invoke();
+            return true;
+        }
+
+        private void FinishReload()
+        {
+            int needed = gun.MagazineSize - AmmoInMagazine;
+            int loaded = Mathf.Min(needed, ReserveAmmo);
+
+            AmmoInMagazine += loaded;
+            ReserveAmmo -= loaded;
+
+            OnAmmoChanged?.Invoke();
         }
 
         /// <summary>커서가 가리키는 지점을 향한 수평 방향을 구한다.</summary>
@@ -99,7 +174,14 @@ namespace Allike.Player
 
         private void Fire(Vector3 direction)
         {
+            // 호출하는 쪽을 믿지 않는다. 탄을 소모하는 메서드가 직접 확인해야
+            // 다른 경로로 불려도 탄약이 음수로 내려가지 않는다.
+            if (AmmoInMagazine <= 0 || IsReloading) { return; }
+
             cooldownRemaining = gun.Cooldown;
+
+            AmmoInMagazine--;
+            OnAmmoChanged?.Invoke();
 
             // 쏜 방향을 바라보게 한다. 판정은 방향으로 하므로 연출용이다.
             transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
@@ -138,6 +220,7 @@ namespace Allike.Player
         /// <summary>죽은 플레이어는 총을 쏘지 못한다.</summary>
         private void HandleDied()
         {
+            reloadRemaining = 0f;
             enabled = false;
         }
 

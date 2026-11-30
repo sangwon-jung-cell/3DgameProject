@@ -15,6 +15,7 @@ namespace Allike.Player
         private const string MoveCommandActionName = "MoveCommand";
         private const string MeleeAttackActionName = "MeleeAttack";
         private const string FireGunActionName = "FireGun";
+        private const string ReloadActionName = "Reload";
 
         [Tooltip("Assets/Input/InputSystem_Actions.inputactions")]
         [SerializeField] private InputActionAsset inputActions;
@@ -24,6 +25,7 @@ namespace Allike.Player
         private InputAction moveCommandAction;
         private InputAction meleeAttackAction;
         private InputAction fireGunAction;
+        private InputAction reloadAction;
 
         /// <summary>입력을 읽을 준비가 됐는지. false면 에셋 연결이 빠진 것이다.</summary>
         public bool IsReady => playerMap != null;
@@ -49,6 +51,10 @@ namespace Allike.Player
         public bool WasFireGunPressedThisFrame =>
             fireGunAction != null && fireGunAction.WasPressedThisFrame();
 
+        /// <summary>재장전 키(R)를 이번 프레임에 눌렀는지.</summary>
+        public bool WasReloadPressedThisFrame =>
+            reloadAction != null && reloadAction.WasPressedThisFrame();
+
         private void Awake()
         {
             if (inputActions == null)
@@ -68,13 +74,14 @@ namespace Allike.Player
             moveCommandAction = playerMap.FindAction(MoveCommandActionName);
             meleeAttackAction = playerMap.FindAction(MeleeAttackActionName);
             fireGunAction = playerMap.FindAction(FireGunActionName);
+            reloadAction = playerMap.FindAction(ReloadActionName);
 
             if (pointerPositionAction == null || moveCommandAction == null
-                || meleeAttackAction == null || fireGunAction == null)
+                || meleeAttackAction == null || fireGunAction == null || reloadAction == null)
             {
                 Debug.LogError(
                     $"[{nameof(PlayerInputReader)}] '{PointerPositionActionName}' / '{MoveCommandActionName}' / "
-                    + $"'{MeleeAttackActionName}' / '{FireGunActionName}' 중 일부 액션을 찾을 수 없습니다.",
+                    + $"'{MeleeAttackActionName}' / '{FireGunActionName}' / '{ReloadActionName}' 중 일부 액션을 찾을 수 없습니다.",
                     this);
             }
         }
