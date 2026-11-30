@@ -1,0 +1,89 @@
+using System;
+using UnityEngine;
+
+namespace Allike.Core
+{
+    /// <summary>
+    /// 현재 HP를 보관하고 변화를 이벤트로 알리기만 한다.
+    /// 사망 시 오브젝트를 어떻게 처리할지(제거, 연출, 리스폰 등)는 구독자가 결정한다.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class Health : MonoBehaviour, IDamageable
+    {
+        private const float MinHealth = 0f;
+        private const float DefaultMaxHealth = 100f;
+
+        [Tooltip("Initialize()를 호출하지 않는 경우에 사용할 최대 HP. 보통은 ScriptableObject 스탯이 덮어쓴다.")]
+        [SerializeField] private float fallbackMaxHealth = DefaultMaxHealth;
+
+        private bool isInitialized;
+
+        public float MaxHealth { get; private set; }
+        public float CurrentHealth { get; private set; }
+
+        public bool IsAlive => CurrentHealth > MinHealth;
+
+        /// <summary>0~1 범위의 HP 비율. HP 바 등 표시용.</summary>
+        public float NormalizedHealth => MaxHealth > MinHealth ? CurrentHealth / MaxHealth : MinHealth;
+
+        /// <summary>데미지가 실제로 적용됐을 때 발행. 인자는 적용된 데미지량(남은 HP를 넘지 않도록 깎인 값).</summary>
+        public event Action<float> OnDamaged;
+
+        /// <summary>HP가 0이 됐을 때 한 번만 발행.</summary>
+        public event Action OnDied;
+
+        private void Awake()
+        {
+            // 다른 컴포넌트가 Awake에서 먼저 Initialize 했다면 그 값을 유지한다.
+            if (!isInitialized)
+            {
+                Initialize(fallbackMaxHealth);
+            }
+        }
+
+        /// <summary>최대 HP를 설정하고 현재 HP를 가득 채운다. 스탯 SO를 가진 컴포넌트가 호출한다.</summary>
+        public void Initialize(float newMaxHealth)
+        {
+            if (newMaxHealth <= MinHealth)
+            {
+                Debug.LogWarning(
+                    $"[{nameof(Health)}] {name}: 최대 HP가 {newMaxHealth}로 지정되어 기본값 {DefaultMaxHealth}을 사용합니다.",
+                    this);
+                newMaxHealth = DefaultMaxHealth;
+            }
+
+            MaxHealth = newMaxHealth;
+            CurrentHealth = MaxHealth;
+            isInitialized = true;
+        }
+
+        public void TakeDamage(float amount)
+        {
+            if (!IsAlive || amount <= MinHealth)
+            {
+                return;
+            }
+
+            // 남은 HP보다 큰 데미지는 깎아서 적용한다. HP가 음수로 내려가지 않고,
+            // OnDamaged가 실제로 들어간 데미지량을 전달한다.
+            float appliedDamage = Mathf.Min(amount, CurrentHealth);
+            CurrentHealth -= appliedDamage;
+
+            OnDamaged?.Invoke(appliedDamage);
+
+            // IsAlive가 false가 된 뒤에는 TakeDamage가 바로 반환되므로 OnDied는 한 번만 발행된다.
+            if (!IsAlive)
+            {
+                OnDied?.Invoke();
+            }
+        }
+
+        private void OnValidate()
+        {
+            if (fallbackMaxHealth <= MinHealth)
+            {
+                fallbackMaxHealth = DefaultMaxHealth;
+            }
+        }
+    }
+}
