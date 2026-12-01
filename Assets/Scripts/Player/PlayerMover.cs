@@ -50,6 +50,9 @@ namespace Allike.Player
         /// <summary>현재 이동 속도 (m/s, 월드 기준). 벽에 막히면 막힌 만큼 줄어든다.</summary>
         public Vector3 Velocity => velocity;
 
+        /// <summary>현재 속도 ÷ 최고 속도 (0~1). 0이면 멈춤. 벽에 막혀 제자리걸음이면 실제 이동이 없으니 0에 가깝다.</summary>
+        public float NormalizedSpeed => MoveSpeed > 0f ? Mathf.Clamp01(velocity.magnitude / MoveSpeed) : 0f;
+
         private float MoveSpeed => stats != null ? stats.MoveSpeed : agent.speed;
         private float Acceleration => stats != null ? stats.Acceleration : agent.acceleration;
         private float AngularSpeed => stats != null ? stats.AngularSpeed : agent.angularSpeed;

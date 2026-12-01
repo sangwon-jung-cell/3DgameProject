@@ -23,6 +23,9 @@ namespace Allike.Player
         [SerializeField] private LayerMask aimMask = ~0;
 
         private Health health;
+
+        /// <summary>이동 속도를 읽어 탄 퍼짐을 정한다. 없으면 항상 정확히 쏜다.</summary>
+        private PlayerMover mover;
         private float cooldownRemaining;
         private float reloadRemaining;
 
@@ -69,6 +72,7 @@ namespace Allike.Player
             if (viewCamera == null) { viewCamera = Camera.main; }
 
             health = GetComponent<Health>();
+            mover = GetComponent<PlayerMover>();
 
             // 보유 탄약 중 한 탄창분을 먼저 장전한다. 24발 / 탄창 8발이면 8 + 예비 16.
             AmmoInMagazine = Mathf.Min(gun.MagazineSize, gun.StartingTotalAmmo);
@@ -172,7 +176,7 @@ namespace Allike.Player
             return true;
         }
 
-        private void Fire(Vector3 direction)
+        private void Fire(Vector3 aimDirection)
         {
             // 호출하는 쪽을 믿지 않는다. 탄을 소모하는 메서드가 직접 확인해야
             // 다른 경로로 불려도 탄약이 음수로 내려가지 않는다.
@@ -184,6 +188,8 @@ namespace Allike.Player
             OnAmmoChanged?.Invoke();
 
             // 몸의 방향은 PlayerMover가 매 프레임 커서 쪽으로 맞춘다. 판정은 방향(direction)으로만 한다.
+            // 움직이면서 쏘면 조준 방향에서 좌우로 흔들린다. 예광선도 실제 방향을 그리므로 빗나간 게 보인다.
+            Vector3 direction = ApplyMovementSpread(aimDirection);
 
             // 몸 중심 높이에서 수평으로 쏜다. 바닥(y=0)을 겨냥해도 지면에 박히지 않는다.
             Vector3 muzzle = MuzzlePosition(direction);
@@ -208,6 +214,21 @@ namespace Allike.Player
             Debug.Log($"[{nameof(PlayerGunner)}] {gun.DisplayName} 발사 → {hitName}", this);
         }
 
+        /// <summary>
+        /// 이동 속도에 비례해 조준 방향을 좌우(수평)로 무작위로 틀어 실제 발사 방향을 만든다.
+        /// 멈춰 있으면(퍼짐 0°) 조준 방향 그대로다.
+        /// </summary>
+        private Vector3 ApplyMovementSpread(Vector3 aimDirection)
+        {
+            float speedRatio = mover != null ? mover.NormalizedSpeed : 0f;
+            float maxAngle = gun.GetSpreadAngle(speedRatio);
+
+            if (maxAngle <= 0f) { return aimDirection; }
+
+            float angle = UnityEngine.Random.Range(-maxAngle, maxAngle);
+            return Quaternion.AngleAxis(angle, Vector3.up) * aimDirection;
+        }
+
         /// <summary>총구 위치. 몸 중심에서 앞·위로 조금 띄워 자기 콜라이더에 막히지 않게 한다.</summary>
         private Vector3 MuzzlePosition(Vector3 direction)
         {
@@ -230,6 +251,14 @@ namespace Allike.Player
             Gizmos.color = new Color(0.3f, 0.9f, 1f, 0.8f);
             Vector3 muzzle = MuzzlePosition(transform.forward);
             Gizmos.DrawLine(muzzle, muzzle + transform.forward * gun.Range);
+
+            // 최고 속도로 움직일 때 탄이 튈 수 있는 좌우 한계
+            Gizmos.color = new Color(1f, 0.55f, 0.2f, 0.5f);
+            foreach (float sign in new[] { -1f, 1f })
+            {
+                Vector3 edge = Quaternion.AngleAxis(sign * gun.MovingSpreadAngle, Vector3.up) * transform.forward;
+                Gizmos.DrawLine(muzzle, muzzle + edge * gun.Range);
+            }
         }
     }
 }

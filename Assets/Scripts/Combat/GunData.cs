@@ -26,6 +26,15 @@ namespace Allike.Combat
         [Tooltip("탄이 맞을 수 있는 레이어. 벽·장애물도 포함해야 탄이 막힌다")]
         [SerializeField] private LayerMask hitMask = ~0;
 
+        [Header("명중")]
+        [Tooltip("멈춰 있을 때 탄이 좌우로 벗어날 수 있는 최대 각도 (도). 0이면 조준한 곳으로 정확히 간다")]
+        [Range(0f, 45f)]
+        [SerializeField] private float stationarySpreadAngle = 0f;
+
+        [Tooltip("최고 속도로 움직일 때 탄이 좌우로 벗어날 수 있는 최대 각도 (도). 그 사이 속도에서는 속도에 비례한다")]
+        [Range(0f, 45f)]
+        [SerializeField] private float movingSpreadAngle = 15f;
+
         [Header("탄약")]
         [Tooltip("탄창 1개에 들어가는 탄 수")]
         [Min(1)]
@@ -55,6 +64,17 @@ namespace Allike.Combat
         public int StartingTotalAmmo => startingTotalAmmo;
         public float ReloadDuration => reloadDuration;
         public LayerMask HitMask => hitMask;
+        public float StationarySpreadAngle => stationarySpreadAngle;
+        public float MovingSpreadAngle => movingSpreadAngle;
+
+        /// <summary>
+        /// 이동 속도 비율(0 = 멈춤, 1 = 최고 속도)에 따른 최대 퍼짐 각도 (도).
+        /// 총의 성질이라 여기 둔다. 실제 무작위 각도는 이 범위 안에서 뽑는다.
+        /// </summary>
+        public float GetSpreadAngle(float normalizedSpeed)
+        {
+            return Mathf.Lerp(stationarySpreadAngle, movingSpreadAngle, Mathf.Clamp01(normalizedSpeed));
+        }
         public float MuzzleHeightOffset => muzzleHeightOffset;
         public float MuzzleForward => muzzleForward;
     }

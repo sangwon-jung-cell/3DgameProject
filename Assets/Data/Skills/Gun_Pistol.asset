@@ -19,5 +19,10 @@ MonoBehaviour:
   hitMask:
     serializedVersion: 2
     m_Bits: 257
+  stationarySpreadAngle: 0
+  movingSpreadAngle: 15
+  magazineSize: 8
+  startingTotalAmmo: 24
+  reloadDuration: 1.2
   muzzleHeightOffset: 0
   muzzleForward: 0.6
