@@ -327,9 +327,12 @@ MonoBehaviour:
   stats: {fileID: 11400000, guid: 21c81530894e5429e895514c0c5fc0cd, type: 2}
   inputReader: {fileID: 1026319851922015687}
   viewCamera: {fileID: 0}
-  groundMask:
+  aimMask:
     serializedVersion: 2
     m_Bits: 4294966779
+  bodyBlockMask:
+    serializedVersion: 2
+    m_Bits: 256
 --- !u!114 &1828572747066769226
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -183,8 +183,7 @@ namespace Allike.Player
             AmmoInMagazine--;
             OnAmmoChanged?.Invoke();
 
-            // 쏜 방향을 바라보게 한다. 판정은 방향으로 하므로 연출용이다.
-            transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+            // 몸의 방향은 PlayerMover가 매 프레임 커서 쪽으로 맞춘다. 판정은 방향(direction)으로만 한다.
 
             // 몸 중심 높이에서 수평으로 쏜다. 바닥(y=0)을 겨냥해도 지면에 박히지 않는다.
             Vector3 muzzle = MuzzlePosition(direction);

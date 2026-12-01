@@ -12,7 +12,7 @@ namespace Allike.Player
     {
         private const string PlayerMapName = "Player";
         private const string PointerPositionActionName = "PointerPosition";
-        private const string MoveCommandActionName = "MoveCommand";
+        private const string MoveActionName = "Move";
         private const string MeleeAttackActionName = "MeleeAttack";
         private const string FireGunActionName = "FireGun";
         private const string ReloadActionName = "Reload";
@@ -22,7 +22,7 @@ namespace Allike.Player
 
         private InputActionMap playerMap;
         private InputAction pointerPositionAction;
-        private InputAction moveCommandAction;
+        private InputAction moveAction;
         private InputAction meleeAttackAction;
         private InputAction fireGunAction;
         private InputAction reloadAction;
@@ -35,19 +35,20 @@ namespace Allike.Player
             pointerPositionAction != null ? pointerPositionAction.ReadValue<Vector2>() : Vector2.zero;
 
         /// <summary>
-        /// 이동 명령 버튼(좌클릭)을 누르고 있는지.
-        /// 디아블로처럼 누르고 있는 동안 목적지가 계속 갱신되도록 '눌림 상태'로 노출한다.
+        /// 이동 입력 (WASD / 방향키 / 게임패드 왼쪽 스틱). x는 좌우, y는 앞뒤.
+        /// 길이는 0~1이고 대각선으로 눌러도 1을 넘지 않는다.
         /// </summary>
-        public bool IsMoveCommandHeld => moveCommandAction != null && moveCommandAction.IsPressed();
+        public Vector2 MoveInput =>
+            moveAction != null ? Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f) : Vector2.zero;
 
         /// <summary>
-        /// 근접 공격 키(Q)를 이번 프레임에 눌렀는지.
+        /// 근접 공격 키(스페이스)를 이번 프레임에 눌렀는지.
         /// 누르고 있는 동안 연타되지 않도록 '눌림 상태'가 아니라 '누른 순간'으로 노출한다.
         /// </summary>
         public bool WasMeleeAttackPressedThisFrame =>
             meleeAttackAction != null && meleeAttackAction.WasPressedThisFrame();
 
-        /// <summary>사격 버튼(우클릭)을 이번 프레임에 눌렀는지.</summary>
+        /// <summary>사격 버튼(좌클릭)을 이번 프레임에 눌렀는지.</summary>
         public bool WasFireGunPressedThisFrame =>
             fireGunAction != null && fireGunAction.WasPressedThisFrame();
 
@@ -71,16 +72,16 @@ namespace Allike.Player
             }
 
             pointerPositionAction = playerMap.FindAction(PointerPositionActionName);
-            moveCommandAction = playerMap.FindAction(MoveCommandActionName);
+            moveAction = playerMap.FindAction(MoveActionName);
             meleeAttackAction = playerMap.FindAction(MeleeAttackActionName);
             fireGunAction = playerMap.FindAction(FireGunActionName);
             reloadAction = playerMap.FindAction(ReloadActionName);
 
-            if (pointerPositionAction == null || moveCommandAction == null
+            if (pointerPositionAction == null || moveAction == null
                 || meleeAttackAction == null || fireGunAction == null || reloadAction == null)
             {
                 Debug.LogError(
-                    $"[{nameof(PlayerInputReader)}] '{PointerPositionActionName}' / '{MoveCommandActionName}' / "
+                    $"[{nameof(PlayerInputReader)}] '{PointerPositionActionName}' / '{MoveActionName}' / "
                     + $"'{MeleeAttackActionName}' / '{FireGunActionName}' / '{ReloadActionName}' 중 일부 액션을 찾을 수 없습니다.",
                     this);
             }

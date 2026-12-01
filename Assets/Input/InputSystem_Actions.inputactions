@@ -107,16 +107,6 @@
                     "priority": 0
                 },
                 {
-                    "name": "MoveCommand",
-                    "type": "Button",
-                    "id": "375e06d7-ea62-4924-a993-2338e685f362",
-                    "expectedControlType": "Button",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false,
-                    "priority": 0
-                },
-                {
                     "name": "MeleeAttack",
                     "type": "Button",
                     "id": "7ceb2e99-d480-4b9d-a077-87c9d72e415d",
@@ -546,30 +536,19 @@
                 },
                 {
                     "name": "",
-                    "id": "e9eabafc-8ee3-4c51-9e1d-1335b1b81653",
+                    "id": "75d23a5b-ea03-4940-8289-9582b618242a",
+                    "path": "<Keyboard>/r",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Reload",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ad056f32-8a5a-4594-b0d0-70e5ec290ec8",
                     "path": "<Mouse>/leftButton",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "MoveCommand",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "7027fc7f-0465-4e4b-a89d-d14e51887db5",
-                    "path": "<Keyboard>/q",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "MeleeAttack",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "1e27a51d-96fd-405f-9ea1-e4fed0bf1817",
-                    "path": "<Mouse>/rightButton",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -579,12 +558,12 @@
                 },
                 {
                     "name": "",
-                    "id": "75d23a5b-ea03-4940-8289-9582b618242a",
-                    "path": "<Keyboard>/r",
+                    "id": "1c16c697-82af-4cca-98cc-3854e15195f1",
+                    "path": "<Keyboard>/space",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Reload",
+                    "action": "MeleeAttack",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

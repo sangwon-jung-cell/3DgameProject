@@ -1,24 +1,28 @@
 # 프로젝트 개요
 - 프로젝트명: allike
-- 디아블로 스타일 3D ARPG (쿼터뷰/탑다운 시점)
+- 쿼터뷰 탑다운 슈터 (디아블로형 ARPG로 시작해 2026-12-01 슈터 조작으로 전환)
 - Unity 6000.6.1f1 / URP 17.6, Mac (Apple Silicon) 개발
 - 1인 개발, 바이브코딩으로 진행 중
 
 # 환경
 - 입력: Input System (신형) 사용 — 레거시 `Input` 클래스 사용 금지
 - 카메라: 슬라이스 단계에서는 자체 `TopDownCameraFollow` 스크립트 사용. Cinemachine은 슬라이스 완성 후 교체 검토
-- 이동: 플레이어·몬스터 모두 NavMesh (AI Navigation 패키지) 사용.
-  플레이어는 마우스 클릭 지점으로 이동 (디아블로 방식), CharacterController 미사용
+- 이동: NavMesh (AI Navigation 패키지) 기반, CharacterController 미사용
+  - 몬스터: NavMeshAgent 경로 추적
+  - 플레이어: WASD 직접 이동 (`NavMeshAgent.Move`). 벽은 NavMesh 경계가 막고, 몬스터와의 몸 충돌은 `SphereCast`로 처리. 몸은 항상 커서 방향
 - 에디터 조작: Unity MCP 서버로 Claude가 에디터를 직접 조작
 - UI: TextMeshPro (Essentials 임포트 완료, `Assets/TextMesh Pro/`)
 
 ## 조작 (InputSystem_Actions의 Player 맵)
 | 액션 | 바인딩 | 동작 |
 |---|---|---|
-| MoveCommand | 좌클릭 | 클릭 지점으로 이동 (누르고 있으면 계속 갱신) |
-| FireGun | 우클릭 | 히트스캔 사격 |
-| MeleeAttack | Q | 근접 범위 공격 |
+| Move | WASD / 방향키 / 패드 왼쪽 스틱 | 카메라 기준 직접 이동 (W = 화면 위쪽) |
+| PointerPosition | 마우스 위치 | 조준. 캐릭터가 항상 이쪽을 바라봄 |
+| FireGun | 좌클릭 | 히트스캔 사격 |
+| MeleeAttack | 스페이스 | 근접 범위 공격 |
 | Reload | R | 재장전 |
+
+- 템플릿에 원래 있던 `Attack`(좌클릭)·`Jump`(스페이스) 액션은 같은 키를 쓰지만 코드에서 읽지 않으므로 무시해도 됨
 
 # 폴더 구조
 ```
@@ -68,13 +72,14 @@ Assets/
 - 몬스터 AI는 `EnemyBrain` 단일 상태 머신: Idle → Chase → Attack → Dead
   - 거리 판정만 하고 시야(LoS) 검사는 하지 않음. 우회는 NavMesh가 처리
   - **맞으면 거리와 무관하게 경계**되어 끝까지 추적 (총 사거리 20m > 발견 거리 14m라서 없으면 일방적 저격이 가능해짐)
+- 플레이어 몸의 회전은 `PlayerMover`만 건드린다 (커서 조준). `PlayerGunner`는 발사 방향만 계산
 - UI는 폴링하지 않고 이벤트 구독으로 갱신 (`OnAmmoChanged` 등). 초기 표시는 `Awake` 순서가 보장되지 않으므로 `Start`에서 맞춤
 - 자원을 소모하는 메서드는 호출자를 믿지 말고 스스로 검사 (예: `PlayerGunner.Fire`의 탄약 가드)
 
 # 현재 튜닝값
 | 대상 | 값 |
 |---|---|
-| PlayerStats | HP 100, 이동속도 6 |
+| PlayerStats | HP 100, 이동속도 6, 가속 40, 회전 1080°/s (StoppingDistance는 직접 이동 전환 후 미사용) |
 | EnemyStats_Grunt | HP 40, 이동속도 4.3, 발견 14m / 포기 18m / 공격 2m, 경로갱신 0.2초, 소멸 0.4초 |
 | Skill_Swing (플레이어 근접) | 데미지 15, 반경 3m, 쿨다운 0.6초 |
 | Skill_EnemyClaw (몬스터) | 데미지 8, 반경 2.2m, 쿨다운 1.2초 |
@@ -127,3 +132,4 @@ Assets/
 - 기능 하나씩 작게 요청하고 리뷰하는 방식 선호
 - MCP 플러그인 토큰이 만료된 적 있음. 명령이 안 먹으면 AI Game Developer 창에서 재로그인
 - Play 모드에서 에디터가 포커스를 잃으면 Input System이 마우스를 리셋해 입력 시뮬레이션이 씹힌다. 실제 키 입력 검증은 사용자가 직접 해야 함
+- 물리 충돌체 위치는 다음 물리 스텝에 반영된다 (`autoSyncTransforms=false`). 테스트에서 `Warp`한 직후 같은 프레임에 레이/구체 검사를 하려면 `Physics.SyncTransforms()`를 먼저 불러야 함
