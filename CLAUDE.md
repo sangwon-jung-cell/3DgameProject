@@ -37,8 +37,8 @@ Assets/
 │   ├── Stage/      StageDirector
 │   └── UI/         AmmoHud, StageHud
 ├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/
-├── Prefabs/        Player.prefab, Enemy_Grunt.prefab
-├── Scenes/         Stage1.unity (빌드 설정 순서 = 스테이지 순서), Stage1/ (NavMesh 에셋)
+├── Prefabs/        Player, Enemy_Grunt, MainCamera, UI, StageDirector (뒤 셋은 모든 스테이지 공용)
+├── Scenes/         Stage1, Stage2 (빌드 설정 순서 = 스테이지 순서). 같은 이름 폴더에 각자의 NavMesh 에셋
 ├── Settings/       URP 설정 (기존)
 ├── Input/          InputSystem_Actions.inputactions
 ├── Materials/      구분용 단색 머티리얼 (M_Tracer는 URP Unlit)
@@ -80,6 +80,8 @@ Assets/
   - 씬 시작 시의 `EnemyBrain` 전부를 추적, 모두 죽으면 빌드 설정의 다음 씬 로드. 다음 씬이 없으면 GAME CLEAR 후 2초 뒤 `timeScale=0`
   - 플레이어 사망 시 현재 씬 재로드. 씬을 새로 불러오므로 HP·탄약은 자연히 가득 찬 상태로 시작 (스테이지 간 상태 전달 없음)
   - 스테이지 번호 = `buildIndex + 1`. 새 스테이지는 씬을 만들고 빌드 설정에 순서대로 추가하면 됨
+- 카메라·UI·StageDirector는 공용 프리팹. 씬 오브젝트를 가리키는 참조(카메라→플레이어, HUD→플레이어/StageDirector)는 프리팹에 저장할 수 없어 비워두고, 각 스크립트가 Awake에서 태그·타입으로 찾는다
+- 새 스테이지 만드는 법: 기존 스테이지 씬 복사 → **NavMeshSurface의 navMeshData를 먼저 null로 끊고** 굽기 (끊지 않으면 Bake가 원본 스테이지의 NavMesh 에셋을 지울 수 있음) → 빌드 설정에 추가
 
 # 현재 튜닝값
 | 대상 | 값 |
@@ -89,7 +91,8 @@ Assets/
 | Skill_Swing (플레이어 근접) | 데미지 15, 반경 3m, 쿨다운 0.6초 |
 | Skill_EnemyClaw (몬스터) | 데미지 8, 반경 2.2m, 쿨다운 1.2초 |
 | Gun_Pistol | 데미지 20, 사거리 20m, 쿨다운 1초, 탄창 8발, 총 24발, 재장전 1.2초 |
-| 씬 배치 | 60×60m, 방 5개(시작·허브·서·동·북) + 4m 복도 4개. 몬스터 7마리 (서 B·C / 동 F·G / 북 A·D·E), 시작 방은 몬스터 없음 |
+| Stage1 | 허브형. 60×60m, 방 5개(시작·허브·서·동·북) + 4m 복도 4개. 몬스터 7마리 (서 2 / 동 2 / 북 3) |
+| Stage2 | 일직선형. 시작(남서) → 서쪽 방 → 기둥 4개 아레나 → 마지막 방(북동). 몬스터 10마리 (서 2 / 아레나 4 / 마지막 4) |
 
 # 의도적으로 제외한 것
 - 인벤토리/아이템, 레벨/경험치, 스킬 트리
@@ -127,7 +130,7 @@ Assets/
 
 - 다음 작업: 스테이지 3개 만들기 (2026-12-01 결정 — HP·탄약 매번 가득, 사망 시 현재 스테이지 재시작, 마지막엔 GAME CLEAR 후 멈춤)
   - [x] 스테이지 진행 시스템 (StageDirector, StageHud, Sandbox → Stage1 이름 변경)
-  - [ ] 2스테이지 맵 (공용 오브젝트 프리팹화 포함)
+  - [x] 2스테이지 맵 (공용 오브젝트 프리팹화 포함)
   - [ ] 3스테이지 맵
 
 ## 열린 항목
