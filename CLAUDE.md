@@ -28,7 +28,7 @@
 ```
 Assets/
 ├── Scripts/
-│   ├── Core/       Health, IDamageable
+│   ├── Core/       Health, IDamageable, FrameRateLimiter(static, 60fps 상한)
 │   ├── Player/     PlayerInputReader, PlayerMover, PlayerSkillCaster,
 │   │               PlayerGunner, PlayerStats(SO), PointerPicker(static)
 │   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), HitscanTracer
