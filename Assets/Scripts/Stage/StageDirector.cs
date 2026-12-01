@@ -1,0 +1,184 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Allike.Core;
+using Allike.Enemy;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Allike.Stage
+{
+    /// <summary>
+    /// 스테이지 한 판의 진행을 맡는다. 스테이지 씬마다 하나씩 둔다 (씬을 넘어 살아남는 싱글톤이 아니다).
+    /// - 씬의 몬스터가 모두 죽으면 빌드 설정의 다음 씬을 불러온다. 다음 씬이 없으면 게임 클리어.
+    /// - 플레이어가 죽으면 현재 씬을 다시 불러온다.
+    /// 씬을 새로 불러오면 플레이어가 HP·탄약을 가득 채운 채 시작하므로 따로 넘겨줄 상태가 없다.
+    /// 스테이지 번호는 빌드 설정의 씬 순서(buildIndex + 1)를 따른다.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class StageDirector : MonoBehaviour
+    {
+        private const string PlayerTag = "Player";
+        private const float NormalTimeScale = 1f;
+        private const float FrozenTimeScale = 0f;
+
+        [Tooltip("모든 몬스터를 처치한 뒤 다음 스테이지로 넘어가기까지 (초). 클리어 문구를 보여주는 시간이다")]
+        [Min(0f)]
+        [SerializeField] private float nextStageDelay = 2f;
+
+        [Tooltip("마지막 스테이지를 클리어한 뒤 게임을 멈추기까지 (초). 바로 멈추면 마지막 몬스터의 시체가 사라지지 않고 굳는다")]
+        [Min(0f)]
+        [SerializeField] private float gameClearFreezeDelay = 2f;
+
+        [Tooltip("플레이어가 죽은 뒤 스테이지를 다시 시작하기까지 (초)")]
+        [Min(0f)]
+        [SerializeField] private float restartDelay = 2f;
+
+        private readonly List<Health> trackedEnemies = new List<Health>();
+        private Health playerHealth;
+
+        /// <summary>클리어·사망 중 하나가 이미 일어났는지. 둘이 같은 순간에 겹쳐도 먼저 난 쪽만 처리한다.</summary>
+        private bool isResolved;
+
+        /// <summary>1부터 시작하는 스테이지 번호. 빌드 설정에 없는 씬이면 0.</summary>
+        public int StageNumber => SceneManager.GetActiveScene().buildIndex + 1;
+
+        public int TotalStages => SceneManager.sceneCountInBuildSettings;
+
+        public bool IsFinalStage => StageNumber <= 0 || StageNumber >= TotalStages;
+
+        public int RemainingEnemies { get; private set; }
+
+        /// <summary>남은 몬스터 수가 바뀔 때 발행. 인자는 남은 수.</summary>
+        public event Action<int> OnRemainingEnemiesChanged;
+
+        /// <summary>이 스테이지를 클리어했고 곧 다음 스테이지로 넘어간다.</summary>
+        public event Action OnStageCleared;
+
+        /// <summary>마지막 스테이지까지 클리어했다. 게임이 멈춘다.</summary>
+        public event Action OnGameCleared;
+
+        /// <summary>플레이어가 죽었고 곧 이 스테이지를 다시 시작한다.</summary>
+        public event Action OnPlayerDied;
+
+        private void Awake()
+        {
+            // 게임 클리어로 멈춘 상태에서 씬이 다시 열려도 시간이 흐르게 한다.
+            Time.timeScale = NormalTimeScale;
+
+            if (StageNumber <= 0)
+            {
+                Debug.LogWarning($"[{nameof(StageDirector)}] 현재 씬이 빌드 설정에 없어 스테이지 번호를 알 수 없습니다. 클리어하면 게임 클리어로 처리합니다.", this);
+            }
+        }
+
+        private void Start()
+        {
+            // Start에서 찾는 이유: 몬스터·플레이어의 Health는 각자의 Awake에서 초기화된다.
+            BindPlayer();
+            BindEnemies();
+        }
+
+        private void OnDestroy()
+        {
+            if (playerHealth != null) { playerHealth.OnDied -= HandlePlayerDied; }
+
+            foreach (Health enemy in trackedEnemies)
+            {
+                if (enemy != null) { enemy.OnDied -= HandleEnemyDied; }
+            }
+        }
+
+        private void BindPlayer()
+        {
+            GameObject player = GameObject.FindGameObjectWithTag(PlayerTag);
+            playerHealth = player != null ? player.GetComponent<Health>() : null;
+
+            if (playerHealth == null)
+            {
+                Debug.LogError($"[{nameof(StageDirector)}] '{PlayerTag}' 태그의 Health를 찾지 못했습니다. 사망 시 재시작이 동작하지 않습니다.", this);
+                return;
+            }
+
+            playerHealth.OnDied += HandlePlayerDied;
+        }
+
+        private void BindEnemies()
+        {
+            // 몬스터는 씬에 직접 배치하므로(스포너 없음) 시작 시점의 목록이 이 스테이지의 전부다.
+            foreach (EnemyBrain brain in FindObjectsByType<EnemyBrain>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                Health enemyHealth = brain.GetComponent<Health>();
+                if (enemyHealth == null || !enemyHealth.IsAlive) { continue; }
+
+                enemyHealth.OnDied += HandleEnemyDied;
+                trackedEnemies.Add(enemyHealth);
+            }
+
+            RemainingEnemies = trackedEnemies.Count;
+            OnRemainingEnemiesChanged?.Invoke(RemainingEnemies);
+
+            if (RemainingEnemies == 0)
+            {
+                Debug.LogWarning($"[{nameof(StageDirector)}] 이 스테이지에 몬스터가 없습니다. 바로 클리어로 처리합니다.", this);
+                HandleAllEnemiesDefeated();
+            }
+        }
+
+        private void HandleEnemyDied()
+        {
+            RemainingEnemies = Mathf.Max(0, RemainingEnemies - 1);
+            OnRemainingEnemiesChanged?.Invoke(RemainingEnemies);
+
+            if (RemainingEnemies == 0) { HandleAllEnemiesDefeated(); }
+        }
+
+        private void HandleAllEnemiesDefeated()
+        {
+            if (isResolved) { return; }
+            isResolved = true;
+
+            if (IsFinalStage)
+            {
+                Debug.Log($"[{nameof(StageDirector)}] 마지막 스테이지 클리어 — 게임 클리어.", this);
+                OnGameCleared?.Invoke();
+                StartCoroutine(FreezeAfter(gameClearFreezeDelay));
+                return;
+            }
+
+            Debug.Log($"[{nameof(StageDirector)}] 스테이지 {StageNumber} 클리어 — {nextStageDelay}초 뒤 다음 스테이지.", this);
+            OnStageCleared?.Invoke();
+            StartCoroutine(LoadSceneAfter(SceneManager.GetActiveScene().buildIndex + 1, nextStageDelay));
+        }
+
+        private void HandlePlayerDied()
+        {
+            if (isResolved) { return; }
+            isResolved = true;
+
+            Debug.Log($"[{nameof(StageDirector)}] 플레이어 사망 — {restartDelay}초 뒤 스테이지 {StageNumber} 재시작.", this);
+            OnPlayerDied?.Invoke();
+
+            int currentIndex = SceneManager.GetActiveScene().buildIndex;
+            if (currentIndex < 0)
+            {
+                Debug.LogError($"[{nameof(StageDirector)}] 빌드 설정에 없는 씬이라 다시 불러올 수 없습니다.", this);
+                return;
+            }
+
+            StartCoroutine(LoadSceneAfter(currentIndex, restartDelay));
+        }
+
+        private IEnumerator FreezeAfter(float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            Time.timeScale = FrozenTimeScale;
+        }
+
+        private IEnumerator LoadSceneAfter(int buildIndex, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            SceneManager.LoadScene(buildIndex);
+        }
+    }
+}

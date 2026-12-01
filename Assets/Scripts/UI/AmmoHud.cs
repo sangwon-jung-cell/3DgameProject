@@ -62,7 +62,8 @@ namespace Allike.UI
         {
             if (gunner.IsReloading)
             {
-                label.text = "재장전 중";
+                // TMP 기본 폰트에 한글이 없어 영어로 표시한다.
+                label.text = "RELOADING";
                 label.color = LowColor;
                 return;
             }

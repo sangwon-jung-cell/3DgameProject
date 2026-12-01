@@ -11,7 +11,7 @@
   - 몬스터: NavMeshAgent 경로 추적
   - 플레이어: WASD 직접 이동 (`NavMeshAgent.Move`). 벽은 NavMesh 경계가 막고, 몬스터와의 몸 충돌은 `SphereCast`로 처리. 몸은 항상 커서 방향
 - 에디터 조작: Unity MCP 서버로 Claude가 에디터를 직접 조작
-- UI: TextMeshPro (Essentials 임포트 완료, `Assets/TextMesh Pro/`)
+- UI: TextMeshPro (Essentials 임포트 완료, `Assets/TextMesh Pro/`). 기본 폰트 LiberationSans에 **한글 글리프가 없어 UI 문구는 영어로** 쓴다 (한글 쓰면 □로 나옴)
 
 ## 조작 (InputSystem_Actions의 Player 맵)
 | 액션 | 바인딩 | 동작 |
@@ -34,10 +34,11 @@ Assets/
 │   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), HitscanTracer
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker
 │   ├── Camera/     TopDownCameraFollow
-│   └── UI/         AmmoHud
+│   ├── Stage/      StageDirector
+│   └── UI/         AmmoHud, StageHud
 ├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/
 ├── Prefabs/        Player.prefab, Enemy_Grunt.prefab
-├── Scenes/         Sandbox.unity
+├── Scenes/         Stage1.unity (빌드 설정 순서 = 스테이지 순서), Stage1/ (NavMesh 에셋)
 ├── Settings/       URP 설정 (기존)
 ├── Input/          InputSystem_Actions.inputactions
 ├── Materials/      구분용 단색 머티리얼 (M_Tracer는 URP Unlit)
@@ -45,7 +46,7 @@ Assets/
 ├── Editor/TemporaryGeneratedScripts/   임시 에디터 스크립트 전용
 └── Plugins/        MCP 플러그인
 ```
-- 네임스페이스는 Scripts 하위 폴더와 1:1 대응: `Allike.Core`, `Allike.Player`, `Allike.Combat`, `Allike.Enemy`, `Allike.CameraSystem`, `Allike.UI` (`Allike.Camera`는 `UnityEngine.Camera`와 충돌하므로 사용 금지)
+- 네임스페이스는 Scripts 하위 폴더와 1:1 대응: `Allike.Core`, `Allike.Player`, `Allike.Combat`, `Allike.Enemy`, `Allike.CameraSystem`, `Allike.Stage`, `Allike.UI` (`Allike.Camera`는 `UnityEngine.Camera`와 충돌하므로 사용 금지)
 - Assembly Definition은 슬라이스 단계에서 사용하지 않음
 
 ## 레이어
@@ -75,6 +76,10 @@ Assets/
 - 플레이어 몸의 회전은 `PlayerMover`만 건드린다 (커서 조준). `PlayerGunner`는 발사 방향만 계산
 - UI는 폴링하지 않고 이벤트 구독으로 갱신 (`OnAmmoChanged` 등). 초기 표시는 `Awake` 순서가 보장되지 않으므로 `Start`에서 맞춤
 - 자원을 소모하는 메서드는 호출자를 믿지 말고 스스로 검사 (예: `PlayerGunner.Fire`의 탄약 가드)
+- 스테이지 진행은 씬마다 하나 있는 `StageDirector`가 맡는다 (씬을 넘어 살아남는 싱글톤 아님)
+  - 씬 시작 시의 `EnemyBrain` 전부를 추적, 모두 죽으면 빌드 설정의 다음 씬 로드. 다음 씬이 없으면 GAME CLEAR 후 2초 뒤 `timeScale=0`
+  - 플레이어 사망 시 현재 씬 재로드. 씬을 새로 불러오므로 HP·탄약은 자연히 가득 찬 상태로 시작 (스테이지 간 상태 전달 없음)
+  - 스테이지 번호 = `buildIndex + 1`. 새 스테이지는 씬을 만들고 빌드 설정에 순서대로 추가하면 됨
 
 # 현재 튜닝값
 | 대상 | 값 |
@@ -91,7 +96,8 @@ Assets/
 - 탄약 보충 수단 (24발 소진 시 근접만 남음)
 - 애니메이션 (캡슐/큐브 프리미티브로 진행), 오디오, VFX (SkillData에 이펙트 프리팹 슬롯만 비워둠)
 - HP UI (탄약 UI만 있음. 플레이어 피격은 `PlayerMover`의 콘솔 로그로 대체 — UI 생기면 제거할 임시 코드)
-- 세이브/로드, 씬 전환, 게임 매니저 싱글톤, 오브젝트 풀링, 스포너 (몬스터는 씬에 직접 배치)
+- 세이브/로드, 게임 매니저 싱글톤, 오브젝트 풀링, 스포너 (몬스터는 씬에 직접 배치)
+- (씬 전환은 2026-12-01 스테이지 시스템으로 도입됨)
 
 # 작업 규칙
 - 프리팹/GameObject 생성·수정은 MCP 명령을 사용하고, .unity/.prefab YAML 파일을 직접 편집하지 않는다
@@ -119,7 +125,10 @@ Assets/
 | 9 | feat: 히트스캔 총기 추가 및 피격 시 몬스터 경계 | [👌] *계획 외 추가* |
 | 10 | feat: 탄약 시스템 및 탄약 HUD | [👌] *계획 외 추가* |
 
-- 다음 작업: 미정. 아래 열린 항목부터 상의할 것
+- 다음 작업: 스테이지 3개 만들기 (2026-12-01 결정 — HP·탄약 매번 가득, 사망 시 현재 스테이지 재시작, 마지막엔 GAME CLEAR 후 멈춤)
+  - [x] 스테이지 진행 시스템 (StageDirector, StageHud, Sandbox → Stage1 이름 변경)
+  - [ ] 2스테이지 맵 (공용 오브젝트 프리팹화 포함)
+  - [ ] 3스테이지 맵
 
 ## 열린 항목
 - 체감 피드백 대기 중: 재장전 1.2초 / 발사 쿨다운 1초, 몬스터 이동속도 4.3
