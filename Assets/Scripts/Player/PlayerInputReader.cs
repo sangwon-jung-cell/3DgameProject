@@ -18,6 +18,7 @@ namespace Allike.Player
         private const string ReloadActionName = "Reload";
         private const string LookActionName = "Look";
         private const string ToggleViewActionName = "ToggleView";
+        private const string WalkActionName = "Walk";
 
         [Tooltip("Assets/Input/InputSystem_Actions.inputactions")]
         [SerializeField] private InputActionAsset inputActions;
@@ -30,6 +31,7 @@ namespace Allike.Player
         private InputAction reloadAction;
         private InputAction lookAction;
         private InputAction toggleViewAction;
+        private InputAction walkAction;
 
         /// <summary>입력을 읽을 준비가 됐는지. false면 에셋 연결이 빠진 것이다.</summary>
         public bool IsReady => playerMap != null;
@@ -71,6 +73,12 @@ namespace Allike.Player
         public bool WasToggleViewPressedThisFrame =>
             toggleViewAction != null && toggleViewAction.WasPressedThisFrame();
 
+        /// <summary>
+        /// 걷기 키(왼쪽 Shift / 패드 왼쪽 스틱 누르기)를 누르고 있는지. 누르는 동안만 걷는다 (발로란트 기본값과 같은 hold 방식).
+        /// 템플릿의 Sprint 액션도 같은 키지만 코드에서 읽지 않는다.
+        /// </summary>
+        public bool IsWalkHeld => walkAction != null && walkAction.IsPressed();
+
         private void Awake()
         {
             if (inputActions == null)
@@ -95,6 +103,13 @@ namespace Allike.Player
             // 1인칭 시험판용. 없어도 쿼터뷰는 그대로 동작하므로 필수 목록에 넣지 않고 경고만 한다.
             lookAction = playerMap.FindAction(LookActionName);
             toggleViewAction = playerMap.FindAction(ToggleViewActionName);
+
+            // 없으면 항상 달리기만 한다. 이동 자체는 되므로 경고만 한다.
+            walkAction = playerMap.FindAction(WalkActionName);
+            if (walkAction == null)
+            {
+                Debug.LogWarning($"[{nameof(PlayerInputReader)}] '{WalkActionName}' 액션이 없어 걷기를 쓸 수 없습니다.", this);
+            }
             if (lookAction == null || toggleViewAction == null)
             {
                 Debug.LogWarning($"[{nameof(PlayerInputReader)}] '{LookActionName}' / '{ToggleViewActionName}' 액션이 없어 1인칭 전환을 쓸 수 없습니다.", this);

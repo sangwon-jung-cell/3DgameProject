@@ -20,7 +20,10 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 257
   stationarySpreadAngle: 0
+  walkingSpreadAngle: 3
   movingSpreadAngle: 15
+  accurateSpeedRatio: 0.275
+  walkSpeedRatio: 0.65
   magazineSize: 8
   startingTotalAmmo: 24
   reloadDuration: 1.2

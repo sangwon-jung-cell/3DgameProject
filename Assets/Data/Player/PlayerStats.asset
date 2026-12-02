@@ -13,8 +13,10 @@ MonoBehaviour:
   m_Name: PlayerStats
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Player.PlayerStats
   maxHealth: 100
-  moveSpeed: 6
+  moveSpeed: 6.75
+  walkSpeed: 4.1
   angularSpeed: 1080
-  acceleration: 40
+  acceleration: 67.5
+  deceleration: 42
   stoppingDistance: 0.1
   firstPersonLookSensitivity: 0.12

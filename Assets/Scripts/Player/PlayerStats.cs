@@ -14,17 +14,25 @@ namespace Allike.Player
         [SerializeField] private float maxHealth = 100f;
 
         [Header("이동")]
-        [Tooltip("초당 이동 속도 (m/s)")]
+        [Tooltip("달리기(기본 이동) 속도 (m/s). 탄 퍼짐의 '속도 비율'은 이 값 기준이다. 발로란트 근사치 6.75")]
         [Min(0.1f)]
-        [SerializeField] private float moveSpeed = 6f;
+        [SerializeField] private float moveSpeed = 6.75f;
+
+        [Tooltip("걷기(Shift를 누르는 동안) 속도 (m/s). 발로란트 근사치 = 달리기의 약 61%. GunData의 걷기 구간 비율보다 낮아야 걷기 퍼짐이 적용된다")]
+        [Min(0.1f)]
+        [SerializeField] private float walkSpeed = 4.1f;
 
         [Tooltip("초당 회전 속도 (도). 디아블로 느낌을 내려면 크게 둔다.")]
         [Min(0f)]
         [SerializeField] private float angularSpeed = 1080f;
 
-        [Tooltip("가속도 (m/s^2). 클수록 즉각적으로 출발/정지한다.")]
+        [Tooltip("가속도 (m/s^2). 입력 방향으로 속도를 올릴 때 쓴다. 67.5면 0 → 달리기 속도까지 0.1초 (발로란트 수치가 공개돼 있지 않아 빠릿한 쪽으로 정함)")]
         [Min(0.1f)]
-        [SerializeField] private float acceleration = 40f;
+        [SerializeField] private float acceleration = 67.5f;
+
+        [Tooltip("감속도 (m/s^2). 키를 떼거나 반대·옆으로 꺾을 때 기존 속도를 죽이는 데 쓴다. 42면 달리다 완전히 서기까지 0.16초 (발로란트 측정값)")]
+        [Min(0.1f)]
+        [SerializeField] private float deceleration = 42f;
 
         [Tooltip("목적지에 이 거리 안으로 들어오면 멈춘다 (m)")]
         [Min(0f)]
@@ -37,8 +45,10 @@ namespace Allike.Player
 
         public float MaxHealth => maxHealth;
         public float MoveSpeed => moveSpeed;
+        public float WalkSpeed => walkSpeed;
         public float AngularSpeed => angularSpeed;
         public float Acceleration => acceleration;
+        public float Deceleration => deceleration;
         public float StoppingDistance => stoppingDistance;
         public float FirstPersonLookSensitivity => firstPersonLookSensitivity;
     }

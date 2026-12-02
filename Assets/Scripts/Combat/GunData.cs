@@ -31,9 +31,21 @@ namespace Allike.Combat
         [Range(0f, 45f)]
         [SerializeField] private float stationarySpreadAngle = 0f;
 
-        [Tooltip("최고 속도로 움직일 때 탄이 좌우로 벗어날 수 있는 최대 각도 (도). 그 사이 속도에서는 속도에 비례한다")]
+        [Tooltip("걷는 속도 구간에서 탄이 좌우로 벗어날 수 있는 최대 각도 (도)")]
+        [Range(0f, 45f)]
+        [SerializeField] private float walkingSpreadAngle = 3f;
+
+        [Tooltip("달리는 속도 구간에서 탄이 좌우로 벗어날 수 있는 최대 각도 (도)")]
         [Range(0f, 45f)]
         [SerializeField] private float movingSpreadAngle = 15f;
+
+        [Tooltip("속도 비율(현재 ÷ 최고 속도)이 이 값 이하면 멈춘 것과 똑같이 정확하다. 발로란트 근사치 0.275 (최고 속도의 27.5%)")]
+        [Range(0f, 1f)]
+        [SerializeField] private float accurateSpeedRatio = 0.275f;
+
+        [Tooltip("속도 비율이 이 값 이하면 걷기 퍼짐, 넘으면 달리기 퍼짐. 쏘는 쪽의 걷기 속도 비율보다 조금 크게 둔다 (플레이어 걷기 4.1 ÷ 달리기 6.75 ≈ 0.61)")]
+        [Range(0f, 1f)]
+        [SerializeField] private float walkSpeedRatio = 0.65f;
 
         [Header("탄약")]
         [Tooltip("탄창 1개에 들어가는 탄 수")]
@@ -65,15 +77,22 @@ namespace Allike.Combat
         public float ReloadDuration => reloadDuration;
         public LayerMask HitMask => hitMask;
         public float StationarySpreadAngle => stationarySpreadAngle;
+        public float WalkingSpreadAngle => walkingSpreadAngle;
         public float MovingSpreadAngle => movingSpreadAngle;
 
         /// <summary>
-        /// 이동 속도 비율(0 = 멈춤, 1 = 최고 속도)에 따른 최대 퍼짐 각도 (도).
+        /// 이동 속도 비율(0 = 멈춤, 1 = 최고 속도)에 따른 최대 퍼짐 각도 (도). 발로란트식 3단계다.
+        /// 정확 구간(accurateSpeedRatio 이하)이면 멈춘 것과 같고, 걷기 구간이면 걷기 퍼짐, 그 위는 달리기 퍼짐.
+        /// 그래서 완전히 서지 않아도 충분히 느려진 순간부터 정확하다 (멈춰 쏘기·카운터 스트레이핑).
         /// 총의 성질이라 여기 둔다. 실제 무작위 각도는 이 범위 안에서 뽑는다.
         /// </summary>
         public float GetSpreadAngle(float normalizedSpeed)
         {
-            return Mathf.Lerp(stationarySpreadAngle, movingSpreadAngle, Mathf.Clamp01(normalizedSpeed));
+            float ratio = Mathf.Clamp01(normalizedSpeed);
+
+            if (ratio <= accurateSpeedRatio) { return stationarySpreadAngle; }
+            if (ratio <= walkSpeedRatio) { return walkingSpreadAngle; }
+            return movingSpreadAngle;
         }
         public float MuzzleHeightOffset => muzzleHeightOffset;
         public float MuzzleForward => muzzleForward;

@@ -61,7 +61,9 @@ namespace Allike.Player
         public float NormalizedSpeed => MoveSpeed > 0f ? Mathf.Clamp01(velocity.magnitude / MoveSpeed) : 0f;
 
         private float MoveSpeed => stats != null ? stats.MoveSpeed : agent.speed;
+        private float WalkSpeed => stats != null ? stats.WalkSpeed : agent.speed;
         private float Acceleration => stats != null ? stats.Acceleration : agent.acceleration;
+        private float Deceleration => stats != null ? stats.Deceleration : agent.acceleration;
         private float AngularSpeed => stats != null ? stats.AngularSpeed : agent.angularSpeed;
         private float LookSensitivity => stats != null ? stats.FirstPersonLookSensitivity : DefaultLookSensitivity;
 
@@ -100,18 +102,20 @@ namespace Allike.Player
             // 1인칭은 회전을 먼저 해야 같은 프레임의 WASD가 새 정면 기준으로 움직인다.
             if (IsFirstPerson) { TurnWithMouse(inputReader.LookDelta); }
 
-            ApplyMovement(inputReader.MoveInput, deltaTime);
+            ApplyMovement(inputReader.MoveInput, inputReader.IsWalkHeld, deltaTime);
 
             if (!IsFirstPerson) { FaceCursor(deltaTime); }
         }
 
         /// <summary>입력 방향으로 가속해서 이동한다. 벽에 막히면 실제로 움직인 만큼만 속도로 남긴다.</summary>
-        private void ApplyMovement(Vector2 input, float deltaTime)
+        private void ApplyMovement(Vector2 input, bool isWalking, float deltaTime)
         {
             if (deltaTime <= 0f || !agent.isOnNavMesh) { return; }
 
-            Vector3 desiredVelocity = ToWorldDirection(input) * MoveSpeed;
-            velocity = Vector3.MoveTowards(velocity, desiredVelocity, Acceleration * deltaTime);
+            // 걷다가 Shift를 떼면 가속도로, 달리다 누르면 감속도로 속도가 바뀐다 (StepVelocity).
+            float topSpeed = isWalking ? WalkSpeed : MoveSpeed;
+            Vector3 desiredVelocity = ToWorldDirection(input) * topSpeed;
+            velocity = StepVelocity(velocity, desiredVelocity, deltaTime);
 
             Vector3 before = transform.position;
             agent.Move(ResolveBodyCollisions(velocity * deltaTime));
@@ -121,6 +125,42 @@ namespace Allike.Player
             Vector3 actual = transform.position - before;
             actual.y = 0f;
             velocity = actual / deltaTime;
+        }
+
+        /// <summary>
+        /// 속도를 한 프레임만큼 목표 속도에 가깝게 바꾼다. 가속과 감속을 나눠서 다룬다.
+        /// 입력 방향과 어긋난 성분(옆·뒤로 남은 관성)은 감속도로 빨리 죽이고,
+        /// 입력 방향 성분만 가속도로 올린다. 그래서 좌↔우로 꺾을 때 미끄러지는 시간이 짧다.
+        /// </summary>
+        private Vector3 StepVelocity(Vector3 current, Vector3 desired, float deltaTime)
+        {
+            float brake = Deceleration * deltaTime;
+
+            float targetSpeed = desired.magnitude;
+            if (targetSpeed < Mathf.Epsilon)
+            {
+                return Vector3.MoveTowards(current, Vector3.zero, brake);
+            }
+
+            Vector3 direction = desired / targetSpeed;
+            float along = Vector3.Dot(current, direction);
+            Vector3 sideways = current - direction * along;
+
+            sideways = Vector3.MoveTowards(sideways, Vector3.zero, brake);
+
+            if (along < 0f)
+            {
+                // 반대로 가던 중이면 먼저 감속도로 멈춘다. 이번 프레임에 남은 몫은 쓰지 않는다 (한 프레임 차이라 체감 없음).
+                along = Mathf.Min(0f, along + brake);
+            }
+            else
+            {
+                // 패드 스틱을 덜 밀어 목표가 지금보다 느려진 경우도 감속으로 본다.
+                float rate = along > targetSpeed ? Deceleration : Acceleration;
+                along = Mathf.MoveTowards(along, targetSpeed, rate * deltaTime);
+            }
+
+            return direction * along + sideways;
         }
 
         /// <summary>
