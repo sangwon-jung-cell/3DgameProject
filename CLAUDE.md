@@ -35,7 +35,7 @@ Assets/
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyGunner
 │   ├── Camera/     TopDownCameraFollow
 │   ├── Stage/      StageDirector
-│   └── UI/         AmmoHud, StageHud
+│   └── UI/         AmmoHud, StageHud, HealthHud
 ├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/
 ├── Prefabs/        Player, Enemy_Grunt, MainCamera, UI, StageDirector (뒤 셋은 모든 스테이지 공용)
 ├── Scenes/         Stage1, Stage2, Stage3 (빌드 설정 순서 = 스테이지 순서). 같은 이름 폴더에 각자의 NavMesh 에셋
@@ -77,7 +77,8 @@ Assets/
   - Attack(멈추는 거리)은 탄에 따라 바뀜: 탄이 남았으면 `ShootRange`(10m) 안 + `EnemyGunner.HasLineOfFire()`일 때 멈춰서 사격, 다 쓰면 `AttackRange`(2m)까지 다가가 근접. 사격 중 플레이어가 기둥 뒤로 숨으면 다시 Chase
   - **맞으면 거리와 무관하게 경계**되어 끝까지 추적 (총 사거리 20m > 발견 거리 14m라서 없으면 일방적 저격이 가능해짐)
 - 플레이어 몸의 회전은 `PlayerMover`만 건드린다 (커서 조준). `PlayerGunner`는 발사 방향만 계산
-- UI는 폴링하지 않고 이벤트 구독으로 갱신 (`OnAmmoChanged` 등). 초기 표시는 `Awake` 순서가 보장되지 않으므로 `Start`에서 맞춤
+- UI는 폴링하지 않고 이벤트 구독으로 갱신 (`OnAmmoChanged`, `Health.OnDamaged` 등). 초기 표시는 `Awake` 순서가 보장되지 않으므로 `Start`에서 맞춤
+- HUD 배치 (UI 프리팹, 1920×1080 기준): 좌상단 스테이지·남은 적 / 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 탄약 / 중앙 클리어·사망 배너. HP 막대는 스프라이트 없이 채움 RectTransform의 `anchorMax.x`를 HP 비율로 줄임
 - 자원을 소모하는 메서드는 호출자를 믿지 말고 스스로 검사 (예: `PlayerGunner.Fire`의 탄약 가드)
 - 스테이지 진행은 씬마다 하나 있는 `StageDirector`가 맡는다 (씬을 넘어 살아남는 싱글톤 아님)
   - 씬 시작 시의 `EnemyBrain` 전부를 추적, 모두 죽으면 빌드 설정의 다음 씬 로드. 다음 씬이 없으면 GAME CLEAR 후 2초 뒤 `timeScale=0`
@@ -103,7 +104,6 @@ Assets/
 - 인벤토리/아이템, 레벨/경험치, 스킬 트리
 - 탄약 보충 수단 (24발 소진 시 근접만 남음)
 - 애니메이션 (캡슐/큐브 프리미티브로 진행), 오디오, VFX (SkillData에 이펙트 프리팹 슬롯만 비워둠)
-- HP UI (탄약 UI만 있음. 플레이어 피격은 `PlayerMover`의 콘솔 로그로 대체 — UI 생기면 제거할 임시 코드)
 - 세이브/로드, 게임 매니저 싱글톤, 오브젝트 풀링, 스포너 (몬스터는 씬에 직접 배치)
 - (씬 전환은 2026-12-01 스테이지 시스템으로 도입됨)
 
@@ -134,6 +134,7 @@ Assets/
 | 9 | feat: 히트스캔 총기 추가 및 피격 시 몬스터 경계 | [👌] *계획 외 추가* |
 | 10 | feat: 탄약 시스템 및 탄약 HUD | [👌] *계획 외 추가* |
 | 11 | feat: 몬스터 사격 (10m 정지 사격, 탄 5발 소진 후 근접, HitscanShooter 공용화) | [👌] *계획 외 추가* |
+| 12 | feat: 플레이어 HP HUD (우상단) | [ ] Play 확인 대기 |
 
 - 다음 작업: 미정. 아래 열린 항목부터 상의할 것
 - (완료) 스테이지 3개 만들기 (2026-12-01 결정 — HP·탄약 매번 가득, 사망 시 현재 스테이지 재시작, 마지막엔 GAME CLEAR 후 멈춤)
@@ -146,7 +147,6 @@ Assets/
 - 체감 피드백 대기 중: 재장전 1.2초 / 발사 쿨다운 1초, 몬스터 이동속도 4.3
 - 탄약 보충 수단 (아이템 드롭? 리필 지점?) — 없으면 24발 후 근접만 남음
 - 모든 스테이지에 방 바깥이 벽에 갇힌 빈 바닥(NavMesh 섬)으로 남아 있음. 게임 진행엔 문제없고 보기에만 어색함 (Stage2·3이 특히 넓음)
-- HP UI (현재 콘솔 로그로만 확인 가능)
 - Cinemachine 교체 검토 (슬라이스 완료했으므로 가능)
 
 # 기타 참고사항
