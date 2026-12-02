@@ -38,6 +38,7 @@ Assets/
 │   └── UI/         AmmoHud, StageHud, HealthHud
 ├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/
 ├── Prefabs/        Player, Enemy_Grunt, MainCamera, UI, StageDirector (뒤 셋은 모든 스테이지 공용)
+│                   Player·Enemy_Grunt는 자식 `Tracer`(LineRenderer + HitscanTracer)에 예광선을 둔다
 ├── Scenes/         Stage1, Stage2, Stage3 (빌드 설정 순서 = 스테이지 순서). 같은 이름 폴더에 각자의 NavMesh 에셋
 ├── Settings/       URP 설정 (기존)
 ├── Input/          InputSystem_Actions.inputactions
@@ -137,7 +138,7 @@ Assets/
 | 10 | feat: 탄약 시스템 및 탄약 HUD | [👌] *계획 외 추가* |
 | 11 | feat: 몬스터 사격 (10m 정지 사격, 탄 5발 소진 후 근접, HitscanShooter 공용화) | [👌] *계획 외 추가* |
 | 12 | feat: 플레이어 HP HUD (우상단) | [👌] *계획 외 추가* |
-| 13 | feat: 몬스터 무작위 순찰 및 부채꼴 시야 발견 | [ ] Play 확인 대기 |
+| 13 | feat: 몬스터 무작위 순찰 및 부채꼴 시야 발견 | [👌] *계획 외 추가* |
 
 - 다음 작업: 미정. 아래 열린 항목부터 상의할 것
 - (완료) 스테이지 3개 만들기 (2026-12-01 결정 — HP·탄약 매번 가득, 사망 시 현재 스테이지 재시작, 마지막엔 GAME CLEAR 후 멈춤)
@@ -146,7 +147,8 @@ Assets/
   - [x] 3스테이지 맵
 
 ## 열린 항목
-- 난이도: 사용자 피드백 "쉽다" (2026-12-01, Stage2 기준). 수치는 일단 유지하기로 함. 올린다면 몬스터 수·속도·데미지, 플레이어 HP·총 쿨다운이 손잡이
+- 난이도: "쉽다" 피드백(2026-12-01, Stage2 기준)은 **몬스터 사격·순찰·시야가 생기기 전** 것이라 다시 봐야 함. 이후 사용자가 몬스터 총 데미지를 5 → 10으로 직접 올림 (2026-12-02). 조절 손잡이: `Gun_EnemyPistol`(데미지·퍼짐·쿨다운·탄 수), `EnemyStats_Grunt`(시야·사격 거리·속도), 몬스터 수, 플레이어 HP·총 쿨다운
+- 몬스터는 탄이 남아 있어도 2m 안으로 붙으면 근접을 같이 한다 (2026-12-02 구현 시 선택, 사용자 이의 없음). '탄 소진 후에만 근접'으로 바꿀지는 미정
 - 체감 피드백 대기 중: 재장전 1.2초 / 발사 쿨다운 1초, 몬스터 이동속도 4.3
 - 탄약 보충 수단 (아이템 드롭? 리필 지점?) — 없으면 24발 후 근접만 남음
 - 모든 스테이지에 방 바깥이 벽에 갇힌 빈 바닥(NavMesh 섬)으로 남아 있음. 게임 진행엔 문제없고 보기에만 어색함 (Stage2·3이 특히 넓음)
@@ -157,3 +159,10 @@ Assets/
 - MCP 플러그인 토큰이 만료된 적 있음. 명령이 안 먹으면 AI Game Developer 창에서 재로그인
 - Play 모드에서 에디터가 포커스를 잃으면 Input System이 마우스를 리셋해 입력 시뮬레이션이 씹힌다. 실제 키 입력 검증은 사용자가 직접 해야 함
 - 물리 충돌체 위치는 다음 물리 스텝에 반영된다 (`autoSyncTransforms=false`). 테스트에서 `Warp`한 직후 같은 프레임에 레이/구체 검사를 하려면 `Physics.SyncTransforms()`를 먼저 불러야 함
+- `NavMeshAgent.Warp` 직후엔 transform 높이가 NavMesh 높이(y≈0)라 캡슐 중심(y≈1)보다 1m 낮다 (baseOffset은 다음 프레임에 반영). 같은 프레임에 수평 레이(시야·사선) 판정을 테스트하면 빗나간다 → 눈높이에 임시 캡슐(Player 레이어)을 두고 판정한 뒤 지운다
+- 검증 방법: `csharp-exec`에서 `await Task.Delay(ms)`를 쓰면 그동안 Play 모드 프레임이 돈다. 몬스터 상태·HP·탄을 시간별로 샘플링해 동작을 확인할 수 있음. 피격 테스트 때는 플레이어 `Health.Initialize(1000)`으로 죽지 않게 함
+- MCP의 `screenshot-game-view` 도구는 숨김(Visible=false) 상태라 Game 뷰 캡처가 안 됨. UI 위치는 RectTransform `GetWorldCorners`로 확인했음. 화면을 봐야 하면 사용자에게 MCP Tools 창에서 켜 달라고 요청
+- Inspector에서 사용자가 바꾼 에셋 값은 저장(⌘S) 전까지 디스크에 안 써진다. 커밋 명령어 주기 전에 `EditorUtility.IsDirty` 확인, 필요하면 `AssetDatabase.SaveAssetIfDirty`
+- SO에 새 필드를 추가하면 기존 .asset은 C# 초기값을 쓰지만, 의도한 값은 SerializedObject로 명시적으로 넣고 저장한다 (지운 필드는 저장할 때 YAML에서 정리됨)
+- `csharp-exec`에서 컴포넌트에 `??`를 쓰면 Unity의 가짜 null 때문에 오동작한다. `GetComponent<T>() != null`로 명시 비교
+- MCP 플러그인이 `ProjectSettings.asset`의 define 심볼(`UNITY_MCP_DEPS_xx`)을 스스로 바꾼다. 기능 커밋에 섞지 말고 별도 chore 커밋으로
