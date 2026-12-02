@@ -31,15 +31,15 @@ namespace Allike.Combat
         [SerializeField] private LayerMask hitMask = ~0;
 
         [Header("명중")]
-        [Tooltip("멈춰 있을 때 탄이 좌우로 벗어날 수 있는 최대 각도 (도). 0이면 조준한 곳으로 정확히 간다")]
+        [Tooltip("멈춰 있을 때 탄이 조준선에서 벗어날 수 있는 최대 각도 (도, 위아래·좌우 원뿔 반지름). 0이면 조준한 곳으로 정확히 간다")]
         [Range(0f, 45f)]
         [SerializeField] private float stationarySpreadAngle = 0f;
 
-        [Tooltip("걷는 속도 구간에서 탄이 좌우로 벗어날 수 있는 최대 각도 (도)")]
+        [Tooltip("걷는 속도 구간에서 탄이 벗어날 수 있는 최대 각도 (도, 원뿔 반지름)")]
         [Range(0f, 45f)]
         [SerializeField] private float walkingSpreadAngle = 3f;
 
-        [Tooltip("달리는 속도 구간에서 탄이 좌우로 벗어날 수 있는 최대 각도 (도)")]
+        [Tooltip("달리는 속도 구간에서 탄이 벗어날 수 있는 최대 각도 (도, 원뿔 반지름)")]
         [Range(0f, 45f)]
         [SerializeField] private float movingSpreadAngle = 15f;
 

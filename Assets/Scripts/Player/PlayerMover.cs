@@ -7,7 +7,8 @@ namespace Allike.Player
 {
     /// <summary>
     /// WASD로 직접 움직이고, 몸은 항상 마우스 커서 쪽을 바라본다 (트윈스틱 슈터 방식).
-    /// [1인칭 시험판] PlayerViewMode가 1인칭이면 마우스 이동량으로 몸을 돌리고, WASD는 몸 기준이 된다.
+    /// [1인칭 시험판] PlayerViewMode가 1인칭이면 마우스 좌우로 몸을, 위아래로 고개(피치)를 돌리고, WASD는 몸 기준이 된다.
+    /// 고개는 몸을 기울이지 않고 LookRotation으로만 알려준다. 카메라와 총이 같은 값을 읽어서 화면 중앙 = 탄 방향이 된다.
     /// 경로 찾기는 쓰지 않고 NavMeshAgent.Move로 입력만큼 밀어준다.
     /// 그래서 벽 충돌은 따로 물리 설정 없이 구워둔 NavMesh 경계가 처리한다.
     /// </summary>
@@ -24,6 +25,12 @@ namespace Allike.Player
 
         /// <summary>PlayerStats가 없을 때 쓰는 1인칭 마우스 감도 (도/픽셀).</summary>
         private const float DefaultLookSensitivity = 0.12f;
+
+        /// <summary>PlayerStats가 없을 때 쓰는 1인칭 눈 높이 (몸 기준점에서 m).</summary>
+        private const float DefaultEyeHeight = 0.6f;
+
+        /// <summary>고개를 들거나 숙일 수 있는 최대 각도 (도). 90°면 정면 방향 계산이 뒤집힌다.</summary>
+        private const float MaxLookPitch = 85f;
 
         /// <summary>몸끼리 딱 붙어 떨리지 않도록 남겨두는 틈 (m).</summary>
         private const float CollisionSkin = 0.05f;
@@ -46,6 +53,9 @@ namespace Allike.Player
         private PlayerViewMode viewMode;
         private Vector3 velocity;
 
+        /// <summary>1인칭 고개 각도 (도). +가 위. 쿼터뷰에서는 0으로 둔다.</summary>
+        private float lookPitch;
+
         private bool IsFirstPerson => viewMode != null && viewMode.IsFirstPerson;
 
         /// <summary>살아 있는지. 죽으면 입력을 받지 않는다.</summary>
@@ -60,12 +70,22 @@ namespace Allike.Player
         /// <summary>현재 속도 ÷ 최고 속도 (0~1). 0이면 멈춤. 벽에 막혀 제자리걸음이면 실제 이동이 없으니 0에 가깝다.</summary>
         public float NormalizedSpeed => MoveSpeed > 0f ? Mathf.Clamp01(velocity.magnitude / MoveSpeed) : 0f;
 
+        /// <summary>1인칭 눈 위치 (월드). 카메라가 여기 붙고 1인칭 사격도 여기서 나간다.</summary>
+        public Vector3 EyePosition => transform.position + Vector3.up * EyeHeight;
+
+        /// <summary>1인칭 시선 회전 = 몸의 좌우 방향 + 고개 위아래. 쿼터뷰에서는 고개가 0이라 몸 방향과 같다.</summary>
+        public Quaternion LookRotation => Quaternion.Euler(-lookPitch, transform.eulerAngles.y, 0f);
+
+        /// <summary>1인칭 시선 방향 (3D, 정규화). 화면 중앙이 가리키는 방향이다.</summary>
+        public Vector3 LookDirection => LookRotation * Vector3.forward;
+
         private float MoveSpeed => stats != null ? stats.MoveSpeed : agent.speed;
         private float WalkSpeed => stats != null ? stats.WalkSpeed : agent.speed;
         private float Acceleration => stats != null ? stats.Acceleration : agent.acceleration;
         private float Deceleration => stats != null ? stats.Deceleration : agent.acceleration;
         private float AngularSpeed => stats != null ? stats.AngularSpeed : agent.angularSpeed;
         private float LookSensitivity => stats != null ? stats.FirstPersonLookSensitivity : DefaultLookSensitivity;
+        private float EyeHeight => stats != null ? stats.FirstPersonEyeHeight : DefaultEyeHeight;
 
         private void Awake()
         {
@@ -101,6 +121,7 @@ namespace Allike.Player
             float deltaTime = Time.deltaTime;
             // 1인칭은 회전을 먼저 해야 같은 프레임의 WASD가 새 정면 기준으로 움직인다.
             if (IsFirstPerson) { TurnWithMouse(inputReader.LookDelta); }
+            else { lookPitch = 0f; }
 
             ApplyMovement(inputReader.MoveInput, inputReader.IsWalkHeld, deltaTime);
 
@@ -232,13 +253,13 @@ namespace Allike.Player
             return Vector3.ClampMagnitude(forward * input.y + right * input.x, 1f);
         }
 
-        /// <summary>[1인칭] 마우스 좌우 이동량만큼 몸을 돌린다. 위아래(고개 숙이기)는 시험판에서 쓰지 않는다.</summary>
+        /// <summary>[1인칭] 마우스 좌우 이동량만큼 몸을 돌리고, 위아래 이동량만큼 고개를 든다 (몸은 기울이지 않는다).</summary>
         private void TurnWithMouse(Vector2 lookDelta)
         {
             float yaw = lookDelta.x * LookSensitivity;
-            if (Mathf.Abs(yaw) < Mathf.Epsilon) { return; }
+            if (Mathf.Abs(yaw) > Mathf.Epsilon) { transform.Rotate(0f, yaw, 0f, Space.World); }
 
-            transform.Rotate(0f, yaw, 0f, Space.World);
+            lookPitch = Mathf.Clamp(lookPitch + lookDelta.y * LookSensitivity, -MaxLookPitch, MaxLookPitch);
         }
 
         /// <summary>커서가 가리키는 바닥 지점을 향해 몸을 돌린다.</summary>

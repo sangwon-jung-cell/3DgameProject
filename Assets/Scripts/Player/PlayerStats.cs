@@ -43,6 +43,9 @@ namespace Allike.Player
         [Min(0.001f)]
         [SerializeField] private float firstPersonLookSensitivity = 0.12f;
 
+        [Tooltip("1인칭 눈 높이: 몸 기준점(캡슐 중심)에서 위로 몇 m인지. 카메라와 사격 시작점이 둘 다 여기다")]
+        [SerializeField] private float firstPersonEyeHeight = 0.6f;
+
         public float MaxHealth => maxHealth;
         public float MoveSpeed => moveSpeed;
         public float WalkSpeed => walkSpeed;
@@ -51,5 +54,6 @@ namespace Allike.Player
         public float Deceleration => deceleration;
         public float StoppingDistance => stoppingDistance;
         public float FirstPersonLookSensitivity => firstPersonLookSensitivity;
+        public float FirstPersonEyeHeight => firstPersonEyeHeight;
     }
 }

@@ -7,7 +7,7 @@ namespace Allike.Player
 {
     /// <summary>
     /// 커서 방향으로 히트스캔 사격을 한다.
-    /// 총구 높이에서 수평으로 쏘기 때문에 바닥에 박히지 않고, 벽·장애물에는 막힌다.
+    /// 쿼터뷰는 총구 높이에서 수평으로, 1인칭은 눈에서 시선 방향(고개 위아래 포함)으로 쏜다. 벽·장애물에는 막힌다.
     /// 자동 소총(GunData.IsAutomatic)이면 누르고 있는 동안 연사하고, 연속으로 쏠수록 퍼짐이 커진다 (연사 퍼짐).
     /// </summary>
     [DisallowMultipleComponent]
@@ -18,6 +18,12 @@ namespace Allike.Player
         /// 연사 중에는 발 사이 간격이 정확히 발사 간격이라, 이 여유가 없으면 쏘는 도중에도 회복돼 퍼짐이 쌓이지 않는다.
         /// </summary>
         private const float SprayRecoveryGraceRatio = 1.5f;
+
+        /// <summary>
+        /// [1인칭] 예광선을 그리기 시작할 곳 = 시선 기준 오른쪽 아래 앞 (총을 든 손쯤, m).
+        /// 판정은 눈에서 하지만, 눈에서 그리면 선이 화면 중앙의 점으로만 보인다.
+        /// </summary>
+        private static readonly Vector3 FirstPersonTracerOffset = new Vector3(0.2f, -0.25f, 0.5f);
 
         [SerializeField] private GunData gun;
         [SerializeField] private PlayerInputReader inputReader;
@@ -197,14 +203,19 @@ namespace Allike.Player
             OnAmmoChanged?.Invoke();
         }
 
-        /// <summary>커서가 가리키는 지점을 향한 수평 방향을 구한다. 1인칭이면 몸의 정면(= 화면 중앙)이다.</summary>
+        private bool IsFirstPerson => viewMode != null && viewMode.IsFirstPerson && mover != null;
+
+        /// <summary>
+        /// 조준 방향을 구한다. 쿼터뷰는 커서가 가리키는 지점을 향한 수평 방향,
+        /// 1인칭은 시선 방향(고개 위아래 포함 = 화면 중앙)이다.
+        /// </summary>
         private bool TryGetAimDirection(out Vector3 direction)
         {
             direction = Vector3.zero;
 
-            if (viewMode != null && viewMode.IsFirstPerson)
+            if (IsFirstPerson)
             {
-                direction = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+                direction = mover.LookDirection;
                 return direction.sqrMagnitude > Mathf.Epsilon;
             }
 
@@ -240,10 +251,18 @@ namespace Allike.Player
             shotsInSpray += 1f;
             timeSinceLastShot = 0f;
 
-            // 몸의 방향은 PlayerMover가 매 프레임 커서 쪽으로 맞춘다. 판정은 방향으로만 한다.
-            // 움직이면서 쏘면 조준 방향에서 좌우로 흔들린다 (몬스터와 같은 HitscanShooter 규칙). 연사 퍼짐은 그 위에 더해진다.
+            // 쿼터뷰는 몸 중심 높이의 총구에서, 1인칭은 눈(카메라)에서 쏜다. 그래야 화면 중앙 = 탄 방향이다.
+            Vector3 origin = HitscanShooter.MuzzlePosition(gun, transform.position, aimDirection);
+            Vector3 tracerStart = origin;
+            if (IsFirstPerson)
+            {
+                origin = mover.EyePosition;
+                tracerStart = origin + mover.LookRotation * FirstPersonTracerOffset;
+            }
+
+            // 움직이면서 쏘면 조준 방향 둘레로 위아래·좌우로 흔들린다 (몬스터와 같은 HitscanShooter 규칙). 연사 퍼짐은 그 위에 더해진다.
             float speedRatio = mover != null ? mover.NormalizedSpeed : 0f;
-            HitscanShooter.Fire(gun, transform.position, aimDirection, speedRatio, sprayAngle, tracer, out RaycastHit hit);
+            HitscanShooter.Fire(gun, origin, aimDirection, speedRatio, sprayAngle, tracer, tracerStart, out RaycastHit hit);
 
             string hitName = hit.collider != null ? hit.collider.name : "허공";
             Debug.Log($"[{nameof(PlayerGunner)}] {gun.DisplayName} 발사 → {hitName}", this);
