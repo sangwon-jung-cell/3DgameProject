@@ -58,7 +58,7 @@ namespace Allike.Enemy
         {
             if (!HasAmmo) { return; }
 
-            // Idle·Dead에서는 시계를 멈춘다. 쿨다운이 계속 흐르면 발견하는 순간 모두가 즉시 쏴버린다.
+            // Patrol·Dead에서는 시계를 멈춘다. 쿨다운이 계속 흐르면 발견하는 순간 모두가 즉시 쏴버린다.
             if (!IsEngaged)
             {
                 wasEngaged = false;

@@ -32,7 +32,7 @@ Assets/
 │   ├── Player/     PlayerInputReader, PlayerMover, PlayerSkillCaster,
 │   │               PlayerGunner, PlayerStats(SO), PointerPicker(static)
 │   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), HitscanShooter(static), HitscanTracer
-│   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyGunner
+│   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyGunner, SightCone(static)
 │   ├── Camera/     TopDownCameraFollow
 │   ├── Stage/      StageDirector
 │   └── UI/         AmmoHud, StageHud, HealthHud
@@ -71,11 +71,13 @@ Assets/
   - **범위 근접**: 시전자 주변 원형 히트 (`Physics.OverlapSphere`). `SkillData` + `SkillExecutor`. 플레이어 근접과 몬스터 공격이 같은 코드를 공유
   - **히트스캔 사격**: 수평 레이캐스트. `GunData` + `HitscanShooter`(퍼짐·판정·예광선). 플레이어(`PlayerGunner`, 커서 방향)와 몬스터(`EnemyGunner`, 플레이어 방향)가 같은 코드를 공유. 벽·장애물에 막히고 `HitscanTracer`가 예광선을 보여줌
   - **이동 중 탄 퍼짐**: 속도 비율(`PlayerMover`/`EnemyBrain.NormalizedSpeed`)로 `GunData.GetSpreadAngle`(정지값~이동값) 사이에서 좌우 무작위로 틀어짐. 얼마나 튀는지는 총 데이터로 정한다 (플레이어 0°/15°, 몬스터 4°/25°)
-  - **몬스터 사격**: Chase·Attack 상태에서 쏜다 (가까우면 근접과 병행). 탄은 `GunData.StartingTotalAmmo`(5발)뿐이고 재장전·보충 없음. 교전 시작 후 첫 발은 쿨다운의 50~100% 무작위 지연(일제 사격 방지), Idle 동안은 쿨다운이 흐르지 않음. 퍼짐 없이 쏜 레이가 플레이어에 닿을 때만 쏜다 (벽 너머로 탄 낭비 방지)
-- 몬스터 AI는 `EnemyBrain` 단일 상태 머신: Idle → Chase → Attack → Dead
-  - 발견·추적은 거리 판정만 하고 시야(LoS) 검사는 하지 않음. 우회는 NavMesh가 처리
+  - **몬스터 사격**: Chase·Attack 상태에서 쏜다 (가까우면 근접과 병행). 탄은 `GunData.StartingTotalAmmo`(5발)뿐이고 재장전·보충 없음. 교전 시작 후 첫 발은 쿨다운의 50~100% 무작위 지연(일제 사격 방지), Patrol 동안은 쿨다운이 흐르지 않음. 퍼짐 없이 쏜 레이가 플레이어에 닿을 때만 쏜다 (벽 너머로 탄 낭비 방지)
+- 몬스터 AI는 `EnemyBrain` 단일 상태 머신: Patrol → Chase → Attack → Dead
+  - **순찰(Patrol)**: 무작위 방향으로 `PatrolLegDuration`(2초)씩 느리게 걷고 방향을 바꾸기를 반복 (멈춤 없음). 목적지는 '순찰 속도 × 2초' 앞이고 `NavMesh.Raycast`로 벽 앞까지 자름. 벽에 바로 막히는 방향은 최대 8번 다시 뽑음. 배치 위치(`Start`에서 NavMesh 위로 잡음)에서 `PatrolLeashRadius`(6m)보다 멀어지면 다음 방향은 배치 위치 쪽 ±60° 안에서 뽑음 → 방 밖으로 흩어지지 않음 (실측 평균 4.3m, 최대 8.4m). 첫 구간 길이는 무작위라 모두 같은 박자로 돌지 않음. 추적을 포기하면 순찰로 복귀해 서서히 배치 위치로 돌아옴
+  - **발견**: 눈앞 부채꼴 시야만 (`SightCone`: 거리 20m + 시야각 135° + 벽에 가리지 않음). 순찰 중엔 걷는 방향이 시선이라 등 뒤로 몰래 접근 가능 (2초마다 방향이 바뀌니 타이밍 싸움). 시선은 `EnemyStats.SightMask`(Default+Player)로 판정해서 다른 몬스터 뒤의 플레이어도 보임
+  - **추적**: 일단 발견하면 거리만 봄 (포기 25m). 모퉁이로 숨어도 쫓아오고 우회는 NavMesh가 처리
   - Attack(멈추는 거리)은 탄에 따라 바뀜: 탄이 남았으면 `ShootRange`(10m) 안 + `EnemyGunner.HasLineOfFire()`일 때 멈춰서 사격, 다 쓰면 `AttackRange`(2m)까지 다가가 근접. 사격 중 플레이어가 기둥 뒤로 숨으면 다시 Chase
-  - **맞으면 거리와 무관하게 경계**되어 끝까지 추적 (총 사거리 20m > 발견 거리 14m라서 없으면 일방적 저격이 가능해짐)
+  - **맞으면 시야·거리와 무관하게 경계**되어 끝까지 추적 (없으면 등 뒤·시야 밖에서 일방적 저격이 가능해짐)
 - 플레이어 몸의 회전은 `PlayerMover`만 건드린다 (커서 조준). `PlayerGunner`는 발사 방향만 계산
 - UI는 폴링하지 않고 이벤트 구독으로 갱신 (`OnAmmoChanged`, `Health.OnDamaged` 등). 초기 표시는 `Awake` 순서가 보장되지 않으므로 `Start`에서 맞춤
 - HUD 배치 (UI 프리팹, 1920×1080 기준): 좌상단 스테이지·남은 적 / 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 탄약 / 중앙 클리어·사망 배너. HP 막대는 스프라이트 없이 채움 RectTransform의 `anchorMax.x`를 HP 비율로 줄임
@@ -91,7 +93,7 @@ Assets/
 | 대상 | 값 |
 |---|---|
 | PlayerStats | HP 100, 이동속도 6, 가속 40, 회전 1080°/s (StoppingDistance는 직접 이동 전환 후 미사용) |
-| EnemyStats_Grunt | HP 40, 이동속도 4.3, 발견 14m / 포기 18m / 사격 정지 10m / 근접 정지 2m, 경로갱신 0.2초, 소멸 0.4초 |
+| EnemyStats_Grunt | HP 40, 추적 속도 4.3, 순찰 1.6m/s · 2초마다 무작위 방향 · 배회 반경 6m, 시야 20m · 135° / 포기 25m / 사격 정지 10m / 근접 정지 2m, 경로갱신 0.2초, 소멸 0.4초 |
 | Skill_Swing (플레이어 근접) | 데미지 15, 반경 3m, 쿨다운 0.6초 |
 | Skill_EnemyClaw (몬스터) | 데미지 8, 반경 2.2m, 쿨다운 1.2초 |
 | Gun_Pistol | 데미지 20, 사거리 20m, 쿨다운 1초, 탄창 8발, 총 24발, 재장전 1.2초, 퍼짐 정지 0° / 최고 속도 ±15° |
@@ -134,7 +136,8 @@ Assets/
 | 9 | feat: 히트스캔 총기 추가 및 피격 시 몬스터 경계 | [👌] *계획 외 추가* |
 | 10 | feat: 탄약 시스템 및 탄약 HUD | [👌] *계획 외 추가* |
 | 11 | feat: 몬스터 사격 (10m 정지 사격, 탄 5발 소진 후 근접, HitscanShooter 공용화) | [👌] *계획 외 추가* |
-| 12 | feat: 플레이어 HP HUD (우상단) | [ ] Play 확인 대기 |
+| 12 | feat: 플레이어 HP HUD (우상단) | [👌] *계획 외 추가* |
+| 13 | feat: 몬스터 무작위 순찰 및 부채꼴 시야 발견 | [ ] Play 확인 대기 |
 
 - 다음 작업: 미정. 아래 열린 항목부터 상의할 것
 - (완료) 스테이지 3개 만들기 (2026-12-01 결정 — HP·탄약 매번 가득, 사망 시 현재 스테이지 재시작, 마지막엔 GAME CLEAR 후 멈춤)

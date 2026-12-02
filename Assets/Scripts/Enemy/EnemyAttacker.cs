@@ -47,7 +47,7 @@ namespace Allike.Enemy
                 cooldownRemaining = Mathf.Max(0f, cooldownRemaining - Time.deltaTime);
             }
 
-            // Idle/Chase는 아직 사거리 밖, Dead는 이미 죽은 상태다.
+            // Patrol/Chase는 아직 사거리 밖, Dead는 이미 죽은 상태다.
             if (brain.State != EnemyState.Attack) { return; }
 
             if (cooldownRemaining > 0f) { return; }

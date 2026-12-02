@@ -16,8 +16,15 @@ MonoBehaviour:
   moveSpeed: 4.3
   angularSpeed: 720
   acceleration: 20
-  detectionRange: 14
-  loseTargetRange: 18
+  patrolSpeed: 1.6
+  patrolLegDuration: 2
+  patrolLeashRadius: 6
+  detectionRange: 20
+  viewAngle: 135
+  sightMask:
+    serializedVersion: 2
+    m_Bits: 513
+  loseTargetRange: 25
   attackRange: 2
   shootRange: 10
   repathInterval: 0.2
