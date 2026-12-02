@@ -34,12 +34,12 @@ Assets/
 │   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), HitscanShooter(static), HitscanTracer
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyGunner, SightCone(static)
 │   ├── Camera/     TopDownCameraFollow
-│   ├── Stage/      StageDirector
-│   └── UI/         AmmoHud, StageHud, HealthHud
+│   ├── Stage/      StageDirector, StageOrder(static, 빌드 순서 상수)
+│   └── UI/         AmmoHud, StageHud, HealthHud, TitleMenu
 ├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/
 ├── Prefabs/        Player, Enemy_Grunt, MainCamera, UI, StageDirector (뒤 셋은 모든 스테이지 공용)
 │                   Player·Enemy_Grunt는 자식 `Tracer`(LineRenderer + HitscanTracer)에 예광선을 둔다
-├── Scenes/         Stage1, Stage2, Stage3 (빌드 설정 순서 = 스테이지 순서). 같은 이름 폴더에 각자의 NavMesh 에셋
+├── Scenes/         Title, Stage1, Stage2, Stage3 (빌드 설정 0번 = 타이틀, 1번부터 스테이지 순서). 스테이지는 같은 이름 폴더에 각자의 NavMesh 에셋
 ├── Settings/       URP 설정 (기존)
 ├── Input/          InputSystem_Actions.inputactions
 ├── Materials/      구분용 단색 머티리얼 (M_Tracer·M_TracerEnemy는 URP Unlit, 적 예광선은 붉은색)
@@ -84,9 +84,11 @@ Assets/
 - HUD 배치 (UI 프리팹, 1920×1080 기준): 좌상단 스테이지·남은 적 / 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 탄약 / 중앙 클리어·사망 배너. HP 막대는 스프라이트 없이 채움 RectTransform의 `anchorMax.x`를 HP 비율로 줄임
 - 자원을 소모하는 메서드는 호출자를 믿지 말고 스스로 검사 (예: `PlayerGunner.Fire`의 탄약 가드)
 - 스테이지 진행은 씬마다 하나 있는 `StageDirector`가 맡는다 (씬을 넘어 살아남는 싱글톤 아님)
-  - 씬 시작 시의 `EnemyBrain` 전부를 추적, 모두 죽으면 빌드 설정의 다음 씬 로드. 다음 씬이 없으면 GAME CLEAR 후 2초 뒤 `timeScale=0`
+  - 씬 시작 시의 `EnemyBrain` 전부를 추적, 모두 죽으면 빌드 설정의 다음 씬 로드. 다음 씬이 없으면 GAME CLEAR 문구를 3초(`returnToTitleDelay`) 보여준 뒤 타이틀 씬으로 돌아감
   - 플레이어 사망 시 현재 씬 재로드. 씬을 새로 불러오므로 HP·탄약은 자연히 가득 찬 상태로 시작 (스테이지 간 상태 전달 없음)
-  - 스테이지 번호 = `buildIndex + 1`. 새 스테이지는 씬을 만들고 빌드 설정에 순서대로 추가하면 됨
+  - 스테이지 번호 = `buildIndex - StageOrder.FirstStageBuildIndex + 1` (빌드 0번은 타이틀). 새 스테이지는 씬을 만들고 빌드 설정 끝에 순서대로 추가하면 됨
+- **타이틀 화면**(`Title` 씬, 빌드 0번): `TitleMenu`가 START(→ 1스테이지)·QUIT 버튼을 코드에서 연결. 시작 시 START를 선택해 두어 Enter·패드로도 시작. 하단에 조작 안내. 씬 전용 UI라 프리팹화하지 않음
+  - UI 버튼을 쓰는 씬엔 EventSystem + `InputSystemUIInputModule`(패키지의 DefaultInputActions 참조)이 필요하다. 스테이지 씬에도 같은 구성의 EventSystem이 있다
 - 카메라·UI·StageDirector는 공용 프리팹. 씬 오브젝트를 가리키는 참조(카메라→플레이어, HUD→플레이어/StageDirector)는 프리팹에 저장할 수 없어 비워두고, 각 스크립트가 Awake에서 태그·타입으로 찾는다
 - 새 스테이지 만드는 법: 기존 스테이지 씬 복사 → **NavMeshSurface의 navMeshData를 먼저 null로 끊고** 굽기 (끊지 않으면 Bake가 원본 스테이지의 NavMesh 에셋을 지울 수 있음) → 빌드 설정에 추가
 
@@ -139,9 +141,10 @@ Assets/
 | 11 | feat: 몬스터 사격 (10m 정지 사격, 탄 5발 소진 후 근접, HitscanShooter 공용화) | [👌] *계획 외 추가* |
 | 12 | feat: 플레이어 HP HUD (우상단) | [👌] *계획 외 추가* |
 | 13 | feat: 몬스터 무작위 순찰 및 부채꼴 시야 발견 | [👌] *계획 외 추가* |
+| 14 | feat: 타이틀 화면 (START / QUIT) 및 게임 클리어 후 타이틀 복귀 | [ ] *계획 외 추가* |
 
 - 다음 작업: 미정. 아래 열린 항목부터 상의할 것
-- (완료) 스테이지 3개 만들기 (2026-12-01 결정 — HP·탄약 매번 가득, 사망 시 현재 스테이지 재시작, 마지막엔 GAME CLEAR 후 멈춤)
+- (완료) 스테이지 3개 만들기 (2026-12-01 결정 — HP·탄약 매번 가득, 사망 시 현재 스테이지 재시작, 마지막엔 GAME CLEAR 후 멈춤 → 2026-12-02 타이틀 복귀로 변경)
   - [x] 스테이지 진행 시스템 (StageDirector, StageHud, Sandbox → Stage1 이름 변경)
   - [x] 2스테이지 맵 (공용 오브젝트 프리팹화 포함)
   - [x] 3스테이지 맵
@@ -165,4 +168,6 @@ Assets/
 - Inspector에서 사용자가 바꾼 에셋 값은 저장(⌘S) 전까지 디스크에 안 써진다. 커밋 명령어 주기 전에 `EditorUtility.IsDirty` 확인, 필요하면 `AssetDatabase.SaveAssetIfDirty`
 - SO에 새 필드를 추가하면 기존 .asset은 C# 초기값을 쓰지만, 의도한 값은 SerializedObject로 명시적으로 넣고 저장한다 (지운 필드는 저장할 때 YAML에서 정리됨)
 - `csharp-exec`에서 컴포넌트에 `??`를 쓰면 Unity의 가짜 null 때문에 오동작한다. `GetComponent<T>() != null`로 명시 비교
+- URP 카메라의 `cullingMask`를 0(Nothing)으로 두면 Solid Color로도 화면이 지워지지 않아 이전 프레임 찌꺼기가 보인다. UI만 있는 씬이라도 Everything으로 둔다
+- `InputSystemUIInputModule.actionsAsset`을 코드로 넣으면 InputActionReference 10개가 씬에 복사돼 박힌다. 대신 SerializedObject로 `m_PointAction` 등에 DefaultInputActions 에셋의 하위 참조를 직접 넣는다
 - MCP 플러그인이 `ProjectSettings.asset`의 define 심볼(`UNITY_MCP_DEPS_xx`)을 스스로 바꾼다. 기능 커밋에 섞지 말고 별도 chore 커밋으로

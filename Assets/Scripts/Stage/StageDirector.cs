@@ -10,25 +10,24 @@ namespace Allike.Stage
 {
     /// <summary>
     /// 스테이지 한 판의 진행을 맡는다. 스테이지 씬마다 하나씩 둔다 (씬을 넘어 살아남는 싱글톤이 아니다).
-    /// - 씬의 몬스터가 모두 죽으면 빌드 설정의 다음 씬을 불러온다. 다음 씬이 없으면 게임 클리어.
+    /// - 씬의 몬스터가 모두 죽으면 빌드 설정의 다음 씬을 불러온다. 다음 씬이 없으면 게임 클리어 후 타이틀로 돌아간다.
     /// - 플레이어가 죽으면 현재 씬을 다시 불러온다.
     /// 씬을 새로 불러오면 플레이어가 HP·탄약을 가득 채운 채 시작하므로 따로 넘겨줄 상태가 없다.
-    /// 스테이지 번호는 빌드 설정의 씬 순서(buildIndex + 1)를 따른다.
+    /// 스테이지 번호는 빌드 설정의 씬 순서를 따른다. 0번 씬은 타이틀이라 스테이지는 1번 씬부터 센다 (<see cref="StageOrder"/>).
     /// </summary>
     [DisallowMultipleComponent]
     public class StageDirector : MonoBehaviour
     {
         private const string PlayerTag = "Player";
         private const float NormalTimeScale = 1f;
-        private const float FrozenTimeScale = 0f;
 
         [Tooltip("모든 몬스터를 처치한 뒤 다음 스테이지로 넘어가기까지 (초). 클리어 문구를 보여주는 시간이다")]
         [Min(0f)]
         [SerializeField] private float nextStageDelay = 2f;
 
-        [Tooltip("마지막 스테이지를 클리어한 뒤 게임을 멈추기까지 (초). 바로 멈추면 마지막 몬스터의 시체가 사라지지 않고 굳는다")]
+        [Tooltip("마지막 스테이지를 클리어한 뒤 타이틀로 돌아가기까지 (초). GAME CLEAR 문구를 보여주는 시간이다")]
         [Min(0f)]
-        [SerializeField] private float gameClearFreezeDelay = 2f;
+        [SerializeField] private float returnToTitleDelay = 3f;
 
         [Tooltip("플레이어가 죽은 뒤 스테이지를 다시 시작하기까지 (초)")]
         [Min(0f)]
@@ -40,10 +39,18 @@ namespace Allike.Stage
         /// <summary>클리어·사망 중 하나가 이미 일어났는지. 둘이 같은 순간에 겹쳐도 먼저 난 쪽만 처리한다.</summary>
         private bool isResolved;
 
-        /// <summary>1부터 시작하는 스테이지 번호. 빌드 설정에 없는 씬이면 0.</summary>
-        public int StageNumber => SceneManager.GetActiveScene().buildIndex + 1;
+        /// <summary>1부터 시작하는 스테이지 번호. 빌드 설정에 없거나 스테이지 구간 앞(타이틀)의 씬이면 0 이하.</summary>
+        public int StageNumber
+        {
+            get
+            {
+                int buildIndex = SceneManager.GetActiveScene().buildIndex;
+                return buildIndex < 0 ? 0 : buildIndex - StageOrder.FirstStageBuildIndex + 1;
+            }
+        }
 
-        public int TotalStages => SceneManager.sceneCountInBuildSettings;
+        /// <summary>빌드 설정에 들어 있는 스테이지 수 (타이틀 등 앞쪽 씬은 빼고 센다).</summary>
+        public int TotalStages => Mathf.Max(0, SceneManager.sceneCountInBuildSettings - StageOrder.FirstStageBuildIndex);
 
         public bool IsFinalStage => StageNumber <= 0 || StageNumber >= TotalStages;
 
@@ -55,7 +62,7 @@ namespace Allike.Stage
         /// <summary>이 스테이지를 클리어했고 곧 다음 스테이지로 넘어간다.</summary>
         public event Action OnStageCleared;
 
-        /// <summary>마지막 스테이지까지 클리어했다. 게임이 멈춘다.</summary>
+        /// <summary>마지막 스테이지까지 클리어했다. 곧 타이틀로 돌아간다.</summary>
         public event Action OnGameCleared;
 
         /// <summary>플레이어가 죽었고 곧 이 스테이지를 다시 시작한다.</summary>
@@ -63,7 +70,7 @@ namespace Allike.Stage
 
         private void Awake()
         {
-            // 게임 클리어로 멈춘 상태에서 씬이 다시 열려도 시간이 흐르게 한다.
+            // 이전 씬에서 시간이 멈춘 채 넘어와도 이 스테이지는 정상 속도로 흐르게 한다.
             Time.timeScale = NormalTimeScale;
 
             if (StageNumber <= 0)
@@ -140,9 +147,9 @@ namespace Allike.Stage
 
             if (IsFinalStage)
             {
-                Debug.Log($"[{nameof(StageDirector)}] 마지막 스테이지 클리어 — 게임 클리어.", this);
+                Debug.Log($"[{nameof(StageDirector)}] 마지막 스테이지 클리어 — 게임 클리어, {returnToTitleDelay}초 뒤 타이틀로.", this);
                 OnGameCleared?.Invoke();
-                StartCoroutine(FreezeAfter(gameClearFreezeDelay));
+                StartCoroutine(LoadSceneAfter(StageOrder.TitleBuildIndex, returnToTitleDelay));
                 return;
             }
 
@@ -167,12 +174,6 @@ namespace Allike.Stage
             }
 
             StartCoroutine(LoadSceneAfter(currentIndex, restartDelay));
-        }
-
-        private IEnumerator FreezeAfter(float delay)
-        {
-            yield return new WaitForSeconds(delay);
-            Time.timeScale = FrozenTimeScale;
         }
 
         private IEnumerator LoadSceneAfter(int buildIndex, float delay)

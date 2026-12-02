@@ -45,5 +45,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Stage.StageDirector
   nextStageDelay: 2
-  gameClearFreezeDelay: 2
+  returnToTitleDelay: 3
   restartDelay: 2
