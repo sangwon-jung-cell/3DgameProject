@@ -16,6 +16,8 @@ namespace Allike.Player
         private const string MeleeAttackActionName = "MeleeAttack";
         private const string FireGunActionName = "FireGun";
         private const string ReloadActionName = "Reload";
+        private const string LookActionName = "Look";
+        private const string ToggleViewActionName = "ToggleView";
 
         [Tooltip("Assets/Input/InputSystem_Actions.inputactions")]
         [SerializeField] private InputActionAsset inputActions;
@@ -26,6 +28,8 @@ namespace Allike.Player
         private InputAction meleeAttackAction;
         private InputAction fireGunAction;
         private InputAction reloadAction;
+        private InputAction lookAction;
+        private InputAction toggleViewAction;
 
         /// <summary>입력을 읽을 준비가 됐는지. false면 에셋 연결이 빠진 것이다.</summary>
         public bool IsReady => playerMap != null;
@@ -56,6 +60,17 @@ namespace Allike.Player
         public bool WasReloadPressedThisFrame =>
             reloadAction != null && reloadAction.WasPressedThisFrame();
 
+        /// <summary>
+        /// 이번 프레임의 마우스 이동량 (픽셀). 1인칭 시점에서 고개를 돌릴 때 쓴다.
+        /// 템플릿의 Look 액션이라 패드 오른쪽 스틱도 묶여 있지만, 시험판은 마우스 기준으로만 맞춰 두었다.
+        /// </summary>
+        public Vector2 LookDelta =>
+            lookAction != null ? lookAction.ReadValue<Vector2>() : Vector2.zero;
+
+        /// <summary>시점 전환 키(V)를 이번 프레임에 눌렀는지.</summary>
+        public bool WasToggleViewPressedThisFrame =>
+            toggleViewAction != null && toggleViewAction.WasPressedThisFrame();
+
         private void Awake()
         {
             if (inputActions == null)
@@ -76,6 +91,14 @@ namespace Allike.Player
             meleeAttackAction = playerMap.FindAction(MeleeAttackActionName);
             fireGunAction = playerMap.FindAction(FireGunActionName);
             reloadAction = playerMap.FindAction(ReloadActionName);
+
+            // 1인칭 시험판용. 없어도 쿼터뷰는 그대로 동작하므로 필수 목록에 넣지 않고 경고만 한다.
+            lookAction = playerMap.FindAction(LookActionName);
+            toggleViewAction = playerMap.FindAction(ToggleViewActionName);
+            if (lookAction == null || toggleViewAction == null)
+            {
+                Debug.LogWarning($"[{nameof(PlayerInputReader)}] '{LookActionName}' / '{ToggleViewActionName}' 액션이 없어 1인칭 전환을 쓸 수 없습니다.", this);
+            }
 
             if (pointerPositionAction == null || moveAction == null
                 || meleeAttackAction == null || fireGunAction == null || reloadAction == null)

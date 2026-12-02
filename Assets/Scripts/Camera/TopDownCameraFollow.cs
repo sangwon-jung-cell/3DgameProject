@@ -42,7 +42,14 @@ namespace Allike.CameraSystem
         private void Awake()
         {
             if (target == null) { TryResolveTargetByTag(); }
+        }
 
+        /// <summary>
+        /// 켜질 때마다 각도와 위치를 다시 잡는다.
+        /// 1인칭 시험판에서 이 컴포넌트를 껐다 켜면 카메라가 1인칭 자세로 남아 있기 때문이다.
+        /// </summary>
+        private void OnEnable()
+        {
             transform.rotation = CalculateLookRotation();
             SnapToTarget();
         }

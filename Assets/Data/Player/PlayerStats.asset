@@ -17,3 +17,4 @@ MonoBehaviour:
   angularSpeed: 1080
   acceleration: 40
   stoppingDistance: 0.1
+  firstPersonLookSensitivity: 0.12

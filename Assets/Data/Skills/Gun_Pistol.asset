@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Gun_Pistol
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Combat.GunData
   displayName: "\uAD8C\uCD1D"
-  damage: 20
+  damage: 40
   range: 20
   cooldown: 1
   hitMask:

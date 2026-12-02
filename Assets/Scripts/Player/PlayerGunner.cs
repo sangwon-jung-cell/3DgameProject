@@ -26,6 +26,9 @@ namespace Allike.Player
 
         /// <summary>이동 속도를 읽어 탄 퍼짐을 정한다. 없으면 항상 정확히 쏜다.</summary>
         private PlayerMover mover;
+
+        /// <summary>[1인칭 시험판] 1인칭이면 커서 대신 몸의 정면으로 쏜다.</summary>
+        private PlayerViewMode viewMode;
         private float cooldownRemaining;
         private float reloadRemaining;
 
@@ -73,6 +76,7 @@ namespace Allike.Player
 
             health = GetComponent<Health>();
             mover = GetComponent<PlayerMover>();
+            viewMode = GetComponent<PlayerViewMode>();
 
             // 보유 탄약 중 한 탄창분을 먼저 장전한다. 24발 / 탄창 8발이면 8 + 예비 16.
             AmmoInMagazine = Mathf.Min(gun.MagazineSize, gun.StartingTotalAmmo);
@@ -157,10 +161,16 @@ namespace Allike.Player
             OnAmmoChanged?.Invoke();
         }
 
-        /// <summary>커서가 가리키는 지점을 향한 수평 방향을 구한다.</summary>
+        /// <summary>커서가 가리키는 지점을 향한 수평 방향을 구한다. 1인칭이면 몸의 정면(= 화면 중앙)이다.</summary>
         private bool TryGetAimDirection(out Vector3 direction)
         {
             direction = Vector3.zero;
+
+            if (viewMode != null && viewMode.IsFirstPerson)
+            {
+                direction = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+                return direction.sqrMagnitude > Mathf.Epsilon;
+            }
 
             if (!PointerPicker.TryPickWorldPoint(viewCamera, inputReader.PointerPosition, aimMask, out Vector3 aimPoint))
             {

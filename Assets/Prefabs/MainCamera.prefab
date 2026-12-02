@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 7037597512604240415}
   - component: {fileID: 318566114966887630}
   - component: {fileID: 3242954345487518790}
+  - component: {fileID: 4351870673946284674}
   m_Layer: 0
   m_Name: MainCamera
   m_TagString: MainCamera
@@ -155,3 +156,18 @@ MonoBehaviour:
   distance: 12
   lookAtHeight: 1
   followSmoothTime: 0.15
+--- !u!114 &4351870673946284674
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 626529494046996436}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3271e2ce0bc8b4913bce6b0a06131fb0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.CameraSystem.FirstPersonCameraFollow
+  topDownFollow: {fileID: 3242954345487518790}
+  eyeHeightOffset: 0.6
+  fieldOfView: 75

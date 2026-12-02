@@ -388,7 +388,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: <color=#FFDB59>WASD</color> MOVE      <color=#FFDB59>MOUSE</color> AIM      <color=#FFDB59>LMB</color> FIRE      <color=#FFDB59>SPACE</color> MELEE      <color=#FFDB59>R</color> RELOAD
+  m_text: <color=#FFDB59>WASD</color> MOVE      <color=#FFDB59>MOUSE</color> AIM      <color=#FFDB59>LMB</color> FIRE      <color=#FFDB59>SPACE</color> MELEE      <color=#FFDB59>R</color> RELOAD      <color=#FFDB59>V</color> VIEW
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

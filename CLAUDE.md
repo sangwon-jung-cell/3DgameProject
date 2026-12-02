@@ -21,6 +21,8 @@
 | FireGun | 좌클릭 | 히트스캔 사격 |
 | MeleeAttack | 스페이스 | 근접 범위 공격 |
 | Reload | R | 재장전 |
+| Look | 마우스 이동량 | [1인칭 시험판] 몸 좌우 회전 (템플릿 액션 재사용, 패드 스틱 감도는 미조정) |
+| ToggleView | V | [1인칭 시험판] 쿼터뷰 ↔ 1인칭 전환 |
 
 - 템플릿에 원래 있던 `Attack`(좌클릭)·`Jump`(스페이스) 액션은 같은 키를 쓰지만 코드에서 읽지 않으므로 무시해도 됨
 
@@ -30,12 +32,12 @@ Assets/
 ├── Scripts/
 │   ├── Core/       Health, IDamageable, FrameRateLimiter(static, 60fps 상한)
 │   ├── Player/     PlayerInputReader, PlayerMover, PlayerSkillCaster,
-│   │               PlayerGunner, PlayerStats(SO), PointerPicker(static)
+│   │               PlayerGunner, PlayerStats(SO), PointerPicker(static), PlayerViewMode
 │   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), HitscanShooter(static), HitscanTracer
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyGunner, SightCone(static)
-│   ├── Camera/     TopDownCameraFollow
+│   ├── Camera/     TopDownCameraFollow, FirstPersonCameraFollow
 │   ├── Stage/      StageDirector, StageOrder(static, 빌드 순서 상수)
-│   └── UI/         AmmoHud, StageHud, HealthHud, TitleMenu
+│   └── UI/         AmmoHud, StageHud, HealthHud, TitleMenu, CrosshairHud
 ├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/
 ├── Prefabs/        Player, Enemy_Grunt, MainCamera, UI, StageDirector (뒤 셋은 모든 스테이지 공용)
 │                   Player·Enemy_Grunt는 자식 `Tracer`(LineRenderer + HitscanTracer)에 예광선을 둔다
@@ -80,6 +82,12 @@ Assets/
   - Attack(멈추는 거리)은 탄에 따라 바뀜: 탄이 남았으면 `ShootRange`(10m) 안 + `EnemyGunner.HasLineOfFire()`일 때 멈춰서 사격, 다 쓰면 `AttackRange`(2m)까지 다가가 근접. 사격 중 플레이어가 기둥 뒤로 숨으면 다시 Chase
   - **맞으면 시야·거리와 무관하게 경계**되어 끝까지 추적 (없으면 등 뒤·시야 밖에서 일방적 저격이 가능해짐)
 - 플레이어 몸의 회전은 `PlayerMover`만 건드린다 (커서 조준). `PlayerGunner`는 발사 방향만 계산
+- **1인칭 시험판** (2026-12-02, 채택 여부 미정): V로 쿼터뷰 ↔ 1인칭 전환. 고른 시점은 static으로 기억해 스테이지 이동·재시작에도 유지 (게임을 새로 켜면 쿼터뷰)
+  - `PlayerViewMode`(Player)가 현재 시점을 갖고 `OnViewModeChanged`를 발행. 직접 하는 일은 커서 잠금과 몸 숨기기(`ShadowsOnly`, 그림자는 남김)뿐. 예광선이 Player 레이어라 카메라 cullingMask로 숨기지 않음
+  - 1인칭이면 `PlayerMover`는 마우스 좌우 이동량 × `PlayerStats.FirstPersonLookSensitivity`(0.12°/px)로 몸을 돌리고 WASD는 몸 기준, `PlayerGunner`는 몸 정면으로 쏜다
+  - `FirstPersonCameraFollow`(MainCamera)가 눈높이(기준점 +0.6m = 바닥에서 약 1.7m)에 붙고 FOV 75°. 쿼터뷰로 돌아가면 `TopDownCameraFollow`를 다시 켜고 FOV를 되돌림 (`TopDownCameraFollow`는 OnEnable마다 각도·위치를 다시 잡음)
+  - 고개 위아래(피치) 없음: 사격이 수평 히트스캔이라 화면 중앙 = 탄 방향이 되게 하려고. `CrosshairHud`(UI)가 1인칭일 때만 중앙 조준점 표시
+  - 근접(원형 3m)·몬스터 AI·밸런스는 그대로. 채택하면 피격 방향 표시, 근접 부채꼴화, 난이도 재조정이 필요
 - UI는 폴링하지 않고 이벤트 구독으로 갱신 (`OnAmmoChanged`, `Health.OnDamaged` 등). 초기 표시는 `Awake` 순서가 보장되지 않으므로 `Start`에서 맞춤
 - HUD 배치 (UI 프리팹, 1920×1080 기준): 좌상단 스테이지·남은 적 / 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 탄약 / 중앙 클리어·사망 배너. HP 막대는 스프라이트 없이 채움 RectTransform의 `anchorMax.x`를 HP 비율로 줄임
 - 자원을 소모하는 메서드는 호출자를 믿지 말고 스스로 검사 (예: `PlayerGunner.Fire`의 탄약 가드)
@@ -141,7 +149,8 @@ Assets/
 | 11 | feat: 몬스터 사격 (10m 정지 사격, 탄 5발 소진 후 근접, HitscanShooter 공용화) | [👌] *계획 외 추가* |
 | 12 | feat: 플레이어 HP HUD (우상단) | [👌] *계획 외 추가* |
 | 13 | feat: 몬스터 무작위 순찰 및 부채꼴 시야 발견 | [👌] *계획 외 추가* |
-| 14 | feat: 타이틀 화면 (START / QUIT) 및 게임 클리어 후 타이틀 복귀 | [ ] *계획 외 추가* |
+| 14 | feat: 타이틀 화면 (START / QUIT) 및 게임 클리어 후 타이틀 복귀 | [👌] *계획 외 추가* |
+| 15 | feat: 1인칭 시점 시험판 (V로 전환) | [ ] *계획 외 추가* |
 
 - 다음 작업: 미정. 아래 열린 항목부터 상의할 것
 - (완료) 스테이지 3개 만들기 (2026-12-01 결정 — HP·탄약 매번 가득, 사망 시 현재 스테이지 재시작, 마지막엔 GAME CLEAR 후 멈춤 → 2026-12-02 타이틀 복귀로 변경)
@@ -150,6 +159,7 @@ Assets/
   - [x] 3스테이지 맵
 
 ## 열린 항목
+- 1인칭 시점 채택 여부: 시험판(V 전환)으로 직접 해 보고 결정. 채택하면 장르가 FPS로 바뀌므로 프로젝트 개요·설계 원칙을 다시 쓴다
 - 난이도: "쉽다" 피드백(2026-12-01, Stage2 기준)은 **몬스터 사격·순찰·시야가 생기기 전** 것이라 다시 봐야 함. 이후 사용자가 몬스터 총 데미지를 5 → 10으로 직접 올림 (2026-12-02). 조절 손잡이: `Gun_EnemyPistol`(데미지·퍼짐·쿨다운·탄 수), `EnemyStats_Grunt`(시야·사격 거리·속도), 몬스터 수, 플레이어 HP·총 쿨다운
 - 몬스터는 탄이 남아 있어도 2m 안으로 붙으면 근접을 같이 한다 (2026-12-02 구현 시 선택, 사용자 이의 없음). '탄 소진 후에만 근접'으로 바꿀지는 미정
 - 체감 피드백 대기 중: 재장전 1.2초 / 발사 쿨다운 1초, 몬스터 이동속도 4.3

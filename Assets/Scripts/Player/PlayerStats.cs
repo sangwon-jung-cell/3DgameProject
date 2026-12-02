@@ -30,10 +30,16 @@ namespace Allike.Player
         [Min(0f)]
         [SerializeField] private float stoppingDistance = 0.1f;
 
+        [Header("1인칭 시험판")]
+        [Tooltip("1인칭에서 마우스를 1픽셀 움직일 때 몸이 도는 각도 (도)")]
+        [Min(0.001f)]
+        [SerializeField] private float firstPersonLookSensitivity = 0.12f;
+
         public float MaxHealth => maxHealth;
         public float MoveSpeed => moveSpeed;
         public float AngularSpeed => angularSpeed;
         public float Acceleration => acceleration;
         public float StoppingDistance => stoppingDistance;
+        public float FirstPersonLookSensitivity => firstPersonLookSensitivity;
     }
 }

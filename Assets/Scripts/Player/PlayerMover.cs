@@ -7,6 +7,7 @@ namespace Allike.Player
 {
     /// <summary>
     /// WASD로 직접 움직이고, 몸은 항상 마우스 커서 쪽을 바라본다 (트윈스틱 슈터 방식).
+    /// [1인칭 시험판] PlayerViewMode가 1인칭이면 마우스 이동량으로 몸을 돌리고, WASD는 몸 기준이 된다.
     /// 경로 찾기는 쓰지 않고 NavMeshAgent.Move로 입력만큼 밀어준다.
     /// 그래서 벽 충돌은 따로 물리 설정 없이 구워둔 NavMesh 경계가 처리한다.
     /// </summary>
@@ -20,6 +21,9 @@ namespace Allike.Player
 
         /// <summary>커서가 이 거리(m)보다 발밑에 가까우면 방향이 튀므로 회전하지 않는다.</summary>
         private const float MinFacingDistance = 0.3f;
+
+        /// <summary>PlayerStats가 없을 때 쓰는 1인칭 마우스 감도 (도/픽셀).</summary>
+        private const float DefaultLookSensitivity = 0.12f;
 
         /// <summary>몸끼리 딱 붙어 떨리지 않도록 남겨두는 틈 (m).</summary>
         private const float CollisionSkin = 0.05f;
@@ -39,7 +43,10 @@ namespace Allike.Player
 
         private NavMeshAgent agent;
         private Health health;
+        private PlayerViewMode viewMode;
         private Vector3 velocity;
+
+        private bool IsFirstPerson => viewMode != null && viewMode.IsFirstPerson;
 
         /// <summary>살아 있는지. 죽으면 입력을 받지 않는다.</summary>
         public bool IsAlive => health == null || health.IsAlive;
@@ -56,11 +63,13 @@ namespace Allike.Player
         private float MoveSpeed => stats != null ? stats.MoveSpeed : agent.speed;
         private float Acceleration => stats != null ? stats.Acceleration : agent.acceleration;
         private float AngularSpeed => stats != null ? stats.AngularSpeed : agent.angularSpeed;
+        private float LookSensitivity => stats != null ? stats.FirstPersonLookSensitivity : DefaultLookSensitivity;
 
         private void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
             health = GetComponent<Health>();
+            viewMode = GetComponent<PlayerViewMode>();
 
             // 몸의 방향은 이동 방향이 아니라 커서가 정한다. 에이전트가 회전을 건드리지 않게 한다.
             agent.updateRotation = false;
@@ -88,8 +97,12 @@ namespace Allike.Player
             if (inputReader == null) { return; }
 
             float deltaTime = Time.deltaTime;
+            // 1인칭은 회전을 먼저 해야 같은 프레임의 WASD가 새 정면 기준으로 움직인다.
+            if (IsFirstPerson) { TurnWithMouse(inputReader.LookDelta); }
+
             ApplyMovement(inputReader.MoveInput, deltaTime);
-            FaceCursor(deltaTime);
+
+            if (!IsFirstPerson) { FaceCursor(deltaTime); }
         }
 
         /// <summary>입력 방향으로 가속해서 이동한다. 벽에 막히면 실제로 움직인 만큼만 속도로 남긴다.</summary>
@@ -150,7 +163,7 @@ namespace Allike.Player
             return moved + slide;
         }
 
-        /// <summary>WASD 입력을 카메라 기준 월드 방향으로 바꾼다. W는 항상 화면 위쪽이다.</summary>
+        /// <summary>WASD 입력을 카메라 기준 월드 방향으로 바꾼다. W는 항상 화면 위쪽이다 (1인칭이면 몸의 정면).</summary>
         private Vector3 ToWorldDirection(Vector2 input)
         {
             if (input.sqrMagnitude < Mathf.Epsilon) { return Vector3.zero; }
@@ -158,7 +171,13 @@ namespace Allike.Player
             Vector3 forward = Vector3.forward;
             Vector3 right = Vector3.right;
 
-            if (viewCamera != null)
+            if (IsFirstPerson)
+            {
+                // 카메라는 LateUpdate에서 몸을 따라오므로 이번 프레임의 회전은 몸에 먼저 반영돼 있다.
+                forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+                right = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
+            }
+            else if (viewCamera != null)
             {
                 forward = Vector3.ProjectOnPlane(viewCamera.transform.forward, Vector3.up).normalized;
                 right = Vector3.ProjectOnPlane(viewCamera.transform.right, Vector3.up).normalized;
@@ -171,6 +190,15 @@ namespace Allike.Player
             }
 
             return Vector3.ClampMagnitude(forward * input.y + right * input.x, 1f);
+        }
+
+        /// <summary>[1인칭] 마우스 좌우 이동량만큼 몸을 돌린다. 위아래(고개 숙이기)는 시험판에서 쓰지 않는다.</summary>
+        private void TurnWithMouse(Vector2 lookDelta)
+        {
+            float yaw = lookDelta.x * LookSensitivity;
+            if (Mathf.Abs(yaw) < Mathf.Epsilon) { return; }
+
+            transform.Rotate(0f, yaw, 0f, Space.World);
         }
 
         /// <summary>커서가 가리키는 바닥 지점을 향해 몸을 돌린다.</summary>
