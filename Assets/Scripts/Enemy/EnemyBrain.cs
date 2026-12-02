@@ -7,10 +7,16 @@ namespace Allike.Enemy
     /// <summary>몬스터의 행동 상태.</summary>
     public enum EnemyState
     {
-        /// <summary>플레이어를 아직 발견하지 못했다. 무작위 방향으로 잠깐씩 걷기를 반복한다.</summary>
+        /// <summary>
+        /// 플레이어를 아직 발견하지 못했다. 무작위 방향으로 잠깐씩 걷기를 반복한다.
+        /// 각을 지키는 몬스터(holdsAngle)는 걷지 않고 배치된 방향을 계속 본다.
+        /// </summary>
         Patrol,
 
-        /// <summary>플레이어를 향해 NavMesh 경로로 이동한다.</summary>
+        /// <summary>
+        /// 플레이어를 향해 NavMesh 경로로 이동한다.
+        /// 각을 지키는 몬스터는 제자리에서 플레이어를 마지막으로 본 곳을 바라보기만 한다.
+        /// </summary>
         Chase,
 
         /// <summary>
@@ -29,6 +35,8 @@ namespace Allike.Enemy
     /// 순찰 중에는 걷는 방향이 곧 시선이라, 등 뒤로 몰래 다가갈 수 있다 (방향이 자주 바뀌니 운도 따른다).
     /// 일단 발견하면 추적은 거리만 본다 (모퉁이로 숨어도 쫓아오고, 우회는 NavMesh가 처리).
     /// 사격 위치에 멈출 때는 벽에 대고 쏘지 않도록 EnemyGunner에 사선을 물어본다.
+    /// holdsAngle을 켠 몬스터는 각 쪼개기 연습용 '각 지키는 적'이다: 배치된 자리·방향에서 절대 움직이지 않고,
+    /// 발견하면 제자리에서 돌아서 쏜다. 시야에서 사라지면 마지막으로 본 곳을 계속 겨누고 있다 (같은 각 재피크 금지).
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NavMeshAgent))]
@@ -55,7 +63,20 @@ namespace Allike.Enemy
         /// <summary>배치 위치를 NavMesh 위로 찾을 때 허용하는 오차 (m). 캡슐 중심이 바닥에서 1m 떠 있다.</summary>
         private const float NavMeshSampleRadius = 2f;
 
+        /// <summary>
+        /// 각을 지키는 몬스터가 '지금 플레이어가 보이는지' 판정할 때 쓰는 시야각. 이미 교전 중이라 부채꼴 제한 없이 본다.
+        /// </summary>
+        private const float HoldTrackingViewAngle = 360f;
+
+        /// <summary>
+        /// 각을 지키는 몬스터의 회피 우선순위 (0 = 가장 높음). 다른 몬스터가 비켜 가게 해서 지키는 자리에서 밀려나지 않는다.
+        /// </summary>
+        private const int HoldAvoidancePriority = 0;
+
         [SerializeField] private EnemyStats stats;
+
+        [Tooltip("켜면 배치된 자리에서 움직이지 않고, 씬에 놓인 방향(파란 화살표)을 계속 지킨다. 발견하면 제자리에서 돌아서 쏜다")]
+        [SerializeField] private bool holdsAngle;
 
         [Tooltip("비워두면 Awake에서 Player 태그를 가진 오브젝트를 찾는다.")]
         [SerializeField] private Transform target;
@@ -78,7 +99,16 @@ namespace Allike.Enemy
         /// <summary>한 번이라도 맞았는지. 맞은 몬스터는 거리가 멀어져도 추적을 포기하지 않는다.</summary>
         private bool isAlerted;
 
+        /// <summary>각을 지키는 몬스터가 평소 바라보는 방향 (씬에 배치된 회전).</summary>
+        private Quaternion holdRotation;
+
+        /// <summary>각을 지키는 몬스터가 플레이어를 마지막으로 본(또는 맞은) 위치. 교전 중엔 여기를 겨눈다.</summary>
+        private Vector3 lastKnownTargetPosition;
+
         public EnemyState State { get; private set; } = EnemyState.Patrol;
+
+        /// <summary>배치된 자리에서 움직이지 않고 각을 지키는 몬스터인지.</summary>
+        public bool HoldsAngle => holdsAngle;
 
         /// <summary>탄이 남아 있어 멀리서 쏘는 중인지. 다 쓰면 근접 거리까지 다가간다.</summary>
         public bool IsRangedMode => gunner != null && gunner.isActiveAndEnabled && gunner.HasAmmo;
@@ -118,6 +148,15 @@ namespace Allike.Enemy
         {
             hasPatrolHome = NavMesh.SamplePosition(transform.position, out NavMeshHit home, NavMeshSampleRadius, NavMesh.AllAreas);
             patrolHome = home.position;
+
+            if (holdsAngle)
+            {
+                holdRotation = transform.rotation;
+                lastKnownTargetPosition = transform.position + transform.forward;
+                agent.avoidancePriority = HoldAvoidancePriority;
+                StopAgent();
+                return;
+            }
 
             if (State != EnemyState.Patrol) { return; }
 
@@ -229,6 +268,12 @@ namespace Allike.Enemy
 
         private void TickChase()
         {
+            if (holdsAngle)
+            {
+                TickHoldChase();
+                return;
+            }
+
             // 매 프레임 SetDestination을 부르면 경로를 계속 다시 깐다. 간격을 두고 갱신한다.
             repathTimer -= Time.deltaTime;
             if (repathTimer > 0f) { return; }
@@ -241,6 +286,13 @@ namespace Allike.Enemy
         /// <summary>정해진 시간 동안 한 방향으로 걷고, 시간이 다 되면 새 방향을 뽑는다.</summary>
         private void TickPatrol()
         {
+            if (holdsAngle)
+            {
+                // 추적을 포기했으면 원래 지키던 각으로 천천히 돌아선다.
+                RotateTowards(holdRotation);
+                return;
+            }
+
             if (!hasPatrolHome || !agent.isOnNavMesh) { return; }
 
             patrolLegRemaining -= Time.deltaTime;
@@ -251,6 +303,12 @@ namespace Allike.Enemy
         private void ResumePatrol()
         {
             agent.speed = stats.PatrolSpeed;
+
+            if (holdsAngle)
+            {
+                StopAgent();
+                return;
+            }
 
             if (!hasPatrolHome)
             {
@@ -326,15 +384,41 @@ namespace Allike.Enemy
             return Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
         }
 
+        /// <summary>
+        /// 각을 지키는 몬스터의 추적: 걷지 않는다. 플레이어가 보이면 그쪽을 따라 돌고,
+        /// 숨으면 마지막으로 본 곳을 계속 겨눈다 (벽 너머로 플레이어를 따라 돌지 않는다).
+        /// </summary>
+        private void TickHoldChase()
+        {
+            if (SightCone.CanSee(transform.position, transform.forward, target,
+                    stats.DetectionRange, HoldTrackingViewAngle, stats.SightMask))
+            {
+                lastKnownTargetPosition = target.position;
+            }
+
+            FacePosition(lastKnownTargetPosition);
+        }
+
         /// <summary>Y축만 돌려 플레이어 쪽을 본다. 기울어지면 캡슐이 바닥을 파고든다.</summary>
         private void FaceTarget()
         {
-            Vector3 toTarget = target.position - transform.position;
-            toTarget.y = 0f;
+            if (holdsAngle) { lastKnownTargetPosition = target.position; }
 
-            if (toTarget.sqrMagnitude < Mathf.Epsilon) { return; }
+            FacePosition(target.position);
+        }
 
-            Quaternion desired = Quaternion.LookRotation(toTarget, Vector3.up);
+        private void FacePosition(Vector3 position)
+        {
+            Vector3 toPosition = position - transform.position;
+            toPosition.y = 0f;
+
+            if (toPosition.sqrMagnitude < Mathf.Epsilon) { return; }
+
+            RotateTowards(Quaternion.LookRotation(toPosition, Vector3.up));
+        }
+
+        private void RotateTowards(Quaternion desired)
+        {
             transform.rotation = Quaternion.RotateTowards(
                 transform.rotation, desired, stats.AngularSpeed * Time.deltaTime);
         }
@@ -352,6 +436,12 @@ namespace Allike.Enemy
                     break;
 
                 case EnemyState.Chase:
+                    if (holdsAngle)
+                    {
+                        StopAgent();
+                        break;
+                    }
+
                     // 즉시 경로를 깔도록 타이머를 비운다.
                     repathTimer = 0f;
                     agent.speed = stats.MoveSpeed;
@@ -393,6 +483,9 @@ namespace Allike.Enemy
             if (State == EnemyState.Dead) { return; }
 
             isAlerted = true;
+
+            // 각을 지키는 몬스터도 어디서 맞았는지는 안다. 그쪽으로 돌아선다.
+            if (holdsAngle && target != null) { lastKnownTargetPosition = target.position; }
 
             if (State == EnemyState.Patrol) { EnterState(EnemyState.Chase); }
         }
@@ -448,8 +541,8 @@ namespace Allike.Enemy
             // 초록 = 배회 반경 (이 밖으로 나가면 배치 위치 쪽으로 돌아온다). Play 중엔 지금 향하는 지점도 잇는다
             Gizmos.color = new Color(0.4f, 1f, 0.4f, 0.9f);
             Vector3 home = Application.isPlaying && hasPatrolHome ? patrolHome : transform.position;
-            if (stats.PatrolLeashRadius > 0f) { DrawCircleGizmo(home, stats.PatrolLeashRadius); }
-            if (Application.isPlaying && State == EnemyState.Patrol)
+            if (!holdsAngle && stats.PatrolLeashRadius > 0f) { DrawCircleGizmo(home, stats.PatrolLeashRadius); }
+            if (Application.isPlaying && !holdsAngle && State == EnemyState.Patrol)
             {
                 Gizmos.DrawLine(transform.position, patrolDestination);
             }
