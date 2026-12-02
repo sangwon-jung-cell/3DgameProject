@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cd210e6f7bde24c1892902233ea5f339, type: 3}
   m_Name: EnemyStats_Grunt
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Enemy.EnemyStats
-  maxHealth: 40
+  maxHealth: 150
   moveSpeed: 4.3
   angularSpeed: 720
   acceleration: 20

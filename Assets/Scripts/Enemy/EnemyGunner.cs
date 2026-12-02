@@ -128,7 +128,7 @@ namespace Allike.Enemy
             AmmoRemaining--;
 
             // 조준은 정확히 플레이어를 향하고, 퍼짐(멈춤 최소 / 이동 중 최대)만이 빗나가게 만든다.
-            bool hitTarget = HitscanShooter.Fire(gun, transform.position, aimDirection, brain.NormalizedSpeed, tracer, out _);
+            bool hitTarget = HitscanShooter.Fire(gun, transform.position, aimDirection, brain.NormalizedSpeed, 0f, tracer, out _);
 
             if (hitTarget)
             {

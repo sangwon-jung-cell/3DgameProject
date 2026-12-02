@@ -373,7 +373,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4c6b6fc216f6f43b287e9d159114120c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Player.PlayerGunner
-  gun: {fileID: 11400000, guid: 26a6442b061d446f384f1c36d4da0fb0, type: 2}
+  gun: {fileID: 11400000, guid: eae2724ce7bd64d84ae513e91056e8e4, type: 2}
   inputReader: {fileID: 1026319851922015687}
   tracer: {fileID: 199456667803374816}
   viewCamera: {fileID: 0}

@@ -8,10 +8,17 @@ namespace Allike.Player
     /// <summary>
     /// 커서 방향으로 히트스캔 사격을 한다.
     /// 총구 높이에서 수평으로 쏘기 때문에 바닥에 박히지 않고, 벽·장애물에는 막힌다.
+    /// 자동 소총(GunData.IsAutomatic)이면 누르고 있는 동안 연사하고, 연속으로 쏠수록 퍼짐이 커진다 (연사 퍼짐).
     /// </summary>
     [DisallowMultipleComponent]
     public class PlayerGunner : MonoBehaviour
     {
+        /// <summary>
+        /// 마지막 발 뒤 '발사 간격 × 이 배수'가 지나야 연사 퍼짐이 회복되기 시작한다.
+        /// 연사 중에는 발 사이 간격이 정확히 발사 간격이라, 이 여유가 없으면 쏘는 도중에도 회복돼 퍼짐이 쌓이지 않는다.
+        /// </summary>
+        private const float SprayRecoveryGraceRatio = 1.5f;
+
         [SerializeField] private GunData gun;
         [SerializeField] private PlayerInputReader inputReader;
         [SerializeField] private HitscanTracer tracer;
@@ -32,8 +39,15 @@ namespace Allike.Player
         private float cooldownRemaining;
         private float reloadRemaining;
 
+        /// <summary>이번 연사에서 쏜 발수. 쉬는 동안 줄어든다 (소수면 부분 회복 중).</summary>
+        private float shotsInSpray;
+        private float timeSinceLastShot = float.MaxValue;
+
         /// <summary>남은 발사 대기시간 (초).</summary>
-        public float CooldownRemaining => cooldownRemaining;
+        public float CooldownRemaining => Mathf.Max(0f, cooldownRemaining);
+
+        /// <summary>지금 쏘면 연사로 더해지는 퍼짐 (도).</summary>
+        public float CurrentSprayExtraAngle => gun != null ? gun.GetSprayExtraAngle(shotsInSpray) : 0f;
 
         /// <summary>탄창에 남은 탄 수.</summary>
         public int AmmoInMagazine { get; private set; }
@@ -95,18 +109,29 @@ namespace Allike.Player
 
         private void Update()
         {
-            if (cooldownRemaining > 0f)
-            {
-                cooldownRemaining = Mathf.Max(0f, cooldownRemaining - Time.deltaTime);
-            }
+            float deltaTime = Time.deltaTime;
 
+            // 0 아래로 한 프레임까지는 내려가게 둔다. 넘친 시간을 다음 발에서 빼야 연사 속도가 프레임 경계에 깎이지 않는다
+            // (60fps에서 0.1026초 간격을 그냥 두면 7프레임마다 쏴서 9.75발/초가 8.6발/초로 떨어진다).
+            cooldownRemaining = Mathf.Max(-deltaTime, cooldownRemaining - deltaTime);
+
+            TickSprayRecovery(deltaTime);
             TickReload();
 
             if (inputReader.WasReloadPressedThisFrame) { TryStartReload(); }
 
-            if (!inputReader.WasFireGunPressedThisFrame) { return; }
+            bool pressedThisFrame = inputReader.WasFireGunPressedThisFrame;
+            bool wantsToFire = pressedThisFrame || (gun.IsAutomatic && inputReader.IsFireGunHeld);
 
-            // 빈 탄창으로 방아쇠를 당기면 알아서 재장전한다.
+            HandleTrigger(wantsToFire);
+        }
+
+        /// <summary>쏘고 싶다는 입력을 받아 실제로 쏠 수 있으면 한 발 쏜다. 연사는 매 프레임 이게 불리면서 쿨다운마다 쏜다.</summary>
+        private void HandleTrigger(bool wantsToFire)
+        {
+            if (!wantsToFire) { return; }
+
+            // 빈 탄창으로 방아쇠를 당기면(자동 소총은 누르고 있으면) 알아서 재장전한다.
             if (AmmoInMagazine <= 0)
             {
                 TryStartReload();
@@ -118,6 +143,17 @@ namespace Allike.Player
             if (!TryGetAimDirection(out Vector3 direction)) { return; }
 
             Fire(direction);
+        }
+
+        /// <summary>방아쇠를 놓고 잠시 지나면 연사 발수가 줄어들어 퍼짐이 첫 발 정확도로 돌아온다.</summary>
+        private void TickSprayRecovery(float deltaTime)
+        {
+            timeSinceLastShot += deltaTime;
+
+            if (shotsInSpray <= 0f) { return; }
+            if (timeSinceLastShot <= gun.Cooldown * SprayRecoveryGraceRatio) { return; }
+
+            shotsInSpray = Mathf.Max(0f, shotsInSpray - gun.SprayRecoveryShotsPerSecond * deltaTime);
         }
 
         private void TickReload()
@@ -192,15 +228,22 @@ namespace Allike.Player
             // 다른 경로로 불려도 탄약이 음수로 내려가지 않는다.
             if (AmmoInMagazine <= 0 || IsReloading) { return; }
 
-            cooldownRemaining = gun.Cooldown;
+            // 연사 중이면 이번 프레임에 넘친 시간(음수)만큼 다음 발을 당긴다. 쉬다가 쏜 첫 발은 넘친 시간이 없다.
+            bool isContinuous = timeSinceLastShot <= gun.Cooldown + Time.deltaTime;
+            cooldownRemaining = gun.Cooldown + (isContinuous ? Mathf.Min(0f, cooldownRemaining) : 0f);
 
             AmmoInMagazine--;
             OnAmmoChanged?.Invoke();
 
+            // 연사 퍼짐은 이번 발까지의 발수로 정한다. 1~3발째는 첫 발 정확도.
+            float sprayAngle = gun.GetSprayExtraAngle(shotsInSpray);
+            shotsInSpray += 1f;
+            timeSinceLastShot = 0f;
+
             // 몸의 방향은 PlayerMover가 매 프레임 커서 쪽으로 맞춘다. 판정은 방향으로만 한다.
-            // 움직이면서 쏘면 조준 방향에서 좌우로 흔들린다 (몬스터와 같은 HitscanShooter 규칙).
+            // 움직이면서 쏘면 조준 방향에서 좌우로 흔들린다 (몬스터와 같은 HitscanShooter 규칙). 연사 퍼짐은 그 위에 더해진다.
             float speedRatio = mover != null ? mover.NormalizedSpeed : 0f;
-            HitscanShooter.Fire(gun, transform.position, aimDirection, speedRatio, tracer, out RaycastHit hit);
+            HitscanShooter.Fire(gun, transform.position, aimDirection, speedRatio, sprayAngle, tracer, out RaycastHit hit);
 
             string hitName = hit.collider != null ? hit.collider.name : "허공";
             Debug.Log($"[{nameof(PlayerGunner)}] {gun.DisplayName} 발사 → {hitName}", this);
@@ -221,11 +264,12 @@ namespace Allike.Player
             Vector3 muzzle = HitscanShooter.MuzzlePosition(gun, transform.position, transform.forward);
             Gizmos.DrawLine(muzzle, muzzle + transform.forward * gun.Range);
 
-            // 최고 속도로 움직일 때 탄이 튈 수 있는 좌우 한계
+            // 최고 속도로 움직이며 끝까지 연사할 때 탄이 튈 수 있는 좌우 한계
             Gizmos.color = new Color(1f, 0.55f, 0.2f, 0.5f);
             foreach (float sign in new[] { -1f, 1f })
             {
-                Vector3 edge = Quaternion.AngleAxis(sign * gun.MovingSpreadAngle, Vector3.up) * transform.forward;
+                float angle = gun.MovingSpreadAngle + gun.SprayMaxExtraAngle;
+                Vector3 edge = Quaternion.AngleAxis(sign * angle, Vector3.up) * transform.forward;
                 Gizmos.DrawLine(muzzle, muzzle + edge * gun.Range);
             }
         }

@@ -20,8 +20,12 @@ namespace Allike.Combat
         [SerializeField] private float range = 20f;
 
         [Header("사용")]
+        [Tooltip("발사 간격 (초). 자동 소총이면 1 ÷ 초당 발사 수 (9.75발/초 → 0.1026)")]
         [Min(0f)]
         [SerializeField] private float cooldown = 1f;
+
+        [Tooltip("켜면 누르고 있는 동안 발사 간격마다 계속 쏜다 (자동 소총). 끄면 누를 때마다 한 발")]
+        [SerializeField] private bool isAutomatic;
 
         [Tooltip("탄이 맞을 수 있는 레이어. 벽·장애물도 포함해야 탄이 막힌다")]
         [SerializeField] private LayerMask hitMask = ~0;
@@ -46,6 +50,23 @@ namespace Allike.Combat
         [Tooltip("속도 비율이 이 값 이하면 걷기 퍼짐, 넘으면 달리기 퍼짐. 쏘는 쪽의 걷기 속도 비율보다 조금 크게 둔다 (플레이어 걷기 4.1 ÷ 달리기 6.75 ≈ 0.61)")]
         [Range(0f, 1f)]
         [SerializeField] private float walkSpeedRatio = 0.65f;
+
+        [Header("연사 퍼짐")]
+        [Tooltip("연속 사격에서 이 발수까지는 첫 발과 같은 정확도 (3이면 1~3발째). 이동 퍼짐과는 따로 더해진다")]
+        [Min(0)]
+        [SerializeField] private int sprayAccurateShots = 3;
+
+        [Tooltip("정확한 발수를 넘긴 뒤 한 발마다 더해지는 퍼짐 (도). 0이면 연사해도 퍼지지 않는다")]
+        [Min(0f)]
+        [SerializeField] private float sprayGrowthPerShot = 0f;
+
+        [Tooltip("연사로 더해지는 퍼짐의 상한 (도)")]
+        [Range(0f, 45f)]
+        [SerializeField] private float sprayMaxExtraAngle = 0f;
+
+        [Tooltip("방아쇠를 놓은 뒤 최대로 벌어진 연사 퍼짐이 첫 발 정확도로 완전히 돌아오기까지 걸리는 시간 (초). 짧게 끊어 쏘면 그만큼 일부만 회복된다")]
+        [Min(0.01f)]
+        [SerializeField] private float sprayRecoveryTime = 0.4f;
 
         [Header("탄약")]
         [Tooltip("탄창 1개에 들어가는 탄 수")]
@@ -72,6 +93,8 @@ namespace Allike.Combat
         public float Damage => damage;
         public float Range => range;
         public float Cooldown => cooldown;
+        public bool IsAutomatic => isAutomatic;
+        public float SprayMaxExtraAngle => sprayMaxExtraAngle;
         public int MagazineSize => magazineSize;
         public int StartingTotalAmmo => startingTotalAmmo;
         public float ReloadDuration => reloadDuration;
@@ -94,6 +117,31 @@ namespace Allike.Combat
             if (ratio <= walkSpeedRatio) { return walkingSpreadAngle; }
             return movingSpreadAngle;
         }
+        /// <summary>
+        /// 이번 사격에 연사로 더해지는 퍼짐 (도).
+        /// </summary>
+        /// <param name="shotsInSpray">이번 연사에서 이미 쏜 발수. 쉬면 소수로 줄어들기도 한다 (부분 회복)</param>
+        public float GetSprayExtraAngle(float shotsInSpray)
+        {
+            // 이번 발은 (shotsInSpray + 1)번째. 정확한 발수 안이면 0이다.
+            float shotsOver = shotsInSpray + 1f - sprayAccurateShots;
+            return Mathf.Clamp(shotsOver * sprayGrowthPerShot, 0f, sprayMaxExtraAngle);
+        }
+
+        /// <summary>
+        /// 쉬는 동안 연사 발수가 줄어드는 속도 (발/초). 상한까지 벌어진 퍼짐이 sprayRecoveryTime 만에 0으로 돌아오게 맞춘다.
+        /// </summary>
+        public float SprayRecoveryShotsPerSecond
+        {
+            get
+            {
+                float shotsToMax = sprayGrowthPerShot > 0f
+                    ? sprayAccurateShots + sprayMaxExtraAngle / sprayGrowthPerShot
+                    : sprayAccurateShots;
+                return shotsToMax / sprayRecoveryTime;
+            }
+        }
+
         public float MuzzleHeightOffset => muzzleHeightOffset;
         public float MuzzleForward => muzzleForward;
     }

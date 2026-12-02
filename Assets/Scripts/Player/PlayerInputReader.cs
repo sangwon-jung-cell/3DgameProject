@@ -58,6 +58,10 @@ namespace Allike.Player
         public bool WasFireGunPressedThisFrame =>
             fireGunAction != null && fireGunAction.WasPressedThisFrame();
 
+        /// <summary>사격 버튼(좌클릭)을 누르고 있는지. 자동 소총 연사에 쓴다.</summary>
+        public bool IsFireGunHeld =>
+            fireGunAction != null && fireGunAction.IsPressed();
+
         /// <summary>재장전 키(R)를 이번 프레임에 눌렀는지.</summary>
         public bool WasReloadPressedThisFrame =>
             reloadAction != null && reloadAction.WasPressedThisFrame();
