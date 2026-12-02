@@ -187,54 +187,13 @@ namespace Allike.Player
             AmmoInMagazine--;
             OnAmmoChanged?.Invoke();
 
-            // 몸의 방향은 PlayerMover가 매 프레임 커서 쪽으로 맞춘다. 판정은 방향(direction)으로만 한다.
-            // 움직이면서 쏘면 조준 방향에서 좌우로 흔들린다. 예광선도 실제 방향을 그리므로 빗나간 게 보인다.
-            Vector3 direction = ApplyMovementSpread(aimDirection);
-
-            // 몸 중심 높이에서 수평으로 쏜다. 바닥(y=0)을 겨냥해도 지면에 박히지 않는다.
-            Vector3 muzzle = MuzzlePosition(direction);
-
-            Vector3 endPoint = muzzle + direction * gun.Range;
-            string hitName = "허공";
-
-            if (Physics.Raycast(muzzle, direction, out RaycastHit hit, gun.Range, gun.HitMask, QueryTriggerInteraction.Ignore))
-            {
-                endPoint = hit.point;
-                hitName = hit.collider.name;
-
-                IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
-                if (target != null && target.IsAlive)
-                {
-                    target.TakeDamage(gun.Damage);
-                }
-            }
-
-            if (tracer != null) { tracer.Show(muzzle, endPoint); }
-
-            Debug.Log($"[{nameof(PlayerGunner)}] {gun.DisplayName} 발사 → {hitName}", this);
-        }
-
-        /// <summary>
-        /// 이동 속도에 비례해 조준 방향을 좌우(수평)로 무작위로 틀어 실제 발사 방향을 만든다.
-        /// 멈춰 있으면(퍼짐 0°) 조준 방향 그대로다.
-        /// </summary>
-        private Vector3 ApplyMovementSpread(Vector3 aimDirection)
-        {
+            // 몸의 방향은 PlayerMover가 매 프레임 커서 쪽으로 맞춘다. 판정은 방향으로만 한다.
+            // 움직이면서 쏘면 조준 방향에서 좌우로 흔들린다 (몬스터와 같은 HitscanShooter 규칙).
             float speedRatio = mover != null ? mover.NormalizedSpeed : 0f;
-            float maxAngle = gun.GetSpreadAngle(speedRatio);
+            HitscanShooter.Fire(gun, transform.position, aimDirection, speedRatio, tracer, out RaycastHit hit);
 
-            if (maxAngle <= 0f) { return aimDirection; }
-
-            float angle = UnityEngine.Random.Range(-maxAngle, maxAngle);
-            return Quaternion.AngleAxis(angle, Vector3.up) * aimDirection;
-        }
-
-        /// <summary>총구 위치. 몸 중심에서 앞·위로 조금 띄워 자기 콜라이더에 막히지 않게 한다.</summary>
-        private Vector3 MuzzlePosition(Vector3 direction)
-        {
-            return transform.position
-                   + Vector3.up * gun.MuzzleHeightOffset
-                   + direction * gun.MuzzleForward;
+            string hitName = hit.collider != null ? hit.collider.name : "허공";
+            Debug.Log($"[{nameof(PlayerGunner)}] {gun.DisplayName} 발사 → {hitName}", this);
         }
 
         /// <summary>죽은 플레이어는 총을 쏘지 못한다.</summary>
@@ -249,7 +208,7 @@ namespace Allike.Player
             if (gun == null) { return; }
 
             Gizmos.color = new Color(0.3f, 0.9f, 1f, 0.8f);
-            Vector3 muzzle = MuzzlePosition(transform.forward);
+            Vector3 muzzle = HitscanShooter.MuzzlePosition(gun, transform.position, transform.forward);
             Gizmos.DrawLine(muzzle, muzzle + transform.forward * gun.Range);
 
             // 최고 속도로 움직일 때 탄이 튈 수 있는 좌우 한계

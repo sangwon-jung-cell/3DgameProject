@@ -19,5 +19,6 @@ MonoBehaviour:
   detectionRange: 14
   loseTargetRange: 18
   attackRange: 2
+  shootRange: 10
   repathInterval: 0.2
   despawnDelay: 0.4

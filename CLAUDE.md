@@ -31,8 +31,8 @@ Assets/
 │   ├── Core/       Health, IDamageable, FrameRateLimiter(static, 60fps 상한)
 │   ├── Player/     PlayerInputReader, PlayerMover, PlayerSkillCaster,
 │   │               PlayerGunner, PlayerStats(SO), PointerPicker(static)
-│   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), HitscanTracer
-│   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker
+│   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), HitscanShooter(static), HitscanTracer
+│   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyGunner
 │   ├── Camera/     TopDownCameraFollow
 │   ├── Stage/      StageDirector
 │   └── UI/         AmmoHud, StageHud
@@ -41,7 +41,7 @@ Assets/
 ├── Scenes/         Stage1, Stage2, Stage3 (빌드 설정 순서 = 스테이지 순서). 같은 이름 폴더에 각자의 NavMesh 에셋
 ├── Settings/       URP 설정 (기존)
 ├── Input/          InputSystem_Actions.inputactions
-├── Materials/      구분용 단색 머티리얼 (M_Tracer는 URP Unlit)
+├── Materials/      구분용 단색 머티리얼 (M_Tracer·M_TracerEnemy는 URP Unlit, 적 예광선은 붉은색)
 ├── TextMesh Pro/   TMP Essentials (자동 생성, 직접 편집 금지)
 ├── Editor/TemporaryGeneratedScripts/   임시 에디터 스크립트 전용
 └── Plugins/        MCP 플러그인
@@ -52,8 +52,8 @@ Assets/
 ## 레이어
 | # | 이름 | 용도 |
 |---|---|---|
-| 8 | Enemy | 몬스터. 플레이어 스킬·탄의 타격 대상 |
-| 9 | Player | 플레이어. 몬스터 공격의 타격 대상이자 자기 레이캐스트에서는 제외 |
+| 8 | Enemy | 몬스터. 플레이어 스킬·탄의 타격 대상. 몬스터 탄은 통과 (아군 사격 없음) |
+| 9 | Player | 플레이어. 몬스터 공격·탄의 타격 대상이자 자기 레이캐스트에서는 제외 |
 
 # 코딩 컨벤션
 - C# 네이밍은 Unity 표준 컨벤션 따르기 (PascalCase 클래스/메서드, camelCase 필드)
@@ -65,14 +65,16 @@ Assets/
 # 설계 원칙
 - **ScriptableObject**: 인스턴스 간 공유되는 정의/튜닝값 (최대 HP, 속도, 데미지, 쿨다운, 탄약 등)
 - **MonoBehaviour**: 씬 오브젝트에 붙어야 하거나 Unity 라이프사이클이 필요한 것 (입력, 이동, NavMeshAgent 조작, 현재 HP·탄약 등 인스턴스 상태)
-- **일반 C# 클래스**: Unity 오브젝트 없이 동작하는 로직 (예: `SkillExecutor`, `PointerPicker`)
+- **일반 C# 클래스**: Unity 오브젝트 없이 동작하는 로직 (예: `SkillExecutor`, `HitscanShooter`, `PointerPicker`)
 - 데미지는 `IDamageable` 인터페이스를 통해서만 전달. `Health`는 HP 보관 + `OnDamaged`/`OnDied` 이벤트만 발행하고 사망 처리는 구독자가 결정
 - 공격 방식은 두 가지
   - **범위 근접**: 시전자 주변 원형 히트 (`Physics.OverlapSphere`). `SkillData` + `SkillExecutor`. 플레이어 근접과 몬스터 공격이 같은 코드를 공유
-  - **히트스캔 사격**: 커서 방향 수평 레이캐스트. `GunData` + `PlayerGunner`. 벽·장애물에 막히고 `HitscanTracer`가 예광선을 보여줌
-  - **이동 중 탄 퍼짐**: 멈춰 있으면 정확, 움직이면 속도에 비례해 좌우 무작위로 틀어짐 (`PlayerMover.NormalizedSpeed` × `GunData.GetSpreadAngle`). 퍼짐은 `Fire` 안에서 적용되므로 어떤 경로로 쏴도 같은 규칙
+  - **히트스캔 사격**: 수평 레이캐스트. `GunData` + `HitscanShooter`(퍼짐·판정·예광선). 플레이어(`PlayerGunner`, 커서 방향)와 몬스터(`EnemyGunner`, 플레이어 방향)가 같은 코드를 공유. 벽·장애물에 막히고 `HitscanTracer`가 예광선을 보여줌
+  - **이동 중 탄 퍼짐**: 속도 비율(`PlayerMover`/`EnemyBrain.NormalizedSpeed`)로 `GunData.GetSpreadAngle`(정지값~이동값) 사이에서 좌우 무작위로 틀어짐. 얼마나 튀는지는 총 데이터로 정한다 (플레이어 0°/15°, 몬스터 4°/25°)
+  - **몬스터 사격**: Chase·Attack 상태에서 쏜다 (가까우면 근접과 병행). 탄은 `GunData.StartingTotalAmmo`(5발)뿐이고 재장전·보충 없음. 교전 시작 후 첫 발은 쿨다운의 50~100% 무작위 지연(일제 사격 방지), Idle 동안은 쿨다운이 흐르지 않음. 퍼짐 없이 쏜 레이가 플레이어에 닿을 때만 쏜다 (벽 너머로 탄 낭비 방지)
 - 몬스터 AI는 `EnemyBrain` 단일 상태 머신: Idle → Chase → Attack → Dead
-  - 거리 판정만 하고 시야(LoS) 검사는 하지 않음. 우회는 NavMesh가 처리
+  - 발견·추적은 거리 판정만 하고 시야(LoS) 검사는 하지 않음. 우회는 NavMesh가 처리
+  - Attack(멈추는 거리)은 탄에 따라 바뀜: 탄이 남았으면 `ShootRange`(10m) 안 + `EnemyGunner.HasLineOfFire()`일 때 멈춰서 사격, 다 쓰면 `AttackRange`(2m)까지 다가가 근접. 사격 중 플레이어가 기둥 뒤로 숨으면 다시 Chase
   - **맞으면 거리와 무관하게 경계**되어 끝까지 추적 (총 사거리 20m > 발견 거리 14m라서 없으면 일방적 저격이 가능해짐)
 - 플레이어 몸의 회전은 `PlayerMover`만 건드린다 (커서 조준). `PlayerGunner`는 발사 방향만 계산
 - UI는 폴링하지 않고 이벤트 구독으로 갱신 (`OnAmmoChanged` 등). 초기 표시는 `Awake` 순서가 보장되지 않으므로 `Start`에서 맞춤
@@ -88,10 +90,11 @@ Assets/
 | 대상 | 값 |
 |---|---|
 | PlayerStats | HP 100, 이동속도 6, 가속 40, 회전 1080°/s (StoppingDistance는 직접 이동 전환 후 미사용) |
-| EnemyStats_Grunt | HP 40, 이동속도 4.3, 발견 14m / 포기 18m / 공격 2m, 경로갱신 0.2초, 소멸 0.4초 |
+| EnemyStats_Grunt | HP 40, 이동속도 4.3, 발견 14m / 포기 18m / 사격 정지 10m / 근접 정지 2m, 경로갱신 0.2초, 소멸 0.4초 |
 | Skill_Swing (플레이어 근접) | 데미지 15, 반경 3m, 쿨다운 0.6초 |
 | Skill_EnemyClaw (몬스터) | 데미지 8, 반경 2.2m, 쿨다운 1.2초 |
 | Gun_Pistol | 데미지 20, 사거리 20m, 쿨다운 1초, 탄창 8발, 총 24발, 재장전 1.2초, 퍼짐 정지 0° / 최고 속도 ±15° |
+| Gun_EnemyPistol (몬스터) | 데미지 10, 사거리 12m, 쿨다운 2초, 탄 5발(재장전 없음), 퍼짐 정지 ±4° / 최고 속도 ±25°, hitMask Default+Player |
 | Stage1 | 허브형. 60×60m, 방 5개(시작·허브·서·동·북) + 4m 복도 4개. 몬스터 7마리 (서 2 / 동 2 / 북 3) |
 | Stage2 | 일직선형. 시작(남서) → 서쪽 방 → 기둥 4개 아레나 → 마지막 방(북동). 몬스터 10마리 (서 2 / 아레나 4 / 마지막 4) |
 | Stage3 | 순환 회랑형. 시작(남) → 남쪽 회랑 → 서·동 회랑 중 선택 → 북쪽 회랑 → 가운데 핵심 방(북쪽 입구 하나, 기둥 4개). 몬스터 15마리 (남 2 / 서 3 / 동 3 / 북 2 / 핵심 5). 총알 24발로는 12마리까지라 근접 필수 |
@@ -110,6 +113,7 @@ Assets/
 - .meta 파일은 Unity가 자동 생성하므로 직접 만들지 않는다
 - 스크립트 작성 후 컴파일 에러는 MCP 콘솔 조회 또는 ~/Library/Logs/Unity/Editor.log로 확인
 - 한 번에 한 커밋씩만 진행하고, 사용자가 Play로 확인한 뒤 다음 커밋으로 넘어간다
+- 기능을 끝내면 사용자가 직접 실행할 커밋 명령어(`git add` 대상 파일 명시 + `git commit -m`)를 함께 제시한다. 무관한 변경(예: MCP 플러그인이 바꾼 ProjectSettings)은 빼고, 에디터에서만 바뀌고 저장 안 된 에셋이 없는지 먼저 확인
 - 씬을 수정했으면 사용자가 커밋하기 전에 알린다 (커밋 4에 몬스터 배치가 섞여 들어간 전례 있음)
 
 # 진행 상황
@@ -129,6 +133,7 @@ Assets/
 | 8 | chore: 스탯 튜닝 및 슬라이스 마무리 | [👌] |
 | 9 | feat: 히트스캔 총기 추가 및 피격 시 몬스터 경계 | [👌] *계획 외 추가* |
 | 10 | feat: 탄약 시스템 및 탄약 HUD | [👌] *계획 외 추가* |
+| 11 | feat: 몬스터 사격 (10m 정지 사격, 탄 5발 소진 후 근접, HitscanShooter 공용화) | [👌] *계획 외 추가* |
 
 - 다음 작업: 미정. 아래 열린 항목부터 상의할 것
 - (완료) 스테이지 3개 만들기 (2026-12-01 결정 — HP·탄약 매번 가득, 사망 시 현재 스테이지 재시작, 마지막엔 GAME CLEAR 후 멈춤)

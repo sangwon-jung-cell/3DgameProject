@@ -29,9 +29,13 @@ namespace Allike.Enemy
         [Min(0.1f)]
         [SerializeField] private float loseTargetRange = 18f;
 
-        [Tooltip("멈춰서 공격 자세를 잡는 거리 (m). 실제 공격은 커밋 7의 EnemyAttacker가 담당한다")]
+        [Tooltip("탄이 없을 때 근접 공격하려고 멈추는 거리 (m). 실제 타격 범위는 EnemyAttacker의 SkillData가 정한다")]
         [Min(0.1f)]
         [SerializeField] private float attackRange = 2f;
+
+        [Tooltip("탄이 남아 있을 때 멈춰서 쏘는 거리 (m). 플레이어까지 사선이 열려 있어야 멈춘다. 총 사거리보다 짧아야 멈춘 자리에서 탄이 닿는다")]
+        [Min(0.1f)]
+        [SerializeField] private float shootRange = 10f;
 
         [Tooltip("추적 중 목적지를 다시 계산하는 간격 (초). 매 프레임 경로를 다시 깔면 비싸다")]
         [Min(0.02f)]
@@ -49,6 +53,7 @@ namespace Allike.Enemy
         public float DetectionRange => detectionRange;
         public float LoseTargetRange => loseTargetRange;
         public float AttackRange => attackRange;
+        public float ShootRange => shootRange;
         public float RepathInterval => repathInterval;
         public float DespawnDelay => despawnDelay;
 
@@ -59,6 +64,9 @@ namespace Allike.Enemy
 
             // 공격 사거리가 발견 거리보다 길면 Chase 상태를 건너뛰어 버린다.
             attackRange = Mathf.Min(attackRange, detectionRange);
+
+            // 사격 거리도 같은 이유로 발견 거리 이하, 그리고 근접 거리보다는 멀어야 한다.
+            shootRange = Mathf.Clamp(shootRange, attackRange, detectionRange);
         }
     }
 }

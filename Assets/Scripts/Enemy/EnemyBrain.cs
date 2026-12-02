@@ -13,7 +13,10 @@ namespace Allike.Enemy
         /// <summary>플레이어를 향해 NavMesh 경로로 이동한다.</summary>
         Chase,
 
-        /// <summary>사거리 안이다. 멈춰서 플레이어를 바라본다.</summary>
+        /// <summary>
+        /// 공격 거리 안이다. 멈춰서 플레이어를 바라본다.
+        /// 탄이 남았으면 사격 거리(사선이 열려 있을 때), 다 썼으면 근접 거리에서 멈춘다.
+        /// </summary>
         Attack,
 
         /// <summary>사망. 더 이상 어떤 전이도 일어나지 않는다.</summary>
@@ -22,7 +25,8 @@ namespace Allike.Enemy
 
     /// <summary>
     /// 몬스터 단일 상태 머신: Idle → Chase → Attack → Dead.
-    /// 거리만으로 판정하며 시야(Line of Sight) 검사는 하지 않는다 — 벽 우회는 NavMesh가 처리한다.
+    /// 발견·추적은 거리만으로 판정한다 (시야 검사 없음, 벽 우회는 NavMesh가 처리).
+    /// 예외는 사격 위치에 멈출 때뿐이다: 멈춰 서서 벽에 대고 쏘지 않도록 EnemyGunner에 사선을 물어본다.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NavMeshAgent))]
@@ -41,6 +45,9 @@ namespace Allike.Enemy
 
         private NavMeshAgent agent;
         private Health health;
+
+        /// <summary>없으면(또는 꺼져 있으면) 처음부터 근접 전용 몬스터로 동작한다.</summary>
+        private EnemyGunner gunner;
         private float repathTimer;
 
         /// <summary>한 번이라도 맞았는지. 맞은 몬스터는 거리가 멀어져도 추적을 포기하지 않는다.</summary>
@@ -48,10 +55,33 @@ namespace Allike.Enemy
 
         public EnemyState State { get; private set; } = EnemyState.Idle;
 
+        /// <summary>탄이 남아 있어 멀리서 쏘는 중인지. 다 쓰면 근접 거리까지 다가간다.</summary>
+        public bool IsRangedMode => gunner != null && gunner.isActiveAndEnabled && gunner.HasAmmo;
+
+        /// <summary>추적 대상 (보통 플레이어). 없으면 null.</summary>
+        public Transform Target => target;
+
+        /// <summary>
+        /// 현재 속도 ÷ 최고 속도 (0~1). 0이면 멈춤. 플레이어의 PlayerMover.NormalizedSpeed와 같은 의미라
+        /// 탄 퍼짐 규칙을 그대로 공유한다.
+        /// </summary>
+        public float NormalizedSpeed
+        {
+            get
+            {
+                if (!agent.enabled || agent.speed <= 0f) { return 0f; }
+
+                Vector3 flat = agent.velocity;
+                flat.y = 0f;
+                return Mathf.Clamp01(flat.magnitude / agent.speed);
+            }
+        }
+
         private void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
             health = GetComponent<Health>();
+            gunner = GetComponent<EnemyGunner>();
 
             if (target == null) { TryResolveTargetByTag(); }
 
@@ -97,13 +127,36 @@ namespace Allike.Enemy
                 case EnemyState.Chase:
                     // 맞아서 경계된 몬스터는 사거리 밖으로 벗어나도 끝까지 쫓아온다.
                     if (!isAlerted && distanceToTarget > stats.LoseTargetRange) { EnterState(EnemyState.Idle); }
-                    else if (distanceToTarget <= stats.AttackRange) { EnterState(EnemyState.Attack); }
+                    else if (CanStartAttack(distanceToTarget)) { EnterState(EnemyState.Attack); }
                     break;
 
                 case EnemyState.Attack:
-                    if (distanceToTarget > stats.AttackRange + AttackRangeBuffer) { EnterState(EnemyState.Chase); }
+                    // 탄을 다 쓰는 순간 근접 거리 기준으로 바뀌므로 저절로 다시 다가간다.
+                    if (!CanKeepAttacking(distanceToTarget)) { EnterState(EnemyState.Chase); }
                     break;
             }
+        }
+
+        private bool CanStartAttack(float distanceToTarget)
+        {
+            if (IsRangedMode)
+            {
+                return distanceToTarget <= stats.ShootRange && gunner.HasLineOfFire();
+            }
+
+            return distanceToTarget <= stats.AttackRange;
+        }
+
+        /// <summary>멈춘 자리를 지킬지. 들어올 때보다 여유를 둬서 경계에서 깜빡이지 않게 한다.</summary>
+        private bool CanKeepAttacking(float distanceToTarget)
+        {
+            if (IsRangedMode)
+            {
+                // 플레이어가 기둥 뒤로 숨으면 사선이 막히므로 다시 쫓아간다.
+                return distanceToTarget <= stats.ShootRange + AttackRangeBuffer && gunner.HasLineOfFire();
+            }
+
+            return distanceToTarget <= stats.AttackRange + AttackRangeBuffer;
         }
 
         private void TickCurrentState()
@@ -253,7 +306,11 @@ namespace Allike.Enemy
             Gizmos.color = new Color(1f, 0.6f, 0.1f, 0.4f);
             Gizmos.DrawWireSphere(transform.position, stats.LoseTargetRange);
 
-            // 빨강 = 멈춰서 공격 자세를 잡는 거리 (실제 타격 범위는 EnemyAttacker가 그린다)
+            // 하늘색 = 탄이 남았을 때 멈춰서 쏘는 거리
+            Gizmos.color = new Color(0.3f, 0.8f, 1f, 0.7f);
+            Gizmos.DrawWireSphere(transform.position, stats.ShootRange);
+
+            // 빨강 = 탄을 다 쓴 뒤 근접하려고 멈추는 거리 (실제 타격 범위는 EnemyAttacker가 그린다)
             Gizmos.color = new Color(1f, 0.2f, 0.2f, 0.9f);
             Gizmos.DrawWireSphere(transform.position, stats.AttackRange);
         }
