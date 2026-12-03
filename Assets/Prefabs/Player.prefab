@@ -137,7 +137,7 @@ GameObject:
   - component: {fileID: 5905801095796338445}
   - component: {fileID: 948502129691959093}
   - component: {fileID: 2378878664503123808}
-  m_Layer: 9
+  m_Layer: 10
   m_Name: Grip
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -509,7 +509,7 @@ GameObject:
   - component: {fileID: 1799603583861979984}
   - component: {fileID: 9061220520778245694}
   - component: {fileID: 8580075568936238732}
-  m_Layer: 9
+  m_Layer: 10
   m_Name: Receiver
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -597,7 +597,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8525794090336244751}
-  m_Layer: 9
+  m_Layer: 10
   m_Name: Rifle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -946,7 +946,7 @@ GameObject:
   - component: {fileID: 4769452179516441003}
   - component: {fileID: 8041978212656985181}
   - component: {fileID: 4743399427334710829}
-  m_Layer: 9
+  m_Layer: 10
   m_Name: Sight
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1036,7 +1036,7 @@ GameObject:
   - component: {fileID: 5625278213078135050}
   - component: {fileID: 5160911593727163489}
   - component: {fileID: 8295549885401732515}
-  m_Layer: 9
+  m_Layer: 10
   m_Name: Handguard
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1126,7 +1126,7 @@ GameObject:
   - component: {fileID: 2948214689976317420}
   - component: {fileID: 4653071908908010885}
   - component: {fileID: 9011997034327576277}
-  m_Layer: 9
+  m_Layer: 10
   m_Name: Barrel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1342,7 +1342,7 @@ GameObject:
   - component: {fileID: 7552718930809907836}
   - component: {fileID: 1585761771465279034}
   - component: {fileID: 218011561425865546}
-  m_Layer: 9
+  m_Layer: 10
   m_Name: Stock
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1430,7 +1430,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3321785333000778282}
-  m_Layer: 9
+  m_Layer: 10
   m_Name: Weapon
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1464,7 +1464,7 @@ GameObject:
   - component: {fileID: 2989479949519918765}
   - component: {fileID: 7879021739874196795}
   - component: {fileID: 4745357404504125186}
-  m_Layer: 9
+  m_Layer: 10
   m_Name: Magazine
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1552,7 +1552,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7803050295288918412}
-  m_Layer: 9
+  m_Layer: 10
   m_Name: Muzzle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
