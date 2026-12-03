@@ -13,9 +13,12 @@ MonoBehaviour:
   m_Name: Gun_Pistol
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Combat.GunData
   displayName: "\uAD8C\uCD1D"
-  damage: 40
+  damage: 20
+  headDamage: 20
+  legDamage: 20
   range: 20
   cooldown: 1
+  isAutomatic: 0
   hitMask:
     serializedVersion: 2
     m_Bits: 257
@@ -24,6 +27,10 @@ MonoBehaviour:
   movingSpreadAngle: 15
   accurateSpeedRatio: 0.275
   walkSpeedRatio: 0.65
+  sprayAccurateShots: 3
+  sprayGrowthPerShot: 0
+  sprayMaxExtraAngle: 0
+  sprayRecoveryTime: 0.4
   magazineSize: 8
   startingTotalAmmo: 24
   reloadDuration: 1.2

@@ -48,10 +48,11 @@ namespace Allike.Combat
             {
                 endPoint = hit.point;
 
+                // 부위 콜라이더(HitZone)는 자식에 있고 Health는 본체에 있다. 데미지는 맞은 부위로 정한다.
                 IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
                 if (target != null && target.IsAlive)
                 {
-                    target.TakeDamage(gun.Damage);
+                    target.TakeDamage(gun.GetDamage(HitZone.Resolve(hit.collider)));
                     damaged = true;
                 }
             }

@@ -12,8 +12,17 @@ namespace Allike.Combat
         [SerializeField] private string displayName = "권총";
 
         [Header("위력")]
+        [Tooltip("몸통에 맞았을 때 데미지. 부위를 나누지 않은 대상(플레이어 캡슐)도 이 값을 받는다")]
         [Min(0f)]
         [SerializeField] private float damage = 20f;
+
+        [Tooltip("머리에 맞았을 때 데미지 (HitZone = Head)")]
+        [Min(0f)]
+        [SerializeField] private float headDamage = 20f;
+
+        [Tooltip("다리에 맞았을 때 데미지 (HitZone = Legs)")]
+        [Min(0f)]
+        [SerializeField] private float legDamage = 20f;
 
         [Tooltip("탄이 닿는 최대 거리 (m). 몬스터 발견 거리(14m)보다 길면 먼저 쏠 수 있다")]
         [Min(1f)]
@@ -91,6 +100,19 @@ namespace Allike.Combat
 
         public string DisplayName => displayName;
         public float Damage => damage;
+        public float HeadDamage => headDamage;
+        public float LegDamage => legDamage;
+
+        /// <summary>맞은 부위에 따른 데미지.</summary>
+        public float GetDamage(BodyPart part)
+        {
+            switch (part)
+            {
+                case BodyPart.Head: return headDamage;
+                case BodyPart.Legs: return legDamage;
+                default: return damage;
+            }
+        }
         public float Range => range;
         public float Cooldown => cooldown;
         public bool IsAutomatic => isAutomatic;

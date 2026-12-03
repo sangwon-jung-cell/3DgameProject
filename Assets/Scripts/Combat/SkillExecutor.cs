@@ -11,14 +11,22 @@ namespace Allike.Combat
     /// </summary>
     public class SkillExecutor
     {
+        /// <summary>
+        /// 대상 하나에 콜라이더가 몇 개쯤 있다고 보고 버퍼를 잡을지. 몬스터는 머리·몸통·다리 3개라
+        /// 버퍼를 대상 수만큼만 잡으면 콜라이더가 먼저 차서 대상 수 한도보다 적게 때린다.
+        /// </summary>
+        private const int CollidersPerTarget = 4;
+
         private readonly Collider[] hitBuffer;
+        private readonly int maxTargets;
 
         /// <summary>콜라이더가 여러 개인 대상을 중복으로 때리지 않기 위한 집합.</summary>
         private readonly HashSet<IDamageable> damagedTargets = new HashSet<IDamageable>();
 
         public SkillExecutor(int maxTargets)
         {
-            hitBuffer = new Collider[Mathf.Max(1, maxTargets)];
+            this.maxTargets = Mathf.Max(1, maxTargets);
+            hitBuffer = new Collider[this.maxTargets * CollidersPerTarget];
         }
 
         /// <summary>
@@ -53,6 +61,8 @@ namespace Allike.Combat
                 if (!damagedTargets.Add(target)) { continue; }
 
                 target.TakeDamage(skill.Damage);
+
+                if (damagedTargets.Count >= maxTargets) { break; }
             }
 
             return damagedTargets.Count;

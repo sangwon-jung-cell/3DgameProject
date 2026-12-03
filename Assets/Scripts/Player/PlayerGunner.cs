@@ -264,7 +264,7 @@ namespace Allike.Player
             float speedRatio = mover != null ? mover.NormalizedSpeed : 0f;
             HitscanShooter.Fire(gun, origin, aimDirection, speedRatio, sprayAngle, tracer, tracerStart, out RaycastHit hit);
 
-            string hitName = hit.collider != null ? hit.collider.name : "허공";
+            string hitName = hit.collider != null ? $"{hit.collider.name} ({HitZone.Resolve(hit.collider)})" : "허공";
             Debug.Log($"[{nameof(PlayerGunner)}] {gun.DisplayName} 발사 → {hitName}", this);
         }
 
