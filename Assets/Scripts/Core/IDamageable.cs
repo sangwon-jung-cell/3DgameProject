@@ -10,7 +10,7 @@ namespace Allike.Core
         bool IsAlive { get; }
 
         /// <summary>데미지를 적용한다. 0 이하이거나 이미 죽은 대상이면 무시된다.</summary>
-        /// <param name="amount">적용할 데미지량</param>
-        void TakeDamage(float amount);
+        /// <param name="damage">데미지량과 맞은 부위</param>
+        void TakeDamage(DamageInfo damage);
     }
 }

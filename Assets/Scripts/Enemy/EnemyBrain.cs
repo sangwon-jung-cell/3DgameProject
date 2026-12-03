@@ -493,7 +493,7 @@ namespace Allike.Enemy
         private void HandleDied()
         {
             EnterState(EnemyState.Dead);
-            Debug.Log($"[{nameof(EnemyBrain)}] {name} 사망.", this);
+            Debug.Log($"[{nameof(EnemyBrain)}] {name} 사망. 막타: {health.LastHit.HitLabel}", this);
 
             // 사망 처리를 Health가 아니라 구독자가 결정한다는 설계에 따라 여기서 제거한다.
             Destroy(gameObject, stats.DespawnDelay);

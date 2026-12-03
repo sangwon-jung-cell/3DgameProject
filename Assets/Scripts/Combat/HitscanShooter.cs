@@ -23,7 +23,7 @@ namespace Allike.Combat
         /// </summary>
         /// <param name="gun">총 정의</param>
         /// <param name="origin">탄이 출발하는 점. 보통 MuzzlePosition, 1인칭 플레이어는 눈 위치</param>
-        /// <param name="aimDirection">조준한 방향 (3D, 정규화). 쿼터뷰·몬스터는 수평, 1인칭은 고개 각도까지 들어 있다</param>
+        /// <param name="aimDirection">조준한 방향 (3D, 정규화). 몬스터는 수평, 플레이어는 고개 각도까지 들어 있다</param>
         /// <param name="normalizedSpeed">쏘는 순간의 이동 속도 비율 (0 = 멈춤, 1 = 최고 속도). 퍼짐 크기를 정한다</param>
         /// <param name="extraSpreadAngle">이동 퍼짐에 더할 퍼짐 (도). 연사 퍼짐(GunData.GetSprayExtraAngle)을 넣는다. 없으면 0</param>
         /// <param name="tracer">예광선. null이면 그리지 않는다</param>
@@ -48,11 +48,12 @@ namespace Allike.Combat
             {
                 endPoint = hit.point;
 
-                // 부위 콜라이더(HitZone)는 자식에 있고 Health는 본체에 있다. 데미지는 맞은 부위로 정한다.
+                // 부위 콜라이더(HitZone)는 자식에 있고 Health는 본체에 있다. 데미지는 맞은 부위로 정하고, 부위도 같이 넘긴다.
                 IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
                 if (target != null && target.IsAlive)
                 {
-                    target.TakeDamage(gun.GetDamage(HitZone.Resolve(hit.collider)));
+                    BodyPart part = HitZone.Resolve(hit.collider);
+                    target.TakeDamage(new DamageInfo(gun.GetDamage(part), part, DamageKind.Gun));
                     damaged = true;
                 }
             }

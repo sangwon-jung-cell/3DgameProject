@@ -23,13 +23,19 @@ namespace Allike.Core
 
         public bool IsAlive => CurrentHealth > MinHealth;
 
+        /// <summary>
+        /// 마지막으로 실제 적용된 공격 (데미지량은 깎이기 전 원래 값). OnDied를 받는 시점엔 막타가 들어 있다
+        /// → 처치 부위로 보상을 정할 때 읽는다. 아직 맞은 적이 없으면 기본값(데미지 0, 머리, 총)이라 IsAlive와 함께 본다.
+        /// </summary>
+        public DamageInfo LastHit { get; private set; }
+
         /// <summary>0~1 범위의 HP 비율. HP 바 등 표시용.</summary>
         public float NormalizedHealth => MaxHealth > MinHealth ? CurrentHealth / MaxHealth : MinHealth;
 
         /// <summary>데미지가 실제로 적용됐을 때 발행. 인자는 적용된 데미지량(남은 HP를 넘지 않도록 깎인 값).</summary>
         public event Action<float> OnDamaged;
 
-        /// <summary>HP가 0이 됐을 때 한 번만 발행.</summary>
+        /// <summary>HP가 0이 됐을 때 한 번만 발행. 막타는 LastHit에서 읽는다.</summary>
         public event Action OnDied;
 
         private void Awake()
@@ -57,8 +63,9 @@ namespace Allike.Core
             isInitialized = true;
         }
 
-        public void TakeDamage(float amount)
+        public void TakeDamage(DamageInfo damage)
         {
+            float amount = damage.Amount;
             if (!IsAlive || amount <= MinHealth)
             {
                 return;
@@ -68,6 +75,7 @@ namespace Allike.Core
             // OnDamaged가 실제로 들어간 데미지량을 전달한다.
             float appliedDamage = Mathf.Min(amount, CurrentHealth);
             CurrentHealth -= appliedDamage;
+            LastHit = damage;
 
             OnDamaged?.Invoke(appliedDamage);
 

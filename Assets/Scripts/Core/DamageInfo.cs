@@ -1,0 +1,45 @@
+namespace Allike.Core
+{
+    /// <summary>맞은 부위. 총 데미지(GunData.GetDamage)와 처치 보상(머리 처치 = 동전 2개)이 부위마다 다르다.</summary>
+    public enum BodyPart
+    {
+        Head,
+        Body,
+        Legs
+    }
+
+    /// <summary>공격 방식. 처치 보상은 근접이면 부위와 상관없이 1개다.</summary>
+    public enum DamageKind
+    {
+        Gun,
+        Melee
+    }
+
+    /// <summary>
+    /// 한 번의 공격이 대상에게 주는 것. IDamageable.TakeDamage로 전달한다.
+    /// 부위를 같이 싣는 이유: 데미지는 이미 부위로 정해졌지만, 받는 쪽도 '어디를 맞아 죽었나'를 알아야 처치 보상을 정할 수 있다.
+    /// </summary>
+    public readonly struct DamageInfo
+    {
+        /// <summary>적용할 데미지량.</summary>
+        public readonly float Amount;
+
+        /// <summary>맞은 부위. 근접처럼 부위를 가리지 않는 공격은 몸통으로 친다.</summary>
+        public readonly BodyPart Part;
+
+        /// <summary>총인지 근접인지.</summary>
+        public readonly DamageKind Kind;
+
+        public DamageInfo(float amount, BodyPart part, DamageKind kind)
+        {
+            Amount = amount;
+            Part = part;
+            Kind = kind;
+        }
+
+        /// <summary>어떻게 맞았는지 한 단어로: Head / Body / Legs / Melee. 로그·연출용 (데미지량은 넣지 않는다).</summary>
+        public string HitLabel => Kind == DamageKind.Melee ? nameof(DamageKind.Melee) : Part.ToString();
+
+        public override string ToString() => HitLabel;
+    }
+}

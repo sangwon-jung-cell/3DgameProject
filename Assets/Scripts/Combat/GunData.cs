@@ -1,3 +1,4 @@
+using Allike.Core;
 using UnityEngine;
 
 namespace Allike.Combat

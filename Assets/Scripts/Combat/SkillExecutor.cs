@@ -60,7 +60,8 @@ namespace Allike.Combat
                 // 같은 대상에 콜라이더가 여러 개여도 한 번만 때린다.
                 if (!damagedTargets.Add(target)) { continue; }
 
-                target.TakeDamage(skill.Damage);
+                // 범위 공격은 부위를 가리지 않는다 → 몸통으로 치고 근접이라고 표시한다 (근접 처치 = 동전 1개).
+                target.TakeDamage(new DamageInfo(skill.Damage, BodyPart.Body, DamageKind.Melee));
 
                 if (damagedTargets.Count >= maxTargets) { break; }
             }
