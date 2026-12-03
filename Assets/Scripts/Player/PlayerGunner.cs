@@ -19,15 +19,12 @@ namespace Allike.Player
         /// </summary>
         private const float SprayRecoveryGraceRatio = 1.5f;
 
-        /// <summary>
-        /// [1인칭] 예광선을 그리기 시작할 곳 = 시선 기준 오른쪽 아래 앞 (총을 든 손쯤, m).
-        /// 판정은 눈에서 하지만, 눈에서 그리면 선이 화면 중앙의 점으로만 보인다.
-        /// </summary>
-        private static readonly Vector3 FirstPersonTracerOffset = new Vector3(0.2f, -0.25f, 0.5f);
-
         [SerializeField] private GunData gun;
         [SerializeField] private PlayerInputReader inputReader;
         [SerializeField] private HitscanTracer tracer;
+
+        [Tooltip("들고 있는 총 모델의 총구 끝. 예광선을 여기서 그린다 (판정은 눈·몸에서). 비우면 판정 시작점에서 그린다")]
+        [SerializeField] private Transform muzzle;
 
         [Tooltip("비워두면 Camera.main을 사용한다.")]
         [SerializeField] private Camera viewCamera;
@@ -255,12 +252,10 @@ namespace Allike.Player
 
             // 쿼터뷰는 몸 중심 높이의 총구에서, 1인칭은 눈(카메라)에서 쏜다. 그래야 화면 중앙 = 탄 방향이다.
             Vector3 origin = HitscanShooter.MuzzlePosition(gun, transform.position, aimDirection);
-            Vector3 tracerStart = origin;
-            if (IsFirstPerson)
-            {
-                origin = mover.EyePosition;
-                tracerStart = origin + mover.LookRotation * FirstPersonTracerOffset;
-            }
+            if (IsFirstPerson) { origin = mover.EyePosition; }
+
+            // 예광선은 손에 든 총의 총구에서 나간다. 1인칭은 화면 오른쪽 아래 총구 → 화면 중앙의 맞은 곳으로 그어진다.
+            Vector3 tracerStart = muzzle != null ? muzzle.position : origin;
 
             // 움직이면서 쏘면 조준 방향 둘레로 위아래·좌우로 흔들린다 (몬스터와 같은 HitscanShooter 규칙). 연사 퍼짐은 그 위에 더해진다.
             float speedRatio = mover != null ? mover.NormalizedSpeed : 0f;

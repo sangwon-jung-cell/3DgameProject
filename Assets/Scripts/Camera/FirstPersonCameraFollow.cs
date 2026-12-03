@@ -21,16 +21,22 @@ namespace Allike.CameraSystem
         [Range(40f, 110f)]
         [SerializeField] private float fieldOfView = 75f;
 
+        [Tooltip("1인칭 근평면 (m). 눈 바로 앞에 든 총이 잘리지 않을 만큼 작게. 쿼터뷰로 돌아가면 원래 값으로 되돌린다")]
+        [Min(0.01f)]
+        [SerializeField] private float nearClipPlane = 0.03f;
+
         private Camera viewCamera;
         private PlayerMover mover;
         private PlayerViewMode viewMode;
         private float topDownFieldOfView;
+        private float topDownNearClipPlane;
         private bool isActive;
 
         private void Awake()
         {
             viewCamera = GetComponent<Camera>();
             topDownFieldOfView = viewCamera.fieldOfView;
+            topDownNearClipPlane = viewCamera.nearClipPlane;
 
             if (topDownFollow == null) { topDownFollow = GetComponent<TopDownCameraFollow>(); }
 
@@ -73,6 +79,7 @@ namespace Allike.CameraSystem
 
             if (topDownFollow != null) { topDownFollow.enabled = !isActive; }
             viewCamera.fieldOfView = isActive ? fieldOfView : topDownFieldOfView;
+            viewCamera.nearClipPlane = isActive ? nearClipPlane : topDownNearClipPlane;
 
             if (isActive) { SnapToEye(); }
         }
