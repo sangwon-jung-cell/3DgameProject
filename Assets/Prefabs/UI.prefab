@@ -665,7 +665,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &5356959185424112456
 RectTransform:
   m_ObjectHideFlags: 0
@@ -931,7 +931,6 @@ GameObject:
   - component: {fileID: 3615939169054247380}
   - component: {fileID: 7790149368362680278}
   - component: {fileID: 6430835809724707074}
-  - component: {fileID: 1358655582973743564}
   m_Layer: 0
   m_Name: UI
   m_TagString: Untagged
@@ -1042,20 +1041,6 @@ MonoBehaviour:
   director: {fileID: 0}
   statusLabel: {fileID: 6172191694724499131}
   bannerLabel: {fileID: 1651180219588612663}
---- !u!114 &1358655582973743564
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7101275482143771014}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ff89e5277fd46486e85a01f0eadc1778, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Allike.UI.CrosshairHud
-  viewMode: {fileID: 0}
-  crosshair: {fileID: 4695558288221709443}
 --- !u!1 &7610993046595291000
 GameObject:
   m_ObjectHideFlags: 0

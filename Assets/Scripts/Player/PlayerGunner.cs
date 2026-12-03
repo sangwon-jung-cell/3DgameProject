@@ -6,8 +6,7 @@ using UnityEngine;
 namespace Allike.Player
 {
     /// <summary>
-    /// 커서 방향으로 히트스캔 사격을 한다.
-    /// 쿼터뷰는 총구 높이에서 수평으로, 1인칭은 눈에서 시선 방향(고개 위아래 포함)으로 쏜다. 벽·장애물에는 막힌다.
+    /// 눈에서 시선 방향(고개 위아래·반동 포함 = 화면 중앙)으로 히트스캔 사격을 한다. 벽·장애물에는 막힌다.
     /// 자동 소총(GunData.IsAutomatic)이면 누르고 있는 동안 연사하고, 연속으로 쏠수록 퍼짐이 커진다 (연사 퍼짐).
     /// </summary>
     [DisallowMultipleComponent]
@@ -23,22 +22,13 @@ namespace Allike.Player
         [SerializeField] private PlayerInputReader inputReader;
         [SerializeField] private HitscanTracer tracer;
 
-        [Tooltip("들고 있는 총 모델의 총구 끝. 예광선을 여기서 그린다 (판정은 눈·몸에서). 비우면 판정 시작점에서 그린다")]
+        [Tooltip("들고 있는 총 모델의 총구 끝. 예광선을 여기서 그린다 (판정은 눈에서). 비우면 눈에서 그린다")]
         [SerializeField] private Transform muzzle;
-
-        [Tooltip("비워두면 Camera.main을 사용한다.")]
-        [SerializeField] private Camera viewCamera;
-
-        [Tooltip("커서가 가리키는 조준 지점을 찾을 때 레이가 맞출 레이어. 보통 바닥.")]
-        [SerializeField] private LayerMask aimMask = ~0;
 
         private Health health;
 
-        /// <summary>이동 속도를 읽어 탄 퍼짐을 정한다. 없으면 항상 정확히 쏜다.</summary>
+        /// <summary>눈 위치·시선과 이동 속도(탄 퍼짐)를 읽는다. 반동도 여기에 준다.</summary>
         private PlayerMover mover;
-
-        /// <summary>[1인칭 시험판] 1인칭이면 커서 대신 몸의 정면으로 쏜다.</summary>
-        private PlayerViewMode viewMode;
         private float cooldownRemaining;
         private float reloadRemaining;
 
@@ -92,11 +82,15 @@ namespace Allike.Player
                 return;
             }
 
-            if (viewCamera == null) { viewCamera = Camera.main; }
-
             health = GetComponent<Health>();
             mover = GetComponent<PlayerMover>();
-            viewMode = GetComponent<PlayerViewMode>();
+
+            if (mover == null)
+            {
+                Debug.LogError($"[{nameof(PlayerGunner)}] {name}: PlayerMover가 없어 눈 위치·시선을 알 수 없습니다. 사격할 수 없습니다.", this);
+                enabled = false;
+                return;
+            }
 
             // 보유 탄약 중 한 탄창분을 먼저 장전한다. 24발 / 탄창 8발이면 8 + 예비 16.
             AmmoInMagazine = Mathf.Min(gun.MagazineSize, gun.StartingTotalAmmo);
@@ -146,7 +140,8 @@ namespace Allike.Player
 
             if (!IsReady) { return; }
 
-            if (!TryGetAimDirection(out Vector3 direction)) { return; }
+            Vector3 direction = mover.LookDirection;
+            if (direction.sqrMagnitude < Mathf.Epsilon) { return; }
 
             Fire(direction);
         }
@@ -204,36 +199,6 @@ namespace Allike.Player
             OnAmmoChanged?.Invoke();
         }
 
-        private bool IsFirstPerson => viewMode != null && viewMode.IsFirstPerson && mover != null;
-
-        /// <summary>
-        /// 조준 방향을 구한다. 쿼터뷰는 커서가 가리키는 지점을 향한 수평 방향,
-        /// 1인칭은 시선 방향(고개 위아래 포함 = 화면 중앙)이다.
-        /// </summary>
-        private bool TryGetAimDirection(out Vector3 direction)
-        {
-            direction = Vector3.zero;
-
-            if (IsFirstPerson)
-            {
-                direction = mover.LookDirection;
-                return direction.sqrMagnitude > Mathf.Epsilon;
-            }
-
-            if (!PointerPicker.TryPickWorldPoint(viewCamera, inputReader.PointerPosition, aimMask, out Vector3 aimPoint))
-            {
-                return false;
-            }
-
-            Vector3 flat = aimPoint - transform.position;
-            flat.y = 0f;
-
-            if (flat.sqrMagnitude < Mathf.Epsilon) { return false; }
-
-            direction = flat.normalized;
-            return true;
-        }
-
         private void Fire(Vector3 aimDirection)
         {
             // 호출하는 쪽을 믿지 않는다. 탄을 소모하는 메서드가 직접 확인해야
@@ -253,19 +218,18 @@ namespace Allike.Player
             shotsInSpray += 1f;
             timeSinceLastShot = 0f;
 
-            // 쿼터뷰는 몸 중심 높이의 총구에서, 1인칭은 눈(카메라)에서 쏜다. 그래야 화면 중앙 = 탄 방향이다.
-            Vector3 origin = HitscanShooter.MuzzlePosition(gun, transform.position, aimDirection);
-            if (IsFirstPerson) { origin = mover.EyePosition; }
+            // 눈(카메라)에서 쏜다. 그래야 화면 중앙 = 탄 방향이다.
+            Vector3 origin = mover.EyePosition;
 
-            // 예광선은 손에 든 총의 총구에서 나간다. 1인칭은 화면 오른쪽 아래 총구 → 화면 중앙의 맞은 곳으로 그어진다.
+            // 예광선은 손에 든 총의 총구에서 나간다. 화면 오른쪽 아래 총구 → 화면 중앙의 맞은 곳으로 그어진다.
             Vector3 tracerStart = muzzle != null ? muzzle.position : origin;
 
             // 움직이면서 쏘면 조준 방향 둘레로 위아래·좌우로 흔들린다 (몬스터와 같은 HitscanShooter 규칙). 연사 퍼짐은 그 위에 더해진다.
-            float speedRatio = mover != null ? mover.NormalizedSpeed : 0f;
+            float speedRatio = mover.NormalizedSpeed;
             HitscanShooter.Fire(gun, origin, aimDirection, speedRatio, sprayAngle, tracer, tracerStart, out RaycastHit hit);
 
-            // [1인칭] 쏜 직후 시선이 패턴대로 튄다. 다음 발은 튄 시선(= 화면 중앙)으로 나간다.
-            if (mover != null) { mover.AddRecoil(gun.GetRecoilKick(shotIndex)); }
+            // 쏜 직후 시선이 패턴대로 튄다. 다음 발은 튄 시선(= 화면 중앙)으로 나간다.
+            mover.AddRecoil(gun.GetRecoilKick(shotIndex));
 
             OnFired?.Invoke();
 

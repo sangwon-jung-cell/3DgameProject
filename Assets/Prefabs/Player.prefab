@@ -847,10 +847,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Player.PlayerMover
   stats: {fileID: 11400000, guid: 21c81530894e5429e895514c0c5fc0cd, type: 2}
   inputReader: {fileID: 1026319851922015687}
-  viewCamera: {fileID: 0}
-  aimMask:
-    serializedVersion: 2
-    m_Bits: 4294966779
   bodyBlockMask:
     serializedVersion: 2
     m_Bits: 256
@@ -897,10 +893,6 @@ MonoBehaviour:
   inputReader: {fileID: 1026319851922015687}
   tracer: {fileID: 199456667803374816}
   muzzle: {fileID: 7803050295288918412}
-  viewCamera: {fileID: 0}
-  aimMask:
-    serializedVersion: 2
-    m_Bits: 4294966779
 --- !u!114 &3863861423934207023
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -913,7 +905,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 88c91c4252f944fef94a5004041352ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Player.PlayerViewMode
-  inputReader: {fileID: 1026319851922015687}
   bodyRenderers:
   - {fileID: 791355506374797609}
   - {fileID: 7420629425608880786}
@@ -934,7 +925,15 @@ MonoBehaviour:
   pivot: {fileID: 3321785333000778282}
   model: {fileID: 8525794090336244751}
   firstPersonOffset: {x: 0.15, y: -0.19, z: 0.42}
-  topDownOffset: {x: 0.2, y: 0.3, z: 0.2}
+  kickBack: 0.035
+  kickUp: 0.006
+  kickPitch: 2.5
+  kickYawRange: 0.8
+  kickRollRange: 2
+  maxKickBack: 0.08
+  maxKickPitch: 8
+  kickSnappiness: 30
+  kickReturnSpeed: 12
 --- !u!1 &3684271569661808112
 GameObject:
   m_ObjectHideFlags: 0

@@ -3,27 +3,23 @@ using UnityEngine;
 namespace Allike.Player
 {
     /// <summary>
-    /// 들고 있는 총 모델을 시점에 맞는 자리에 둔다. 보여주기만 하고 판정에는 관여하지 않는다.
-    /// - 1인칭: 눈 위치·시선(고개 위아래·반동 포함)을 따라가며 화면 오른쪽 아래에 보인다
-    /// - 쿼터뷰: 몸 앞 가슴 높이에서 몸이 보는 방향으로 든다
+    /// 들고 있는 총 모델을 눈 위치·시선(고개 위아래·반동 포함)에 맞춰 화면 오른쪽 아래에 둔다.
+    /// 보여주기만 하고 판정에는 관여하지 않는다.
     /// 쏠 때마다 총이 뒤로 밀리고 총구가 들리는 모션(킥)을 더한다. 연사하면 킥이 쌓였다가 놓으면 제자리로 돌아온다.
     /// 킥은 모델만 움직이며 탄 방향·화면 반동(PlayerMover)과는 따로다.
-    /// 예광선은 PlayerGunner가 이 총의 총구(muzzle)에서 그린다. 명중 판정은 그대로 눈(1인칭)·몸(쿼터뷰)에서 한다.
+    /// 예광선은 PlayerGunner가 이 총의 총구(muzzle)에서 그린다. 명중 판정은 그대로 눈에서 한다.
     /// </summary>
     [DisallowMultipleComponent]
     public class WeaponHolder : MonoBehaviour
     {
-        [Tooltip("시점에 맞춰 옮길 기준점. 총 모델은 이 자식이다")]
+        [Tooltip("눈 위치·시선을 따라 옮길 기준점. 총 모델은 이 자식이다")]
         [SerializeField] private Transform pivot;
 
-        [Tooltip("pivot 아래의 총 모델. 시점마다 pivot 기준 위치가 다르다")]
+        [Tooltip("pivot 아래의 총 모델")]
         [SerializeField] private Transform model;
 
-        [Tooltip("[1인칭] 눈 기준 총 위치 (m). x = 오른쪽, y = 위, z = 앞")]
+        [Tooltip("눈 기준 총 위치 (m). x = 오른쪽, y = 위, z = 앞")]
         [SerializeField] private Vector3 firstPersonOffset = new Vector3(0.15f, -0.19f, 0.42f);
-
-        [Tooltip("[쿼터뷰] 몸 기준점(캡슐 중심) 기준 총 위치 (m). 가슴 높이 앞쪽")]
-        [SerializeField] private Vector3 topDownOffset = new Vector3(0.2f, 0.3f, 0.2f);
 
         [Header("쏠 때 총이 튀는 모션 (한 발마다)")]
         [Tooltip("뒤로 밀리는 거리 (m)")]
@@ -54,7 +50,6 @@ namespace Allike.Player
         [SerializeField] private float kickReturnSpeed = 12f;
 
         private PlayerMover mover;
-        private PlayerViewMode viewMode;
         private PlayerGunner gunner;
         private Quaternion modelBaseRotation;
 
@@ -67,7 +62,6 @@ namespace Allike.Player
         private void Awake()
         {
             mover = GetComponent<PlayerMover>();
-            viewMode = GetComponent<PlayerViewMode>();
             gunner = GetComponent<PlayerGunner>();
 
             if (pivot == null || model == null || mover == null)
@@ -93,21 +87,11 @@ namespace Allike.Player
         /// <summary>몸·고개가 Update에서 돈 뒤에 따라붙는다 (카메라와 같은 이유).</summary>
         private void LateUpdate()
         {
-            bool isFirstPerson = viewMode != null && viewMode.IsFirstPerson;
-
-            if (isFirstPerson)
-            {
-                pivot.SetPositionAndRotation(mover.EyePosition, mover.LookRotation);
-            }
-            else
-            {
-                pivot.SetPositionAndRotation(transform.position, transform.rotation);
-            }
+            pivot.SetPositionAndRotation(mover.EyePosition, mover.LookRotation);
 
             TickKick(Time.deltaTime);
 
-            Vector3 offset = isFirstPerson ? firstPersonOffset : topDownOffset;
-            model.localPosition = offset + kickPosition;
+            model.localPosition = firstPersonOffset + kickPosition;
             model.localRotation = modelBaseRotation * Quaternion.Euler(kickEuler);
         }
 

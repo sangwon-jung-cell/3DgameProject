@@ -97,16 +97,6 @@
                     "priority": 0
                 },
                 {
-                    "name": "PointerPosition",
-                    "type": "Value",
-                    "id": "b42338d2-583d-49ad-9ac1-82df79fd3248",
-                    "expectedControlType": "Vector2",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": true,
-                    "priority": 0
-                },
-                {
                     "name": "MeleeAttack",
                     "type": "Button",
                     "id": "7ceb2e99-d480-4b9d-a077-87c9d72e415d",
@@ -130,16 +120,6 @@
                     "name": "Reload",
                     "type": "Button",
                     "id": "6e34ebcb-54fb-4f5f-9c06-6cfbfde5d891",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false,
-                    "priority": 0
-                },
-                {
-                    "name": "ToggleView",
-                    "type": "Button",
-                    "id": "e98018b5-f683-41d8-b98e-7b3f1ef91f96",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -545,17 +525,6 @@
                 },
                 {
                     "name": "",
-                    "id": "ee6830ea-1aba-4017-a21c-d594aacd1417",
-                    "path": "<Mouse>/position",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "PointerPosition",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "75d23a5b-ea03-4940-8289-9582b618242a",
                     "path": "<Keyboard>/r",
                     "interactions": "",
@@ -584,17 +553,6 @@
                     "processors": "",
                     "groups": "",
                     "action": "MeleeAttack",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "9ba5be59-1720-49e0-ba19-1c557ed8594b",
-                    "path": "<Keyboard>/v",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "ToggleView",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
