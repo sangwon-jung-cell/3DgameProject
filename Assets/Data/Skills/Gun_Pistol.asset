@@ -31,6 +31,8 @@ MonoBehaviour:
   sprayGrowthPerShot: 0
   sprayMaxExtraAngle: 0
   sprayRecoveryTime: 0.4
+  recoilPattern: []
+  recoilRecoverySpeed: 20
   magazineSize: 8
   startingTotalAmmo: 24
   reloadDuration: 1.2

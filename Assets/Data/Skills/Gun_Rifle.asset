@@ -28,9 +28,35 @@ MonoBehaviour:
   accurateSpeedRatio: 0.275
   walkSpeedRatio: 0.65
   sprayAccurateShots: 3
-  sprayGrowthPerShot: 1
-  sprayMaxExtraAngle: 6
+  sprayGrowthPerShot: 0.4
+  sprayMaxExtraAngle: 2.5
   sprayRecoveryTime: 0.4
+  recoilPattern:
+  - {x: 0, y: 0.3}
+  - {x: 0, y: 0.45}
+  - {x: 0, y: 0.7}
+  - {x: 0, y: 0.9}
+  - {x: 0.05, y: 1}
+  - {x: -0.05, y: 1}
+  - {x: 0, y: 0.9}
+  - {x: 0, y: 0.7}
+  - {x: -0.6, y: 0.2}
+  - {x: -0.7, y: 0.1}
+  - {x: -0.6, y: 0.1}
+  - {x: -0.4, y: 0}
+  - {x: 0.5, y: 0.1}
+  - {x: 0.8, y: 0}
+  - {x: 0.8, y: 0.1}
+  - {x: 0.6, y: 0}
+  - {x: -0.6, y: 0.1}
+  - {x: -0.9, y: 0}
+  - {x: -0.8, y: 0.1}
+  - {x: -0.5, y: 0}
+  - {x: 0.6, y: 0.1}
+  - {x: 0.9, y: 0}
+  - {x: 0.8, y: 0}
+  - {x: 0.5, y: 0.1}
+  recoilRecoverySpeed: 20
   magazineSize: 25
   startingTotalAmmo: 75
   reloadDuration: 2.5

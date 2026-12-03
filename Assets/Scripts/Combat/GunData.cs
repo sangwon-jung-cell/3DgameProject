@@ -77,6 +77,15 @@ namespace Allike.Combat
         [Min(0.01f)]
         [SerializeField] private float sprayRecoveryTime = 0.4f;
 
+        [Header("반동 (1인칭)")]
+        [Tooltip("연사 n번째 발을 쏜 직후 시점이 튀는 양 (도). 0번 = 첫 발 뒤. x = 오른쪽(+)/왼쪽(-), y = 위(+). " +
+                 "패턴보다 많이 쏘면 마지막 값을 반복한다. 비워 두면 반동 없음")]
+        [SerializeField] private Vector2[] recoilPattern = new Vector2[0];
+
+        [Tooltip("방아쇠를 놓은 뒤 쌓인 반동이 원래 시점으로 돌아오는 속도 (도/초). 연사 퍼짐 회복과 같은 때 시작한다")]
+        [Min(0.1f)]
+        [SerializeField] private float recoilRecoverySpeed = 20f;
+
         [Header("탄약")]
         [Tooltip("탄창 1개에 들어가는 탄 수")]
         [Min(1)]
@@ -117,6 +126,18 @@ namespace Allike.Combat
         public float Cooldown => cooldown;
         public bool IsAutomatic => isAutomatic;
         public float SprayMaxExtraAngle => sprayMaxExtraAngle;
+        public float RecoilRecoverySpeed => recoilRecoverySpeed;
+
+        /// <summary>
+        /// 연사에서 shotIndex번째(0부터) 발을 쏜 직후의 반동 (도). x = 오른쪽, y = 위.
+        /// 패턴이 정해져 있어서 같은 연사는 매번 같은 모양으로 튄다 → 마우스로 잡는 연습이 된다.
+        /// </summary>
+        public Vector2 GetRecoilKick(int shotIndex)
+        {
+            if (recoilPattern == null || recoilPattern.Length == 0) { return Vector2.zero; }
+
+            return recoilPattern[Mathf.Clamp(shotIndex, 0, recoilPattern.Length - 1)];
+        }
         public int MagazineSize => magazineSize;
         public int StartingTotalAmmo => startingTotalAmmo;
         public float ReloadDuration => reloadDuration;

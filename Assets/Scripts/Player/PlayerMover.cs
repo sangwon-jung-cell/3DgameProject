@@ -56,6 +56,13 @@ namespace Allike.Player
         /// <summary>1인칭 고개 각도 (도). +가 위. 쿼터뷰에서는 0으로 둔다.</summary>
         private float lookPitch;
 
+        /// <summary>
+        /// [1인칭] 총 반동으로 시선이 밀려난 양 (도). x = 오른쪽, y = 위.
+        /// 마우스로 돌린 시선(몸 방향·lookPitch) 위에 따로 얹는다 → 쏘는 동안 마우스를 내려 잡을 수 있고,
+        /// 놓으면 이것만 0으로 돌아온다 (반동을 잡느라 내린 만큼은 그대로 남는다).
+        /// </summary>
+        private Vector2 recoilOffset;
+
         private bool IsFirstPerson => viewMode != null && viewMode.IsFirstPerson;
 
         /// <summary>살아 있는지. 죽으면 입력을 받지 않는다.</summary>
@@ -74,7 +81,13 @@ namespace Allike.Player
         public Vector3 EyePosition => transform.position + Vector3.up * EyeHeight;
 
         /// <summary>1인칭 시선 회전 = 몸의 좌우 방향 + 고개 위아래. 쿼터뷰에서는 고개가 0이라 몸 방향과 같다.</summary>
-        public Quaternion LookRotation => Quaternion.Euler(-lookPitch, transform.eulerAngles.y, 0f);
+        public Quaternion LookRotation => Quaternion.Euler(
+            -Mathf.Clamp(lookPitch + recoilOffset.y, -MaxLookPitch, MaxLookPitch),
+            transform.eulerAngles.y + recoilOffset.x,
+            0f);
+
+        /// <summary>[1인칭] 지금 반동으로 밀려난 시선 (도). x = 오른쪽, y = 위.</summary>
+        public Vector2 RecoilOffset => recoilOffset;
 
         /// <summary>1인칭 시선 방향 (3D, 정규화). 화면 중앙이 가리키는 방향이다.</summary>
         public Vector3 LookDirection => LookRotation * Vector3.forward;
@@ -121,7 +134,11 @@ namespace Allike.Player
             float deltaTime = Time.deltaTime;
             // 1인칭은 회전을 먼저 해야 같은 프레임의 WASD가 새 정면 기준으로 움직인다.
             if (IsFirstPerson) { TurnWithMouse(inputReader.LookDelta); }
-            else { lookPitch = 0f; }
+            else
+            {
+                lookPitch = 0f;
+                recoilOffset = Vector2.zero;
+            }
 
             ApplyMovement(inputReader.MoveInput, inputReader.IsWalkHeld, deltaTime);
 
@@ -260,6 +277,20 @@ namespace Allike.Player
             if (Mathf.Abs(yaw) > Mathf.Epsilon) { transform.Rotate(0f, yaw, 0f, Space.World); }
 
             lookPitch = Mathf.Clamp(lookPitch + lookDelta.y * LookSensitivity, -MaxLookPitch, MaxLookPitch);
+        }
+
+        /// <summary>[1인칭] 총 반동만큼 시선을 민다. PlayerGunner가 쏠 때마다 부른다.</summary>
+        public void AddRecoil(Vector2 kick)
+        {
+            if (!IsFirstPerson) { return; }
+
+            recoilOffset += kick;
+        }
+
+        /// <summary>쌓인 반동을 이만큼(도) 원래 시선 쪽으로 되돌린다. 방향은 유지하고 크기만 줄인다.</summary>
+        public void RecoverRecoil(float degrees)
+        {
+            recoilOffset = Vector2.MoveTowards(recoilOffset, Vector2.zero, degrees);
         }
 
         /// <summary>커서가 가리키는 바닥 지점을 향해 몸을 돌린다.</summary>

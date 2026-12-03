@@ -152,14 +152,15 @@ namespace Allike.Player
         }
 
         /// <summary>방아쇠를 놓고 잠시 지나면 연사 발수가 줄어들어 퍼짐이 첫 발 정확도로 돌아온다.</summary>
+        /// <summary>반동도 같은 때 원래 시선으로 돌아온다.</summary>
         private void TickSprayRecovery(float deltaTime)
         {
             timeSinceLastShot += deltaTime;
 
-            if (shotsInSpray <= 0f) { return; }
             if (timeSinceLastShot <= gun.Cooldown * SprayRecoveryGraceRatio) { return; }
 
             shotsInSpray = Mathf.Max(0f, shotsInSpray - gun.SprayRecoveryShotsPerSecond * deltaTime);
+            if (mover != null) { mover.RecoverRecoil(gun.RecoilRecoverySpeed * deltaTime); }
         }
 
         private void TickReload()
@@ -246,8 +247,9 @@ namespace Allike.Player
             AmmoInMagazine--;
             OnAmmoChanged?.Invoke();
 
-            // 연사 퍼짐은 이번 발까지의 발수로 정한다. 1~3발째는 첫 발 정확도.
+            // 연사 퍼짐·반동은 이번 발이 연사의 몇 번째인지로 정한다. 쉬면 shotsInSpray가 줄어 패턴 앞쪽으로 돌아간다.
             float sprayAngle = gun.GetSprayExtraAngle(shotsInSpray);
+            int shotIndex = Mathf.FloorToInt(shotsInSpray);
             shotsInSpray += 1f;
             timeSinceLastShot = 0f;
 
@@ -263,6 +265,9 @@ namespace Allike.Player
             // 움직이면서 쏘면 조준 방향 둘레로 위아래·좌우로 흔들린다 (몬스터와 같은 HitscanShooter 규칙). 연사 퍼짐은 그 위에 더해진다.
             float speedRatio = mover != null ? mover.NormalizedSpeed : 0f;
             HitscanShooter.Fire(gun, origin, aimDirection, speedRatio, sprayAngle, tracer, tracerStart, out RaycastHit hit);
+
+            // [1인칭] 쏜 직후 시선이 패턴대로 튄다. 다음 발은 튄 시선(= 화면 중앙)으로 나간다.
+            if (mover != null) { mover.AddRecoil(gun.GetRecoilKick(shotIndex)); }
 
             string hitName = hit.collider != null ? $"{hit.collider.name} ({HitZone.Resolve(hit.collider)})" : "허공";
             Debug.Log($"[{nameof(PlayerGunner)}] {gun.DisplayName} 발사 → {hitName}", this);
