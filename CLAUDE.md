@@ -110,6 +110,7 @@ Assets/
   - `FirstPersonCameraFollow`(MainCamera)가 `PlayerMover.EyePosition`·`LookRotation`에 붙고 FOV 75°. 눈높이는 `PlayerStats.FirstPersonEyeHeight`(기준점 +0.7m = 바닥에서 약 1.75m, 머리 속 눈 위치. 2026-12-03 0.6 → 0.7). 쿼터뷰로 돌아가면 `TopDownCameraFollow`를 다시 켜고 FOV를 되돌림 (`TopDownCameraFollow`는 OnEnable마다 각도·위치를 다시 잡음)
   - 카메라와 `PlayerGunner`가 같은 눈 위치·시선을 읽으므로 화면 중앙 = 탄 방향. `CrosshairHud`(UI)가 1인칭일 때만 중앙 조준점 표시. 판정은 눈, 예광선은 손에 든 총의 `Muzzle`에서 그린다 (`PlayerGunner.muzzle`. 쿼터뷰도 같음)
   - **들고 있는 총** (2026-12-03): `WeaponHolder`(Player)가 LateUpdate마다 `Weapon` 기준점을 옮긴다. 1인칭 = 눈 위치·`LookRotation`(고개·반동 포함)을 따라가고 총은 눈 기준 (0.15, -0.19, 0.42)m, 총구가 화면 중앙 쪽으로 살짝 향하게 (-2°, -3°) 기울임. 쿼터뷰 = 몸 앞 가슴 높이 (0.2, 0.3, 0.2)m. 보여주기 전용이라 몸 숨기기(`bodyRenderers`)엔 넣지 않음
+  - **쏠 때 총이 튀는 모션** (2026-12-03): `PlayerGunner.OnFired`(한 발마다)를 `WeaponHolder`가 받아 총 모델에 킥을 더한다. 한 발에 뒤로 3.5cm·위로 0.6cm, 총구 2.5° 들림, 좌우 ±0.8°·기울기 ±2° 무작위. 연사로 쌓여도 최대 8cm·8°. 목표 킥이 빠르기 12로 0을 향해 줄고 실제 자세는 빠르기 30으로 목표를 따라감 → 탁 튀었다 스르르 복귀 (연사 중 약 2~3cm·1.4~2.2° 사이를 오감, 놓으면 0.5초에 원위치). 모델만 움직이고 탄 방향·화면 반동과는 무관. 값은 Player 프리팹 WeaponHolder Inspector. 쿼터뷰에도 적용되지만 거의 안 보임
   - **무기 카메라** (2026-12-03): MainCamera 자식 `WeaponCamera`(URP Overlay, cullingMask = Weapon, 근평면 0.01m, 그림자 끔)가 MainCamera의 Camera Stack에 들어 있다. 1인칭이면 `FirstPersonCameraFollow`가 MainCamera cullingMask에서 Weapon을 빼고 무기 카메라를 켜서 총을 맨 위에 덧그림 → 벽에 붙어도 총이 파묻히지 않음. 쿼터뷰면 무기 카메라를 끄고 Weapon을 다시 넣어 총이 월드와 같이 그려짐(벽에 가려짐). 무기 카메라 FOV는 1인칭 FOV(75°)에 맞춤. 1인칭 MainCamera 근평면은 0.1m (총은 무기 카메라가 그리므로 벽만 안 잘리면 됨)
   - 근접(원형 3m)·몬스터 AI·밸런스는 그대로. 채택하면 피격 방향 표시, 근접 부채꼴화, 난이도 재조정이 필요
 - UI는 폴링하지 않고 이벤트 구독으로 갱신 (`OnAmmoChanged`, `Health.OnDamaged` 등). 초기 표시는 `Awake` 순서가 보장되지 않으므로 `Start`에서 맞춤
@@ -187,12 +188,13 @@ Assets/
 | 23 | feat: 손에 든 소총 모델 및 총구에서 나가는 예광선 | [ ] *계획 외 추가* |
 | 24 | feat: 1인칭 무기 전용 카메라 (벽에 총이 파묻히지 않음) | [ ] *계획 외 추가* |
 | 25 | chore: SSAO 끄고 그림자 2단계 30m로 (발열 감소) | [ ] *계획 외 추가* |
+| 26 | feat: 쏠 때 손에 든 총이 튀는 모션 | [ ] *계획 외 추가* |
 
 - 다음 작업: 헤드샷 (2026-12-03 결정, A안 = 1인칭에서 헤드샷, 쿼터뷰는 몸통 높이 사격 유지). 3커밋으로 나눔
   - [x] 19. 1인칭 고개 위아래 + 눈에서 3D 사격 + 원뿔 퍼짐 (사용자가 위아래 퍼짐도 요청)
   - [x] 20. 적 머리·몸통·다리 판정 분리 + 부위별 데미지(머리 160 / 몸통 40 / 다리 34) + 사람 비율 몸(키 1.83m, 폭 0.5m, 머리 0.3m) + 보는 방향 표시용 눈
   - [x] 21. 플레이어 몸도 같은 비율 + 이동 반지름 0.3 + 스테이지 3개 NavMesh 재굽기
-  - [ ] 26. 몬스터 조준 규칙 (머리/몸통 중 어디를 노릴지) 및 난이도 재조정
+  - [ ] 27. 몬스터 조준 규칙 (머리/몸통 중 어디를 노릴지) 및 난이도 재조정
 - (완료) 스테이지 3개 만들기 (2026-12-01 결정 — HP·탄약 매번 가득, 사망 시 현재 스테이지 재시작, 마지막엔 GAME CLEAR 후 멈춤 → 2026-12-02 타이틀 복귀로 변경)
   - [x] 스테이지 진행 시스템 (StageDirector, StageHud, Sandbox → Stage1 이름 변경)
   - [x] 2스테이지 맵 (공용 오브젝트 프리팹화 포함)

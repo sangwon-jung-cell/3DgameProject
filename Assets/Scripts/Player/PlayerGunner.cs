@@ -71,6 +71,9 @@ namespace Allike.Player
         /// <summary>탄약 수나 재장전 상태가 바뀔 때마다 발행. UI가 매 프레임 폴링하지 않도록 한다.</summary>
         public event Action OnAmmoChanged;
 
+        /// <summary>한 발 쏠 때마다 발행. 손에 든 총이 튀는 모션(WeaponHolder) 같은 연출용.</summary>
+        public event Action OnFired;
+
         private void Awake()
         {
             if (gun == null)
@@ -263,6 +266,8 @@ namespace Allike.Player
 
             // [1인칭] 쏜 직후 시선이 패턴대로 튄다. 다음 발은 튄 시선(= 화면 중앙)으로 나간다.
             if (mover != null) { mover.AddRecoil(gun.GetRecoilKick(shotIndex)); }
+
+            OnFired?.Invoke();
 
             string hitName = hit.collider != null ? $"{hit.collider.name} ({HitZone.Resolve(hit.collider)})" : "허공";
             Debug.Log($"[{nameof(PlayerGunner)}] {gun.DisplayName} 발사 → {hitName}", this);
