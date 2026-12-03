@@ -20,4 +20,4 @@ MonoBehaviour:
   deceleration: 42
   stoppingDistance: 0.1
   firstPersonLookSensitivity: 0.12
-  firstPersonEyeHeight: 0.6
+  firstPersonEyeHeight: 0.7

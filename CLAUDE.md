@@ -42,7 +42,7 @@ Assets/
 ├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/
 ├── Prefabs/        Player, Enemy_Grunt, MainCamera, UI, StageDirector (뒤 셋은 모든 스테이지 공용)
 │                   Player·Enemy_Grunt는 자식 `Tracer`(LineRenderer + HitscanTracer)에 예광선을 둔다
-│                   Enemy_Grunt 몸은 루트에 메시·콜라이더 없이 자식 Head(구)·Body(상자)·Leg_L/R(상자) + 판정 없는 Eye_L/R (2026-12-03)
+│                   Enemy_Grunt·Player 몸은 루트에 메시·콜라이더 없이 자식 Head(구)·Body(상자)·Leg_L/R(상자), 각각 HitZone. 적만 판정 없는 Eye_L/R (2026-12-03)
 ├── Scenes/         Title, Stage1, Stage2, Stage3 (빌드 설정 0번 = 타이틀, 1번부터 스테이지 순서). 스테이지는 같은 이름 폴더에 각자의 NavMesh 에셋
 ├── Settings/       URP 설정 (기존)
 ├── Input/          InputSystem_Actions.inputactions
@@ -78,8 +78,9 @@ Assets/
   - **플레이어 총 = 소총 `Gun_Rifle`** (2026-12-02, 발로란트 밴달 근사. 이름은 원작 고유명 대신 Rifle): `GunData.IsAutomatic`이면 누르는 동안 연사. 연사 속도가 프레임 경계에 깎이지 않게 쿨다운 넘친 시간(최대 1프레임)을 다음 발로 넘김 (실측 9.69발/초, 넘기지 않으면 8.6)
   - **연사 퍼짐**: `PlayerGunner`가 이번 연사 발수(`shotsInSpray`)를 세고 `GunData.GetSprayExtraAngle`이 추가 퍼짐을 정함. 1~3발은 첫 발 정확도(0.25°), 4발째부터 +1°씩, 9발째 +6°에서 멈춤. 이동 퍼짐에 더해진다. 마지막 발 뒤 '발사 간격 × 1.5'(0.15초)가 지나면 회복 시작, 최대에서 0.4초 만에 0으로 → 놓은 뒤 약 0.55초면 첫 발 정확도. 정해진 반동 패턴(위로 튀기)은 없고 원뿔 퍼짐만 커진다
   - **부위별 데미지** (2026-12-03): 적은 머리·몸통·다리 콜라이더가 따로 있고 각각 `HitZone`이 부위를 표시. `HitscanShooter`가 맞은 콜라이더의 부위로 `GunData.GetDamage`(머리 `headDamage` / 몸통 `damage` / 다리 `legDamage`)를 고름. `HitZone`이 없는 콜라이더(플레이어 캡슐)는 몸통. Health는 루트에 있고 `GetComponentInParent`로 찾음. 근접(`SkillExecutor`)은 콜라이더가 여러 개여도 대상당 한 번만 때리고, 버퍼는 대상 수 × 4로 잡음
-  - **적 몸 치수** (발로란트 수치 미공개라 사람 비율 근사, 루트 = 바닥 +1m): 키 1.83m, 다리 0~0.85m(두 다리 각 0.18×0.22), 몸통 0.85~1.53m(폭 0.5 × 두께 0.3), 머리 지름 0.3m(중심 1.68m). 1인칭 눈높이 약 1.6~1.7m라 수평 조준이 곧 머리 높이, 쿼터뷰 사격(바닥 1m)은 몸통. 머리 정면에 노란 Unlit 눈 2개(판정 없음, 그림자 없음)로 보는 방향 표시 — 1인칭에선 잘 보이고 쿼터뷰에선 거의 안 보임
-  - NavMeshAgent 반지름은 0.5 그대로라 적이 벽에서 약 0.25m 떨어져 선다 (몸 폭 0.5). 플레이어 몸은 아직 1m 캡슐
+  - **적 몸 치수** (발로란트 수치 미공개라 사람 비율 근사, 루트 = 바닥 +1m): 키 1.83m, 다리 0~0.85m(두 다리 각 0.18×0.22), 몸통 0.85~1.53m(폭 0.5 × 두께 0.3), 머리 지름 0.3m(중심 1.68m). 1인칭 눈높이(+0.7m = 머리 속 눈 위치)라 수평 조준이 곧 머리 높이, 쿼터뷰 사격(바닥 1m)은 몸통. 머리 정면에 노란 Unlit 눈 2개(판정 없음, 그림자 없음)로 보는 방향 표시 — 1인칭에선 잘 보이고 쿼터뷰에선 거의 안 보임
+  - **플레이어 몸도 같은 치수** (2026-12-03): 부위별 `HitZone`도 달려 있지만 몬스터 총은 부위 무관 10이라 지금은 차이 없음. 눈은 없음. 1인칭에서 숨기는 몸은 `PlayerViewMode.bodyRenderers`에 네 부위를 넣어 둠 (루트엔 렌더러 없음)
+  - **이동 반지름 0.3** (2026-12-03, 0.5 → 0.3): NavMesh 굽기용 에이전트 타입 Humanoid(`ProjectSettings/NavMeshAreas.asset`)와 Player·Enemy_Grunt의 NavMeshAgent 반지름이 모두 0.3. 스테이지 3개 다시 구움 → 벽에서 0.3~0.4m까지 붙는다. 플레이어 몸 막기 SphereCast도 이 반지름이라 적과 중심 0.5m까지 붙음. 굽기 높이·경사는 그대로(2m, 45°)
   - 몬스터 총은 연사 퍼짐 없음 (`EnemyGunner`가 추가 퍼짐 0을 넘김). `Gun_Pistol`은 지금 안 쓰지만 되돌릴 때를 위해 남겨 둠
   - **이동 중 탄 퍼짐** (2026-12-02 발로란트식 3단계로 변경): 속도 비율(`PlayerMover`/`EnemyBrain.NormalizedSpeed`, 달리기 최고 속도 기준)로 `GunData.GetSpreadAngle`이 구간을 고르고, 그 각도를 반지름으로 하는 원뿔 안에서 위아래·좌우 고르게 무작위로 틀어짐 (2026-12-03 좌우만 → 원뿔. `Random.insideUnitCircle`). 27.5% 이하 = 정지 퍼짐(완전히 서지 않아도 정확), 65% 이하 = 걷기 퍼짐, 그 위 = 달리기 퍼짐. 플레이어 0°/3°/15°, 몬스터 4°/12°/25° (몬스터 순찰 1.6m/s는 걷기 구간)
   - **몬스터 사격**: Chase·Attack 상태에서 쏜다 (가까우면 근접과 병행). 탄은 `GunData.StartingTotalAmmo`(5발)뿐이고 재장전·보충 없음. 교전 시작 후 첫 발은 쿨다운의 50~100% 무작위 지연(일제 사격 방지), Patrol 동안은 쿨다운이 흐르지 않음. 퍼짐 없이 쏜 레이가 플레이어에 닿을 때만 쏜다 (벽 너머로 탄 낭비 방지)
@@ -102,7 +103,7 @@ Assets/
 - **1인칭 시험판** (2026-12-02, 채택 여부 미정): V로 쿼터뷰 ↔ 1인칭 전환. 고른 시점은 static으로 기억해 스테이지 이동·재시작에도 유지 (게임을 새로 켜면 쿼터뷰)
   - `PlayerViewMode`(Player)가 현재 시점을 갖고 `OnViewModeChanged`를 발행. 직접 하는 일은 커서 잠금과 몸 숨기기(`ShadowsOnly`, 그림자는 남김)뿐. 예광선이 Player 레이어라 카메라 cullingMask로 숨기지 않음
   - 1인칭이면 `PlayerMover`는 마우스 이동량 × `PlayerStats.FirstPersonLookSensitivity`(0.12°/px)로 좌우는 몸을, 위아래는 고개(`lookPitch`, ±85°)를 돌린다. 몸은 기울이지 않고 `LookRotation`/`LookDirection`/`EyePosition`으로만 알린다. WASD는 몸 기준. 쿼터뷰로 가면 고개는 0
-  - `FirstPersonCameraFollow`(MainCamera)가 `PlayerMover.EyePosition`·`LookRotation`에 붙고 FOV 75°. 눈높이는 `PlayerStats.FirstPersonEyeHeight`(기준점 +0.6m = 바닥에서 약 1.7m). 쿼터뷰로 돌아가면 `TopDownCameraFollow`를 다시 켜고 FOV를 되돌림 (`TopDownCameraFollow`는 OnEnable마다 각도·위치를 다시 잡음)
+  - `FirstPersonCameraFollow`(MainCamera)가 `PlayerMover.EyePosition`·`LookRotation`에 붙고 FOV 75°. 눈높이는 `PlayerStats.FirstPersonEyeHeight`(기준점 +0.7m = 바닥에서 약 1.75m, 머리 속 눈 위치. 2026-12-03 0.6 → 0.7). 쿼터뷰로 돌아가면 `TopDownCameraFollow`를 다시 켜고 FOV를 되돌림 (`TopDownCameraFollow`는 OnEnable마다 각도·위치를 다시 잡음)
   - 카메라와 `PlayerGunner`가 같은 눈 위치·시선을 읽으므로 화면 중앙 = 탄 방향. `CrosshairHud`(UI)가 1인칭일 때만 중앙 조준점 표시. 예광선은 눈에서 그리면 점으로만 보여서 시선 기준 오른쪽 아래 앞(총 든 손쯤)에서 그린다 (판정은 눈)
   - 근접(원형 3m)·몬스터 AI·밸런스는 그대로. 채택하면 피격 방향 표시, 근접 부채꼴화, 난이도 재조정이 필요
 - UI는 폴링하지 않고 이벤트 구독으로 갱신 (`OnAmmoChanged`, `Health.OnDamaged` 등). 초기 표시는 `Awake` 순서가 보장되지 않으므로 `Start`에서 맞춤
@@ -116,6 +117,7 @@ Assets/
   - UI 버튼을 쓰는 씬엔 EventSystem + `InputSystemUIInputModule`(패키지의 DefaultInputActions 참조)이 필요하다. 스테이지 씬에도 같은 구성의 EventSystem이 있다
 - 카메라·UI·StageDirector는 공용 프리팹. 씬 오브젝트를 가리키는 참조(카메라→플레이어, HUD→플레이어/StageDirector)는 프리팹에 저장할 수 없어 비워두고, 각 스크립트가 Awake에서 태그·타입으로 찾는다
 - 새 스테이지 만드는 법: 기존 스테이지 씬 복사 → **NavMeshSurface의 navMeshData를 먼저 null로 끊고** 굽기 (끊지 않으면 Bake가 원본 스테이지의 NavMesh 에셋을 지울 수 있음) → 빌드 설정에 추가
+  - 굽기 설정(에이전트 반지름 등)을 바꿔 기존 스테이지를 다시 구울 땐 MCP로 `surface.BuildNavMesh()` 후 같은 경로에 `AssetDatabase.CreateAsset` (기존 에셋 삭제 후). 같은 경로라 GUID가 유지돼 씬 참조가 안 바뀐다 (2026-12-03 실제로 한 방법)
 
 # 현재 튜닝값
 | 대상 | 값 |
@@ -174,12 +176,13 @@ Assets/
 | 18 | feat: 플레이어 총을 자동 소총으로 교체 (연사, 연사 퍼짐, 몬스터 HP 150) | [ ] *계획 외 추가* |
 | 19 | feat: 1인칭 고개 위아래 조준 및 원뿔 탄 퍼짐 (헤드샷 1/3) | [ ] *계획 외 추가* |
 | 20 | feat: 적 머리·몸통·다리 부위별 데미지 및 눈 (헤드샷 2/3) | [ ] *계획 외 추가* |
+| 21 | feat: 플레이어 몸 사람 비율 및 이동 반지름 0.3으로 NavMesh 재굽기 | [ ] *계획 외 추가* |
 
 - 다음 작업: 헤드샷 (2026-12-03 결정, A안 = 1인칭에서 헤드샷, 쿼터뷰는 몸통 높이 사격 유지). 3커밋으로 나눔
   - [x] 19. 1인칭 고개 위아래 + 눈에서 3D 사격 + 원뿔 퍼짐 (사용자가 위아래 퍼짐도 요청)
   - [x] 20. 적 머리·몸통·다리 판정 분리 + 부위별 데미지(머리 160 / 몸통 40 / 다리 34) + 사람 비율 몸(키 1.83m, 폭 0.5m, 머리 0.3m) + 보는 방향 표시용 눈
-    - 남은 것(필요하면): 플레이어 몸도 사람 비율로, NavMeshAgent 반지름 줄이고 스테이지 3개 NavMesh 다시 굽기
-  - [ ] 21. 몬스터 조준 규칙 (머리/몸통 중 어디를 노릴지) 및 난이도 재조정
+  - [x] 21. 플레이어 몸도 같은 비율 + 이동 반지름 0.3 + 스테이지 3개 NavMesh 재굽기
+  - [ ] 22. 몬스터 조준 규칙 (머리/몸통 중 어디를 노릴지) 및 난이도 재조정
 - (완료) 스테이지 3개 만들기 (2026-12-01 결정 — HP·탄약 매번 가득, 사망 시 현재 스테이지 재시작, 마지막엔 GAME CLEAR 후 멈춤 → 2026-12-02 타이틀 복귀로 변경)
   - [x] 스테이지 진행 시스템 (StageDirector, StageHud, Sandbox → Stage1 이름 변경)
   - [x] 2스테이지 맵 (공용 오브젝트 프리팹화 포함)
