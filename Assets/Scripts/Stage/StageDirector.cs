@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Allike.Core;
+using Allike.Economy;
 using Allike.Enemy;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -144,6 +145,9 @@ namespace Allike.Stage
         {
             if (isResolved) { return; }
             isResolved = true;
+
+            // 곧 씬이 바뀌어 주우러 갈 시간이 없다. 바닥에 남은 동전은 지금 다 지갑에 넣는다 (날아오는 모습만 보여줌).
+            Coin.CollectAllRemaining();
 
             if (IsFinalStage)
             {

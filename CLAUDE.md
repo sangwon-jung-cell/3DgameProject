@@ -15,6 +15,9 @@
 ## 동전
 - 적을 처치하면 그 자리 바닥에 동전이 떨어지고, 플레이어가 가까이 가면 빨려 들어온다
 - 개수는 **막타가 맞은 부위**로 정한다: 머리 2개 / 몸통·다리·근접 1개
+- 구현 (커밋 30): 적의 `CoinDropper`가 `Health.OnDied`에서 `Health.LastHit`을 보고 `CoinSettings.GetCoinCount`만큼 `Coin` 프리팹을 만든다. 동전은 죽은 자리 둘레 0.42~0.7m의 NavMesh 위로 포물선을 그리며 튀고(0.45초), 바닥 0.25m 위에서 돌며 떠 있다가, 플레이어 가슴이 3m 안에 오면 가속하며 날아와(4m/s에서 시작, 30m/s², 최고 25m/s) 0.35m 안에 닿으면 `Wallet`에 들어간다. 콜라이더가 없어 사격·이동 판정에 끼지 않는다
+- **스테이지를 깨는 순간 바닥에 남은 동전은 바로 지갑에 들어간다** (`Coin.CollectAllRemaining`, `StageDirector`가 부름). 2~3초 뒤 씬이 바뀌어 주우러 갈 시간이 없기 때문. 날아오는 모습만 보여주고 씬이 바뀌면 사라진다. `CoinDropper`는 OnEnable에서, `StageDirector`는 Start에서 `OnDied`를 구독해서 마지막 적의 동전도 이 목록에 들어 있다
+- `Wallet`(static)은 지금 Play를 시작할 때마다 0이다 (이 프로젝트는 Play 들어갈 때 도메인을 다시 불러오지 않아 `RuntimeInitializeOnLoadMethod`로 비움). 죽어도 줄지 않는다 → 저장·확정·되돌리기는 커밋 31
 - 한 바퀴에 적이 7 + 10 + 15 = 32마리라 동전은 32개(전부 몸통) ~ 64개(전부 머리)
 
 ## 무기 칸
@@ -69,22 +72,23 @@ Assets/
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyGunner, SightCone(static)
 │   ├── Camera/     FirstPersonCameraFollow
 │   ├── Stage/      StageDirector, StageOrder(static, 빌드 순서 상수)
-│   └── UI/         AmmoHud, StageHud, HealthHud, TitleMenu (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
-├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/(스킬·총)
-├── Prefabs/        Player, Enemy_Grunt, MainCamera, UI, StageDirector (뒤 셋은 모든 스테이지 공용)
+│   ├── Economy/    Wallet(static), CoinSettings(SO), Coin, CoinDropper(적에 붙음)
+│   └── UI/         AmmoHud, StageHud, HealthHud, CoinHud, TitleMenu (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
+├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/(스킬·총), Economy/(CoinSettings)
+├── Prefabs/        Player, Enemy_Grunt, MainCamera, UI, StageDirector (뒤 셋은 모든 스테이지 공용), Coin(루트에 Coin, 자식 Visual = 콜라이더 없는 원기둥 0.3m 동전, 그림자 없음)
 │                   Player·Enemy_Grunt는 자식 `Tracer`(LineRenderer + HitscanTracer)에 예광선을 둔다
 │                   Player는 자식 `Weapon`(기준점) > `Rifle`(프리미티브 소총, 판정·그림자 없음) > `Muzzle`(총구 끝)
 │                   Enemy_Grunt·Player 몸은 루트에 메시·콜라이더 없이 자식 Head(구)·Body(상자)·Leg_L/R(상자), 각각 HitZone. 적만 판정 없는 Eye_L/R
 ├── Scenes/         Title, Stage1, Stage2, Stage3 (빌드 설정 0번 = 타이틀, 1번부터 스테이지 순서). 스테이지는 같은 이름 폴더에 각자의 NavMesh 에셋
 ├── Settings/       URP 설정 (PC_RPAsset·PC_Renderer. SSAO 끔, 그림자 2단계 30m)
 ├── Input/          InputSystem_Actions.inputactions
-├── Materials/      구분용 단색 머티리얼 (M_Tracer·M_TracerEnemy·M_EnemyEye는 URP Unlit, 적 예광선은 붉은색, 적 눈은 노랑, M_Gun은 어두운 회색 Lit)
+├── Materials/      구분용 단색 머티리얼 (M_Tracer·M_TracerEnemy·M_EnemyEye는 URP Unlit, 적 예광선은 붉은색, 적 눈은 노랑, M_Gun은 어두운 회색 Lit, M_Coin은 금색 Lit + 발광)
 ├── TextMesh Pro/   TMP Essentials (자동 생성, 직접 편집 금지)
 ├── Editor/TemporaryGeneratedScripts/   임시 에디터 스크립트 전용
 └── Plugins/        MCP 플러그인
 ```
 - 네임스페이스는 Scripts 하위 폴더와 1:1 대응: `Allike.Core`, `Allike.Player`, `Allike.Combat`, `Allike.Enemy`, `Allike.CameraSystem`, `Allike.Stage`, `Allike.UI` (`Allike.Camera`는 `UnityEngine.Camera`와 충돌하므로 사용 금지)
-  - 동전·지갑·저장·상점 목록은 새 폴더 `Scripts/Economy/` + `Allike.Economy`에 둘 예정
+  - 동전·지갑·저장·상점 목록은 `Scripts/Economy/` + `Allike.Economy`. Economy는 Core만 참조하고, Stage·UI가 Economy를 참조한다
 - Assembly Definition은 사용하지 않음
 
 ## 레이어
@@ -164,7 +168,7 @@ Assets/
   - 스테이지 번호 = `buildIndex - StageOrder.FirstStageBuildIndex + 1` (빌드 0번은 타이틀). 새 스테이지는 씬을 만들고 빌드 설정 끝에 순서대로 추가하면 됨
 - **타이틀 화면**(`Title` 씬, 빌드 0번): `TitleMenu`가 START(→ 1스테이지)·QUIT 버튼을 코드에서 연결. 시작 시 START를 선택해 두어 Enter·패드로도 시작. 하단에 조작 안내. 씬 전용 UI라 프리팹화하지 않음. SHOP 버튼과 상점 화면이 여기 들어갈 예정 (커밋 33)
   - UI 버튼을 쓰는 씬엔 EventSystem + `InputSystemUIInputModule`(패키지의 DefaultInputActions 참조)이 필요하다. 스테이지 씬에도 같은 구성의 EventSystem이 있다
-- HUD 배치 (UI 프리팹, 1920×1080 기준): 좌상단 스테이지·남은 적 / 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 탄약 / 중앙 조준점·클리어·사망 배너. HP 막대는 스프라이트 없이 채움 RectTransform의 `anchorMax.x`를 HP 비율로 줄임. 동전 수 표시 자리는 커밋 30에서 정함
+- HUD 배치 (UI 프리팹, 1920×1080 기준): 좌상단 스테이지·남은 적 / 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 탄약 / 중앙 조준점·클리어·사망 배너. HP 막대는 스프라이트 없이 채움 RectTransform의 `anchorMax.x`를 HP 비율로 줄임. 우상단 HP 막대 아래 `COINS n`(노랑, `CoinLabel` + `CoinHud`, 늘 때 0.15초 동안 1.25배로 커졌다 돌아옴)
 - 카메라·UI·StageDirector는 공용 프리팹. 씬 오브젝트를 가리키는 참조(카메라→플레이어, HUD→플레이어/StageDirector)는 프리팹에 저장할 수 없어 비워두고, 각 스크립트가 Awake에서 태그·타입으로 찾는다
 - 새 스테이지 만드는 법: 기존 스테이지 씬 복사 → **NavMeshSurface의 navMeshData를 먼저 null로 끊고** 굽기 (끊지 않으면 Bake가 원본 스테이지의 NavMesh 에셋을 지울 수 있음) → 빌드 설정에 추가
   - 굽기 설정(에이전트 반지름 등)을 바꿔 기존 스테이지를 다시 구울 땐 MCP로 `surface.BuildNavMesh()` 후 같은 경로에 `AssetDatabase.CreateAsset` (기존 에셋 삭제 후). 같은 경로라 GUID가 유지돼 씬 참조가 안 바뀐다
@@ -174,6 +178,7 @@ Assets/
 |---|---|
 | PlayerStats | HP 100, 달리기 6.75 · 걷기 4.1, 가속 67.5 · 감속 42, 눈높이 +0.7m, 마우스 감도 0.12°/px. 출발 0.1초, 정지 0.167초, 좌↔우 전환 0.27초 (회전 속도 1080°/s는 NavMeshAgent에만 넣고 실제 몸 회전엔 안 씀. StoppingDistance는 미사용) |
 | EnemyStats_Grunt | HP 150 (소총 몸통 4발, 근접 10번), 추적 속도 4.3, 순찰 1.6m/s · 2초마다 무작위 방향 · 배회 반경 6m, 시야 20m · 135° / 포기 25m / 사격 정지 10m / 근접 정지 2m, 경로갱신 0.2초, 소멸 0.4초 |
+| CoinSettings | 머리 처치 2개 / 그 외·근접 1개, 동전 1개 = 1, 흩어짐 0.7m, 끌림 3m, 줍기 0.35m, 클리어 때 날아오는 가속 80m/s² |
 | Skill_Swing (플레이어 근접) | 데미지 15, 반경 3m, 쿨다운 0.6초 |
 | Skill_EnemyClaw (몬스터) | 데미지 8, 반경 2.2m, 쿨다운 1.2초 |
 | Gun_Rifle (지금 플레이어 총 → 상점 주무기 예정) | 발로란트 밴달 근사(이름은 Rifle). 데미지 머리 160 / 몸통 40 / 다리 34 (머리 1발, 몸통 4발, 다리 5발), 사거리 20m, 자동 9.75발/초(간격 0.1026초), 탄창 25발, 총 75발, 재장전 2.5초, 퍼짐 정지 0.25° / 걷기 ±3° / 달리기 ±15° (구간 27.5% / 65%), 반동 패턴 24발분 · 회복 20°/초, 연사 퍼짐 +0.4°/발 최대 +2.5° · 회복 0.4초. 데미지·연사·탄창·재장전은 출처 확인, 퍼짐 수치는 근사 |
@@ -204,7 +209,7 @@ Assets/
 |---|---|---|
 | 28 | refactor: 쿼터뷰 삭제, 1인칭 전용으로 정리 | [ ] 작업 완료, Play 확인 대기 |
 | 29 | feat: 데미지에 부위 정보 싣기 (`IDamageable`) + 막타 부위 기록 | [ ] 작업 완료, Play 확인 대기 |
-| 30 | feat: 동전 드롭 + 빨려 들어오는 줍기 + 지갑 + 동전 HUD | [ ] |
+| 30 | feat: 동전 드롭 + 빨려 들어오는 줍기 + 지갑 + 동전 HUD | [ ] 작업 완료, Play 확인 대기 |
 | 31 | feat: 지갑·보유 총 저장 (JSON 파일, 스테이지 클리어 시 확정, 사망 시 그 스테이지 몫 사라짐) | [ ] |
 | 32 | feat: 무기 2칸 (1 주무기 / 2 권총, 숫자키 교체), 시작은 권총만, 권총 수치 다시 잡기, 총마다 모델 | [ ] |
 | 33 | feat: 타이틀 화면 상점 (SHOP 버튼, 총 구매·장착, 바로 저장) | [ ] |

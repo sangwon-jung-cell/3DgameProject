@@ -512,6 +512,7 @@ GameObject:
   - component: {fileID: 6484043931722090810}
   - component: {fileID: 7679380016479388815}
   - component: {fileID: 7714976140133143600}
+  - component: {fileID: 2944638141786236298}
   m_Layer: 8
   m_Name: Enemy_Grunt
   m_TagString: Untagged
@@ -618,6 +619,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Enemy.EnemyGunner
   gun: {fileID: 11400000, guid: 55e075c80b9ac4f07ad9a296910a5f4a, type: 2}
   tracer: {fileID: 7226196999855345400}
+--- !u!114 &2944638141786236298
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6910925691957373962}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d76c4e7f2dcc84943b08ab17ca7c05c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Economy.CoinDropper
+  settings: {fileID: 11400000, guid: dc83398e26d83466d85b528c7046e567, type: 2}
 --- !u!1 &7509951911436975545
 GameObject:
   m_ObjectHideFlags: 0
