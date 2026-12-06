@@ -17,7 +17,7 @@
 - 개수는 **막타가 맞은 부위**로 정한다: 머리 2개 / 몸통·다리·근접 1개
 - 구현 (커밋 30): 적의 `CoinDropper`가 `Health.OnDied`에서 `Health.LastHit`을 보고 `CoinSettings.GetCoinCount`만큼 `Coin` 프리팹을 만든다. 동전은 죽은 자리 둘레 0.42~0.7m의 NavMesh 위로 포물선을 그리며 튀고(0.45초), 바닥 0.25m 위에서 돌며 떠 있다가, 플레이어 가슴이 3m 안에 오면 가속하며 날아와(4m/s에서 시작, 30m/s², 최고 25m/s) 0.35m 안에 닿으면 `Wallet`에 들어간다. 콜라이더가 없어 사격·이동 판정에 끼지 않는다
 - **스테이지를 깨는 순간 바닥에 남은 동전은 바로 지갑에 들어간다** (`Coin.CollectAllRemaining`, `StageDirector`가 부름). 2~3초 뒤 씬이 바뀌어 주우러 갈 시간이 없기 때문. 날아오는 모습만 보여주고 씬이 바뀌면 사라진다. `CoinDropper`는 OnEnable에서, `StageDirector`는 Start에서 `OnDied`를 구독해서 마지막 적의 동전도 이 목록에 들어 있다
-- `Wallet`(static)은 지금 Play를 시작할 때마다 0이다 (이 프로젝트는 Play 들어갈 때 도메인을 다시 불러오지 않아 `RuntimeInitializeOnLoadMethod`로 비움). 죽어도 줄지 않는다 → 저장·확정·되돌리기는 커밋 31
+- `Wallet`(static)은 확정 몫(`BankedCoins` = 저장 파일의 coins)과 이번 스테이지 미확정 몫(`PendingCoins`)을 나눈다. 화면엔 둘의 합(`Coins`). 줍기 → 미확정, 클리어(`StageDirector`) → `ConfirmStage`로 확정·저장, 사망 → `DiscardPending`. 스테이지 `Awake`에서도 미확정을 한 번 더 비운다. 죽은 뒤엔 동전이 빨려 오지 않는다 (버린 뒤 또 들어오지 않게)
 - 한 바퀴에 적이 7 + 10 + 15 = 32마리라 동전은 32개(전부 몸통) ~ 64개(전부 머리)
 
 ## 무기 칸
@@ -27,7 +27,10 @@
 
 ## 저장 (게임을 껐다 켜도 유지)
 - 저장하는 것: 동전 수, 산 총 목록, 1·2번 칸에 장착한 총. 스테이지 진행은 저장하지 않는다 (켜면 항상 타이틀 → 1스테이지부터)
-- 방식(예정): `Application.persistentDataPath`의 JSON 파일 하나를 `JsonUtility`로 읽고 쓴다. 산 총 목록이 리스트라 PlayerPrefs보다 다루기 쉽다. 총은 `GunData`의 고정 ID로 저장 (에셋 이름이 바뀌어도 깨지지 않게)
+- 방식 (커밋 31): `SaveFile`(static)이 `Application.persistentDataPath/save.json` 하나를 `JsonUtility`로 읽고 쓴다 (이 Mac에선 `~/Library/Application Support/DefaultCompany/allike/save.json`). 내용은 `SaveData`: version, coins, ownedGunIds, primaryGunId, secondaryGunId (총 칸은 커밋 32·33에서 채움). 총은 `GunData`의 고정 ID로 저장할 예정 (에셋 이름이 바뀌어도 깨지지 않게)
+  - 처음 `SaveFile.Current`를 읽을 때 불러오고, `Save()` 때만 쓴다. 임시 파일에 쓴 뒤 바꿔 끼워 쓰는 도중 꺼져도 이전 저장이 안 깨짐. 읽기 실패하면 원본을 `save.json.corrupt`로 남기고 새로 시작
+  - Play를 시작할 때마다 캐시를 비워 파일에서 다시 읽는다 (껐다 켠 것과 같게. Play 들어갈 때 도메인을 다시 불러오지 않는 설정이라 필요)
+  - 테스트 메뉴 **Allike → Save**: Log Save Contents / Reveal Save File / Add 100 Coins / Reset Save (Delete File, 확인 창 있음). `Assets/Scripts/Editor/SaveDataMenu.cs`(`Allike.EditorTools`, 에디터 전용)
 - 동전 확정 시점: 스테이지 안에서 주운 동전은 **그 스테이지를 깨야 확정·저장**된다. 죽으면 그 스테이지에서 주운 동전은 사라진다 (죽고 다시 잡기로 무한히 버는 것 방지). 스테이지 도중에 게임을 끄면 그 스테이지 몫만 사라진다
 - 상점에서 사거나 장착을 바꾸면 바로 저장
 - 알려진 허점: 1스테이지만 깨고 끄기를 반복해도 동전이 쌓인다. 정상 플레이와 버는 속도가 같아서 막지 않는다
@@ -72,7 +75,8 @@ Assets/
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyGunner, SightCone(static)
 │   ├── Camera/     FirstPersonCameraFollow
 │   ├── Stage/      StageDirector, StageOrder(static, 빌드 순서 상수)
-│   ├── Economy/    Wallet(static), CoinSettings(SO), Coin, CoinDropper(적에 붙음)
+│   ├── Economy/    Wallet(static), SaveFile(static), SaveData, CoinSettings(SO), Coin, CoinDropper(적에 붙음)
+│   ├── Editor/     SaveDataMenu (에디터 전용 메뉴, `Allike.EditorTools`)
 │   └── UI/         AmmoHud, StageHud, HealthHud, CoinHud, TitleMenu (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
 ├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/(스킬·총), Economy/(CoinSettings)
 ├── Prefabs/        Player, Enemy_Grunt, MainCamera, UI, StageDirector (뒤 셋은 모든 스테이지 공용), Coin(루트에 Coin, 자식 Visual = 콜라이더 없는 원기둥 0.3m 동전, 그림자 없음)
@@ -210,7 +214,7 @@ Assets/
 | 28 | refactor: 쿼터뷰 삭제, 1인칭 전용으로 정리 | [ ] 작업 완료, Play 확인 대기 |
 | 29 | feat: 데미지에 부위 정보 싣기 (`IDamageable`) + 막타 부위 기록 | [ ] 작업 완료, Play 확인 대기 |
 | 30 | feat: 동전 드롭 + 빨려 들어오는 줍기 + 지갑 + 동전 HUD | [ ] 작업 완료, Play 확인 대기 |
-| 31 | feat: 지갑·보유 총 저장 (JSON 파일, 스테이지 클리어 시 확정, 사망 시 그 스테이지 몫 사라짐) | [ ] |
+| 31 | feat: 지갑·보유 총 저장 (JSON 파일, 스테이지 클리어 시 확정, 사망 시 그 스테이지 몫 사라짐) | [ ] 작업 완료, Play 확인 대기 |
 | 32 | feat: 무기 2칸 (1 주무기 / 2 권총, 숫자키 교체), 시작은 권총만, 권총 수치 다시 잡기, 총마다 모델 | [ ] |
 | 33 | feat: 타이틀 화면 상점 (SHOP 버튼, 총 구매·장착, 바로 저장) | [ ] |
 | 34 | chore: 가격·적 HP·탄약 밸런스 | [ ] |
@@ -219,7 +223,6 @@ Assets/
 ## 열린 항목
 - **상점에서 팔 총 목록과 가격**: 지금 있는 총은 소총·권총뿐. 저격총 등 주무기 종류를 몇 개 더 만들지, 가격은 한 바퀴 32~64개 기준으로 정함 (커밋 32~34)
 - **권총만으로 첫 바퀴가 가능한지**: 적 HP 150 × 32마리. 권총 데미지·연사·탄 수를 다시 잡고, 그래도 어려우면 적 HP나 마리 수를 낮춘다 (커밋 34)
-- 저장 파일 초기화 수단: 테스트용 에디터 메뉴가 필요할 것 (커밋 31)
 - 피격 방향 표시, 근접을 원형 → 부채꼴로 (1인칭에서 뒤까지 맞는 게 어색함)
 - 각 지키는 적의 반응속도: 아직 첫 발 지연(쿨다운 2초의 50~100% = 1~2초)을 그대로 씀 — 너무 느리면 홀더 전용 반응시간을 `EnemyStats`에 두는 것을 검토
 - 난이도: 마지막 "쉽다" 피드백(2026-12-01)은 몬스터 사격·순찰·시야와 1인칭 이전 것이라 다시 봐야 함. 조절 손잡이: `Gun_EnemyPistol`(데미지·퍼짐·쿨다운·탄 수), `EnemyStats_Grunt`(시야·사격 거리·속도·HP), 몬스터 수, 플레이어 HP
@@ -239,6 +242,7 @@ Assets/
 - Inspector에서 사용자가 바꾼 에셋 값은 저장(⌘S) 전까지 디스크에 안 써진다. 커밋 명령어 주기 전에 `EditorUtility.IsDirty` 확인, 필요하면 `AssetDatabase.SaveAssetIfDirty`
 - SO에 새 필드를 추가하면 기존 .asset은 C# 초기값을 쓰지만, 의도한 값은 SerializedObject로 명시적으로 넣고 저장한다 (지운 필드는 저장할 때 YAML에서 정리됨)
 - 스크립트 클래스 이름을 바꿀 땐 .cs와 .meta를 같이 `git mv`하면 GUID가 유지돼 프리팹 연결이 안 끊긴다 (`PlayerViewMode` → `PlayerFirstPersonView`에서 쓴 방법)
+- `csharp-exec` 스니펫엔 UnityEditor가 using돼 있어 `BodyPart`가 `UnityEditor.BodyPart`와 겹친다 → `Allike.Core.BodyPart`로 쓴다
 - `csharp-exec`에서 컴포넌트에 `??`를 쓰면 Unity의 가짜 null 때문에 오동작한다. `GetComponent<T>() != null`로 명시 비교
 - URP 카메라의 `cullingMask`를 0(Nothing)으로 두면 Solid Color로도 화면이 지워지지 않아 이전 프레임 찌꺼기가 보인다. UI만 있는 씬이라도 Everything으로 둔다
 - `InputSystemUIInputModule.actionsAsset`을 코드로 넣으면 InputActionReference 10개가 씬에 복사돼 박힌다. 대신 SerializedObject로 `m_PointAction` 등에 DefaultInputActions 에셋의 하위 참조를 직접 넣는다

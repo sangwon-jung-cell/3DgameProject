@@ -74,6 +74,9 @@ namespace Allike.Stage
             // 이전 씬에서 시간이 멈춘 채 넘어와도 이 스테이지는 정상 속도로 흐르게 한다.
             Time.timeScale = NormalTimeScale;
 
+            // 이번 스테이지에서 주울 몫은 0부터. 죽어서 다시 시작할 때 이미 버렸지만, 어떤 길로 들어와도 확정 안 된 동전이 넘어오지 않게 한 번 더 비운다.
+            Wallet.DiscardPending();
+
             if (StageNumber <= 0)
             {
                 Debug.LogWarning($"[{nameof(StageDirector)}] 현재 씬이 빌드 설정에 없어 스테이지 번호를 알 수 없습니다. 클리어하면 게임 클리어로 처리합니다.", this);
@@ -149,6 +152,11 @@ namespace Allike.Stage
             // 곧 씬이 바뀌어 주우러 갈 시간이 없다. 바닥에 남은 동전은 지금 다 지갑에 넣는다 (날아오는 모습만 보여줌).
             Coin.CollectAllRemaining();
 
+            // 이번 스테이지에서 번 동전을 확정하고 파일에 저장한다.
+            int earned = Wallet.PendingCoins;
+            Wallet.ConfirmStage();
+            Debug.Log($"[{nameof(StageDirector)}] 동전 {earned}개 확정 → 저장된 동전 {Wallet.BankedCoins}", this);
+
             if (IsFinalStage)
             {
                 Debug.Log($"[{nameof(StageDirector)}] 마지막 스테이지 클리어 — 게임 클리어, {returnToTitleDelay}초 뒤 타이틀로.", this);
@@ -167,7 +175,9 @@ namespace Allike.Stage
             if (isResolved) { return; }
             isResolved = true;
 
-            Debug.Log($"[{nameof(StageDirector)}] 플레이어 사망 — {restartDelay}초 뒤 스테이지 {StageNumber} 재시작.", this);
+            // 이번 스테이지에서 주운 동전은 확정되지 않았으니 버린다 (죽고 다시 잡기로 무한히 버는 것 방지).
+            int lost = Wallet.DiscardPending();
+            Debug.Log($"[{nameof(StageDirector)}] 플레이어 사망 — 이번 스테이지 동전 {lost}개 잃음, {restartDelay}초 뒤 스테이지 {StageNumber} 재시작.", this);
             OnPlayerDied?.Invoke();
 
             int currentIndex = SceneManager.GetActiveScene().buildIndex;

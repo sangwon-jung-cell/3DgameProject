@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Allike.Core;
 using UnityEngine;
 
 namespace Allike.Economy
@@ -25,6 +26,7 @@ namespace Allike.Economy
 
         private CoinSettings settings;
         private Transform player;
+        private Health playerHealth;
         private Phase phase;
         private Vector3 popStart;
         private Vector3 restPoint;
@@ -37,6 +39,7 @@ namespace Allike.Economy
         {
             settings = coinSettings;
             player = target;
+            playerHealth = target != null ? target.GetComponent<Health>() : null;
             popStart = start;
             restPoint = rest;
             phase = Phase.Popping;
@@ -103,7 +106,7 @@ namespace Allike.Economy
             float bob = Mathf.Sin(phaseTime * settings.BobFrequency * 2f * Mathf.PI) * settings.BobAmplitude;
             transform.position = restPoint + Vector3.up * bob;
 
-            if (player == null) { return; }
+            if (player == null || IsPlayerDead) { return; }
 
             float radius = settings.AttractRadius;
             if ((CollectTarget - transform.position).sqrMagnitude <= radius * radius)
@@ -122,6 +125,9 @@ namespace Allike.Economy
                 if (isCredited) { Destroy(gameObject); }
                 return;
             }
+
+            // 죽은 뒤엔 줍지 않는다 (죽으면 이번 스테이지 몫을 버리는데, 그 뒤에 또 들어오면 안 된다). 이미 넣은 건 날아가는 모습만 보여준다.
+            if (!isCredited && IsPlayerDead) { return; }
 
             speed = Mathf.Min(settings.AttractMaxSpeed, speed + acceleration * deltaTime);
 
@@ -164,6 +170,8 @@ namespace Allike.Economy
             phase = next;
             phaseTime = 0f;
         }
+
+        private bool IsPlayerDead => playerHealth != null && !playerHealth.IsAlive;
 
         private Vector3 CollectTarget => player.position + Vector3.up * settings.CollectTargetHeight;
     }
