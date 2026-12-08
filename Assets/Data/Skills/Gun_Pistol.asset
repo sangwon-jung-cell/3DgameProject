@@ -26,7 +26,7 @@ MonoBehaviour:
   hitMask:
     serializedVersion: 2
     m_Bits: 257
-  moveSpeedMultiplier: 1
+  moveSpeedMultiplier: 0.85
   stationarySpreadAngle: 0.4
   walkingSpreadAngle: 1.5
   movingSpreadAngle: 3
