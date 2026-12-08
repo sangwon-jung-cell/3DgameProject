@@ -40,6 +40,15 @@ namespace Allike.Player
         private Health health;
         private Vector3 velocity;
 
+        /// <summary>
+        /// 들고 있는 총이 정하는 이동 속도 배율 (빈손·칼 = 1, 소총 0.8). PlayerGunner가 총을 들 때 넣는다.
+        /// 이동 코드는 총을 모르고 이 숫자만 안다.
+        /// </summary>
+        private float speedMultiplier = 1f;
+
+        /// <summary>PlayerStats가 없을 때 쓸 원래 NavMeshAgent 속도. 배율을 곱한 값을 agent.speed에 다시 넣으므로 처음 값을 따로 둔다.</summary>
+        private float fallbackAgentSpeed;
+
         /// <summary>고개 각도 (도). +가 위.</summary>
         private float lookPitch;
 
@@ -59,6 +68,9 @@ namespace Allike.Player
         /// <summary>현재 이동 속도 (m/s, 월드 기준). 벽에 막히면 막힌 만큼 줄어든다.</summary>
         public Vector3 Velocity => velocity;
 
+        /// <summary>들고 있는 총에 따른 이동 속도 배율. 1 = 빈손·칼 속도.</summary>
+        public float SpeedMultiplier => speedMultiplier;
+
         /// <summary>현재 속도 ÷ 최고 속도 (0~1). 0이면 멈춤. 벽에 막혀 제자리걸음이면 실제 이동이 없으니 0에 가깝다.</summary>
         public float NormalizedSpeed => MoveSpeed > 0f ? Mathf.Clamp01(velocity.magnitude / MoveSpeed) : 0f;
 
@@ -77,8 +89,9 @@ namespace Allike.Player
         /// <summary>시선 방향 (3D, 정규화). 화면 중앙이 가리키는 방향이다.</summary>
         public Vector3 LookDirection => LookRotation * Vector3.forward;
 
-        private float MoveSpeed => stats != null ? stats.MoveSpeed : agent.speed;
-        private float WalkSpeed => stats != null ? stats.WalkSpeed : agent.speed;
+        /// <summary>지금 들고 있는 총 기준 달리기 최고 속도. 탄 퍼짐 구간(NormalizedSpeed)도 이 값 기준이라, 소총을 들고 끝까지 달리면 달리기 퍼짐이다.</summary>
+        private float MoveSpeed => (stats != null ? stats.MoveSpeed : fallbackAgentSpeed) * speedMultiplier;
+        private float WalkSpeed => (stats != null ? stats.WalkSpeed : fallbackAgentSpeed) * speedMultiplier;
         private float Acceleration => stats != null ? stats.Acceleration : agent.acceleration;
         private float Deceleration => stats != null ? stats.Deceleration : agent.acceleration;
         private float LookSensitivity => stats != null ? stats.FirstPersonLookSensitivity : DefaultLookSensitivity;
@@ -87,6 +100,7 @@ namespace Allike.Player
         private void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
+            fallbackAgentSpeed = agent.speed;
             health = GetComponent<Health>();
 
             // 몸의 방향은 이동 방향이 아니라 마우스가 정한다. 에이전트가 회전을 건드리지 않게 한다.
@@ -232,6 +246,18 @@ namespace Allike.Player
             lookPitch = Mathf.Clamp(lookPitch + lookDelta.y * LookSensitivity, -MaxLookPitch, MaxLookPitch);
         }
 
+        /// <summary>
+        /// 들고 있는 총에 맞춰 이동 속도 배율을 바꾼다 (PlayerGunner가 부름). 지금 속도는 그대로 두고 최고 속도만 바뀐다
+        /// → 더 느린 총으로 바꾸면 감속도로 새 최고 속도까지 자연스럽게 줄어든다.
+        /// </summary>
+        public void SetSpeedMultiplier(float multiplier)
+        {
+            speedMultiplier = Mathf.Max(0.01f, multiplier);
+
+            // 몬스터 쪽 회피 계산이 플레이어의 실제 최고 속도를 보도록 맞춘다.
+            if (agent != null) { agent.speed = MoveSpeed; }
+        }
+
         /// <summary>총 반동만큼 시선을 민다. PlayerGunner가 쏠 때마다 부른다.</summary>
         public void AddRecoil(Vector2 kick)
         {
@@ -268,7 +294,7 @@ namespace Allike.Player
             }
 
             // 직접 이동에서도 에이전트 값을 맞춰두면 몬스터 쪽 회피 계산이 플레이어 크기·속도를 제대로 본다.
-            agent.speed = stats.MoveSpeed;
+            agent.speed = MoveSpeed;
             agent.angularSpeed = stats.AngularSpeed;
             agent.acceleration = stats.Acceleration;
 

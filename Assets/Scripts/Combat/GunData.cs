@@ -40,6 +40,10 @@ namespace Allike.Combat
         [Tooltip("탄이 맞을 수 있는 레이어. 벽·장애물도 포함해야 탄이 막힌다")]
         [SerializeField] private LayerMask hitMask = ~0;
 
+        [Tooltip("이 총을 들고 있을 때 플레이어 이동 속도 배율 (빈손·칼 = 1). 달리기·걷기 둘 다에 곱한다. 발로란트 근사: 소총 0.8, 권총 1. 몬스터 이동엔 쓰지 않는다")]
+        [Range(0.1f, 1.5f)]
+        [SerializeField] private float moveSpeedMultiplier = 1f;
+
         [Header("명중")]
         [Tooltip("멈춰 있을 때 탄이 조준선에서 벗어날 수 있는 최대 각도 (도, 위아래·좌우 원뿔 반지름). 0이면 조준한 곳으로 정확히 간다")]
         [Range(0f, 45f)]
@@ -123,6 +127,7 @@ namespace Allike.Combat
                 default: return damage;
             }
         }
+        public float MoveSpeedMultiplier => moveSpeedMultiplier;
         public float Range => range;
         public float Cooldown => cooldown;
         public bool IsAutomatic => isAutomatic;

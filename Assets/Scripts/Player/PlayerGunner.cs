@@ -92,6 +92,9 @@ namespace Allike.Player
                 return;
             }
 
+            // 총을 들면 그 총의 무게만큼 느려진다 (소총 80%).
+            mover.SetSpeedMultiplier(gun.MoveSpeedMultiplier);
+
             // 보유 탄약 중 한 탄창분을 먼저 장전한다. 24발 / 탄창 8발이면 8 + 예비 16.
             AmmoInMagazine = Mathf.Min(gun.MagazineSize, gun.StartingTotalAmmo);
             ReserveAmmo = gun.StartingTotalAmmo - AmmoInMagazine;
