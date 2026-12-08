@@ -17,6 +17,7 @@ MonoBehaviour:
   slot: 0
   viewModelPrefab: {fileID: 2976235349093541952, guid: 61d5f12ad1b0d4b32b03679b1cc62834, type: 3}
   equipDuration: 1
+  price: 40
   damage: 40
   headDamage: 160
   legDamage: 34

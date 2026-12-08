@@ -31,7 +31,15 @@
   - `PlayerGunner`가 스테이지 시작(Awake) 때 두 칸을 가득 장전해 들고, 주무기가 있으면 주무기부터 든다. 칸마다 탄을 따로 기억. 숫자키 1·2(`SelectPrimary`/`SelectSecondary` 액션) → `TrySwitchTo`: 빈 칸·같은 칸이면 무시, 재장전 취소, 꺼내는 동안 쏘기·재장전 불가, 연사 퍼짐 처음부터, 이동 배율 새 총 기준. `OnWeaponChanged(GunData)` 발행
   - `WeaponHolder`가 처음 드는 총의 모델을 `Weapon/Mount` 아래 만들어 두고 바꿔 들면 켜고 끈다. 총마다 자세는 모델 프리팹 루트의 위치·회전. 바꿔 들면 꺼내는 시간의 60% 동안 아래 15cm·총구 30° 숙인 자세에서 올라온다. 예광선은 지금 모델의 `Muzzle`(`WeaponHolder.Muzzle`)에서
   - HUD: 탄약 위에 `1  RIFLE` / `2  PISTOL` (`WeaponNameLabel`, `AmmoHud.weaponLabel`). GunData 이름은 영어 (TMP 한글 없음)
-  - 상점 전까지 소총 시험: 메뉴 **Allike → Save → Give All Guns (Equip Best)** (다음 스테이지 시작부터 적용). 되돌리려면 Reset Save (동전도 0이 됨)
+  - 동전 없이 소총 시험: 메뉴 **Allike → Save → Give All Guns (Equip Best)** (다음 스테이지 시작부터 적용). 되돌리려면 Reset Save (동전도 0이 됨)
+
+## 상점 (커밋 33)
+- 타이틀 화면 START / **SHOP** / QUIT. SHOP을 누르면 메인 메뉴 묶음(`MainMenu`)을 숨기고 상점 화면(`ShopPanel`)을 연다. BACK 버튼 또는 Esc·패드 B(UI 입력 모듈의 Cancel 액션)로 닫으면 메인 메뉴로 돌아오고 SHOP이 선택된다. 우상단 `COINS n`(`CoinHud` 재사용)은 두 화면 공통
+- 가격은 `GunData.price`(동전 수). 지금 소총 40 (임시, 커밋 34에서 조정), 권총은 시작 총이라 0
+- 줄은 `GunCatalog` 순서대로 `ShopMenu`가 숨겨 둔 견본 줄(`RowTemplate`, `ShopRow`)을 복제해 만든다 → 새 총은 카탈로그에 넣기만 하면 상점에 뜬다. 한 줄 = 이름 · 칸(SLOT 1 PRIMARY / SLOT 2 SECONDARY) · 부위별 데미지·연사 방식·초당 발수·탄창·총 탄약 · 가격 · 버튼
+- 버튼 상태(`ShopRowState`): BUY(돈 있음, 가격 노랑) / BUY 꺼짐(돈 모자람, 가격 빨강) / EQUIP(가졌지만 안 든 총) / EQUIPPED(꺼짐, 노랑). 가진 총은 가격 대신 OWNED, 시작 권총은 STARTER. 장착 해제는 없다 (한 칸에 하나)
+- 구매 규칙은 `GunShop.TryBuy`(Economy, static)가 스스로 검사: 목록에 없음 / 이미 가짐 / 동전 모자람 → 아무것도 안 바뀜. 사면 `Wallet.TrySpend`(확정 동전에서만, 저장은 안 함) → 산 총 목록에 추가 → `Loadout.Equip`으로 그 칸에 바로 장착하며 한 번에 저장
+- 누른 버튼이 꺼지면(EQUIPPED) 선택을 다음 누를 수 있는 버튼(없으면 BACK)으로 옮겨 키보드·패드 조작이 끊기지 않게 한다
 
 ## 저장 (게임을 껐다 켜도 유지)
 - 저장하는 것: 동전 수, 산 총 목록, 1·2번 칸에 장착한 총. 스테이지 진행은 저장하지 않는다 (켜면 항상 타이틀 → 1스테이지부터)
@@ -40,7 +48,7 @@
   - Play를 시작할 때마다 캐시를 비워 파일에서 다시 읽는다 (껐다 켠 것과 같게. Play 들어갈 때 도메인을 다시 불러오지 않는 설정이라 필요)
   - 테스트 메뉴 **Allike → Save**: Log Save Contents / Reveal Save File / Add 100 Coins / Reset Save (Delete File, 확인 창 있음). `Assets/Scripts/Editor/SaveDataMenu.cs`(`Allike.EditorTools`, 에디터 전용)
 - 동전 확정 시점: 스테이지 안에서 주운 동전은 **그 스테이지를 깨야 확정·저장**된다. 죽으면 그 스테이지에서 주운 동전은 사라진다 (죽고 다시 잡기로 무한히 버는 것 방지). 스테이지 도중에 게임을 끄면 그 스테이지 몫만 사라진다
-- 상점에서 사거나 장착을 바꾸면 바로 저장
+- 상점에서 사거나 장착을 바꾸면 바로 저장 (구매는 동전·산 총·장착을 한 번에 씀)
 - 알려진 허점: 1스테이지만 깨고 끄기를 반복해도 동전이 쌓인다. 정상 플레이와 버는 속도가 같아서 막지 않는다
 
 ## 넣지 않는 것
@@ -82,9 +90,9 @@ Assets/
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyGunner, SightCone(static)
 │   ├── Camera/     FirstPersonCameraFollow
 │   ├── Stage/      StageDirector, StageOrder(static, 빌드 순서 상수)
-│   ├── Economy/    Wallet(static), SaveFile(static), SaveData, Loadout(static, 장착 총 읽기·쓰기), CoinSettings(SO), Coin, CoinDropper(적에 붙음)
+│   ├── Economy/    Wallet(static), SaveFile(static), SaveData, Loadout(static, 장착 총 읽기·쓰기), GunShop(static, 구매 규칙), CoinSettings(SO), Coin, CoinDropper(적에 붙음)
 │   ├── Editor/     SaveDataMenu (에디터 전용 메뉴, `Allike.EditorTools`)
-│   └── UI/         AmmoHud, StageHud, HealthHud, CoinHud, TitleMenu (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
+│   └── UI/         AmmoHud, StageHud, HealthHud, CoinHud, TitleMenu, ShopMenu, ShopRow (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
 ├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/(스킬·총), Economy/(CoinSettings)
 ├── Prefabs/        Player, Enemy_Grunt, MainCamera, UI, StageDirector (뒤 셋은 모든 스테이지 공용), Coin(루트에 Coin, 자식 Visual = 콜라이더 없는 원기둥 0.3m 동전, 그림자 없음)
 │                   Player·Enemy_Grunt는 자식 `Tracer`(LineRenderer + HitscanTracer)에 예광선을 둔다
@@ -182,7 +190,8 @@ Assets/
   - 씬 시작 시의 `EnemyBrain` 전부를 추적, 모두 죽으면 빌드 설정의 다음 씬 로드. 다음 씬이 없으면 GAME CLEAR 문구를 3초(`returnToTitleDelay`) 보여준 뒤 타이틀 씬으로 돌아감
   - 플레이어 사망 시 현재 씬 재로드. 씬을 새로 불러오므로 HP·탄약은 가득 찬 상태로 시작. 스테이지 사이에 넘어가는 건 지갑·장착 총뿐 (둘 다 저장 파일. 장착은 스테이지마다 Awake에서 다시 읽음)
   - 스테이지 번호 = `buildIndex - StageOrder.FirstStageBuildIndex + 1` (빌드 0번은 타이틀). 새 스테이지는 씬을 만들고 빌드 설정 끝에 순서대로 추가하면 됨
-- **타이틀 화면**(`Title` 씬, 빌드 0번): `TitleMenu`가 START(→ 1스테이지)·QUIT 버튼을 코드에서 연결. 시작 시 START를 선택해 두어 Enter·패드로도 시작. 하단에 조작 안내. 씬 전용 UI라 프리팹화하지 않음. SHOP 버튼과 상점 화면이 여기 들어갈 예정 (커밋 33)
+- **타이틀 화면**(`Title` 씬, 빌드 0번): `TitleMenu`가 START(→ 1스테이지)·SHOP(→ 상점 화면)·QUIT 버튼을 코드에서 연결. 시작 시 START를 선택해 두어 Enter·패드로도 시작. 하단에 조작 안내. 씬 전용 UI라 프리팹화하지 않음
+  - 구조: `TitleUI`(Canvas, TitleMenu) > `MainMenu`(제목·버튼 3개·조작 안내) / `ShopPanel`(ShopMenu, 꺼진 채 저장, `RowList` > `RowTemplate`(꺼짐) + `BackButton`) / `CoinLabel`
   - UI 버튼을 쓰는 씬엔 EventSystem + `InputSystemUIInputModule`(패키지의 DefaultInputActions 참조)이 필요하다. 스테이지 씬에도 같은 구성의 EventSystem이 있다
 - HUD 배치 (UI 프리팹, 1920×1080 기준): 좌상단 스테이지·남은 적 / 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 탄약 / 중앙 조준점·클리어·사망 배너. HP 막대는 스프라이트 없이 채움 RectTransform의 `anchorMax.x`를 HP 비율로 줄임. 우상단 HP 막대 아래 `COINS n`(노랑, `CoinLabel` + `CoinHud`, 늘 때 0.15초 동안 1.25배로 커졌다 돌아옴)
 - 카메라·UI·StageDirector는 공용 프리팹. 씬 오브젝트를 가리키는 참조(카메라→플레이어, HUD→플레이어/StageDirector)는 프리팹에 저장할 수 없어 비워두고, 각 스크립트가 Awake에서 태그·타입으로 찾는다
@@ -229,12 +238,12 @@ Assets/
 | 31 | feat: 지갑·보유 총 저장 (JSON 파일, 스테이지 클리어 시 확정, 사망 시 그 스테이지 몫 사라짐) | [ ] 작업 완료, Play 확인 대기 |
 | 31.5 | feat: 총 무게에 따른 이동 속도 (소총 80%) | [ ] 작업 완료, Play 확인 대기 |
 | 32 | feat: 무기 2칸 (1 주무기 / 2 권총, 숫자키 교체), 시작은 권총만, 권총 수치 다시 잡기, 총마다 모델 | [ ] 작업 완료, Play 확인 대기 |
-| 33 | feat: 타이틀 화면 상점 (SHOP 버튼, 총 구매·장착, 바로 저장) | [ ] |
+| 33 | feat: 타이틀 화면 상점 (SHOP 버튼, 총 구매·장착, 바로 저장) | [ ] 작업 완료, Play 확인 대기 |
 | 34 | chore: 가격·적 HP·탄약 밸런스 | [ ] |
 | 27 | feat: 몬스터 조준 규칙 (머리/몸통 중 어디를 노릴지) 및 난이도 재조정 | [ ] 총 구성이 바뀌므로 34 뒤로 미룸 |
 
 ## 열린 항목
-- **상점에서 팔 총 목록과 가격**: 지금 있는 총은 소총·권총뿐. 저격총 등 주무기 종류를 몇 개 더 만들지, 가격은 한 바퀴 32~64개 기준으로 정함 (커밋 32~34)
+- **상점에서 팔 총 목록과 가격**: 지금 있는 총은 소총·권총뿐. 저격총 등 주무기 종류를 몇 개 더 만들지, 가격은 한 바퀴 32~64개 기준으로 정함 (커밋 34). 소총 40은 임시값
 - **권총만으로 첫 바퀴가 가능한지**: 적 HP 150 × 32마리. 권총 데미지·연사·탄 수를 다시 잡고, 그래도 어려우면 적 HP나 마리 수를 낮춘다 (커밋 34)
 - 피격 방향 표시, 근접을 원형 → 부채꼴로 (1인칭에서 뒤까지 맞는 게 어색함)
 - 각 지키는 적의 반응속도: 아직 첫 발 지연(쿨다운 2초의 50~100% = 1~2초)을 그대로 씀 — 너무 느리면 홀더 전용 반응시간을 `EnemyStats`에 두는 것을 검토

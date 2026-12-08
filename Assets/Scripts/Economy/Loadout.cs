@@ -47,7 +47,7 @@ namespace Allike.Economy
             return true;
         }
 
-        /// <summary>[테스트용] 동전 없이 총을 가진 것으로 만들고 장착한다. 상점(커밋 33) 전까지 에디터 메뉴에서 쓴다.</summary>
+        /// <summary>[테스트용] 동전 없이 총을 가진 것으로 만들고 장착한다. 에디터 메뉴(Give All Guns)에서 쓴다. 실제 구매는 GunShop.</summary>
         public static void GrantAndEquipForTesting(GunCatalog catalog, GunData gun)
         {
             if (catalog == null || gun == null || string.IsNullOrEmpty(gun.GunId)) { return; }

@@ -27,6 +27,11 @@ namespace Allike.Combat
         [Min(0f)]
         [SerializeField] private float equipDuration = 0.75f;
 
+        [Header("상점")]
+        [Tooltip("타이틀 화면 상점에서 살 때 드는 동전 수. 시작 권총은 처음부터 가져서 쓰이지 않는다. 한 바퀴에 버는 동전은 32(전부 몸통)~64(전부 머리)개")]
+        [Min(0)]
+        [SerializeField] private int price;
+
         [Header("위력")]
         [Tooltip("몸통에 맞았을 때 데미지. 부위를 나누지 않은 대상(플레이어 캡슐)도 이 값을 받는다")]
         [Min(0f)]
@@ -132,6 +137,7 @@ namespace Allike.Combat
         public WeaponSlot Slot => slot;
         public GameObject ViewModelPrefab => viewModelPrefab;
         public float EquipDuration => equipDuration;
+        public int Price => price;
         public float Damage => damage;
         public float HeadDamage => headDamage;
         public float LegDamage => legDamage;

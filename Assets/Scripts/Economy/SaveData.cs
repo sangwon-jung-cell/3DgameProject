@@ -18,13 +18,13 @@ namespace Allike.Economy
         /// <summary>확정된 동전. 스테이지를 깰 때만 늘어난다 (스테이지 안에서 주운 건 Wallet의 미확정 몫).</summary>
         public int coins;
 
-        /// <summary>상점에서 산 총의 고정 ID 목록. 커밋 32·33에서 채운다.</summary>
+        /// <summary>상점에서 산 총의 고정 ID 목록 (GunShop.TryBuy가 채운다). 시작 권총은 넣지 않는다.</summary>
         public List<string> ownedGunIds = new List<string>();
 
-        /// <summary>1번 칸(주무기)에 장착한 총 ID. 비어 있으면 주무기 없음. 커밋 32·33에서 채운다.</summary>
+        /// <summary>1번 칸(주무기)에 장착한 총 ID. 비어 있으면 주무기 없음 (Loadout.Equip이 쓴다).</summary>
         public string primaryGunId = string.Empty;
 
-        /// <summary>2번 칸(권총류)에 장착한 총 ID. 비어 있으면 시작 권총. 커밋 32·33에서 채운다.</summary>
+        /// <summary>2번 칸(권총류)에 장착한 총 ID. 비어 있으면 시작 권총 (Loadout.Equip이 쓴다).</summary>
         public string secondaryGunId = string.Empty;
 
         /// <summary>파일이 손으로 고쳐졌거나 예전 형식이어도 이상한 값이 남지 않게 맞춘다.</summary>

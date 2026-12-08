@@ -58,6 +58,21 @@ namespace Allike.Economy
             return discarded;
         }
 
+        /// <summary>
+        /// 확정된 동전에서 amount만큼 쓴다. 모자라면 아무것도 하지 않고 false.
+        /// 저장은 부르는 쪽이 한다 — 구매처럼 동전과 함께 바뀌는 것(산 총 목록)을 한 번에 저장하려고.
+        /// 미확정 몫은 쓸 수 없다 (상점은 타이틀에만 있어 그때 미확정 몫은 늘 0이다).
+        /// </summary>
+        public static bool TrySpend(int amount)
+        {
+            if (amount < 0 || amount > BankedCoins) { return false; }
+            if (amount == 0) { return true; }
+
+            SaveFile.Current.coins -= amount;
+            Notify();
+            return true;
+        }
+
         /// <summary>[테스트용] 확정 몫에 바로 더하고 저장한다. 에디터 메뉴에서 쓴다.</summary>
         public static void GrantForTesting(int amount)
         {
