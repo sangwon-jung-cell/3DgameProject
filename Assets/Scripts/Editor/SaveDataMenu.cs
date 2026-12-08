@@ -1,3 +1,4 @@
+using Allike.Combat;
 using Allike.Economy;
 using UnityEditor;
 using UnityEngine;
@@ -31,6 +32,25 @@ namespace Allike.EditorTools
         {
             Wallet.GrantForTesting(TestGrantAmount);
             Debug.Log($"[저장] 동전 {TestGrantAmount}개 추가 → {Wallet.BankedCoins}");
+        }
+
+        [MenuItem(Root + "Give All Guns (Equip Best)")]
+        private static void GiveAllGuns()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:" + nameof(GunCatalog));
+            if (guids.Length == 0)
+            {
+                Debug.LogWarning("[저장] GunCatalog 에셋이 없습니다.");
+                return;
+            }
+
+            var catalog = AssetDatabase.LoadAssetAtPath<GunCatalog>(AssetDatabase.GUIDToAssetPath(guids[0]));
+            foreach (GunData gun in catalog.Guns)
+            {
+                Loadout.GrantAndEquipForTesting(catalog, gun);
+            }
+
+            Debug.Log($"[저장] 총 {catalog.Guns.Count}개를 모두 갖고 장착했습니다 (목록 뒤쪽 총이 그 칸에 남음). 다음 스테이지 시작부터 적용됩니다.\n{JsonUtility.ToJson(SaveFile.Current, true)}");
         }
 
         [MenuItem(Root + "Reset Save (Delete File)")]

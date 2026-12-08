@@ -24,6 +24,14 @@
 - 2칸만 쓴다: **1번 = 주무기**(소총·저격총 등), **2번 = 보조무기**(권총류). 3번 칼은 만들지 않는다 (스페이스 근접 할퀴기가 그 역할)
 - **처음엔 권총만** 준다 (1번 칸은 비어 있음). 소총 `Gun_Rifle`은 상점에서 사는 주무기가 된다
 - 한 칸에 하나만 장착. 상점에서 산 총 중 무엇을 들고 나갈지 고른다
+- 구현 (커밋 32):
+  - `GunData`에 `gunId`(저장용 고정 ID — 바꾸지 말 것: rifle / pistol / enemy_pistol), `slot`(`WeaponSlot` Primary/Secondary), `viewModelPrefab`(1인칭 모델), `equipDuration`(꺼내는 시간: 소총 1.0 · 권총 0.75초, 발로란트 근사)
+  - `GunCatalog`(SO, `Data/Skills/GunCatalog.asset`) = 플레이어용 총 목록 [Rifle, Pistol] + 시작 권총(Pistol). 저장 ID → GunData 찾기. 상점도 이 목록을 쓴다
+  - `Loadout`(Economy, static)이 저장 파일의 장착 ID를 읽는다. 비었거나 / 목록에 없거나 / 칸이 안 맞거나 / 갖지 않은 총이면 1번 = 없음, 2번 = 시작 권총. 시작 권총은 항상 가진 것으로 친다. `Equip`(가진 총만, 바로 저장)
+  - `PlayerGunner`가 스테이지 시작(Awake) 때 두 칸을 가득 장전해 들고, 주무기가 있으면 주무기부터 든다. 칸마다 탄을 따로 기억. 숫자키 1·2(`SelectPrimary`/`SelectSecondary` 액션) → `TrySwitchTo`: 빈 칸·같은 칸이면 무시, 재장전 취소, 꺼내는 동안 쏘기·재장전 불가, 연사 퍼짐 처음부터, 이동 배율 새 총 기준. `OnWeaponChanged(GunData)` 발행
+  - `WeaponHolder`가 처음 드는 총의 모델을 `Weapon/Mount` 아래 만들어 두고 바꿔 들면 켜고 끈다. 총마다 자세는 모델 프리팹 루트의 위치·회전. 바꿔 들면 꺼내는 시간의 60% 동안 아래 15cm·총구 30° 숙인 자세에서 올라온다. 예광선은 지금 모델의 `Muzzle`(`WeaponHolder.Muzzle`)에서
+  - HUD: 탄약 위에 `1  RIFLE` / `2  PISTOL` (`WeaponNameLabel`, `AmmoHud.weaponLabel`). GunData 이름은 영어 (TMP 한글 없음)
+  - 상점 전까지 소총 시험: 메뉴 **Allike → Save → Give All Guns (Equip Best)** (다음 스테이지 시작부터 적용). 되돌리려면 Reset Save (동전도 0이 됨)
 
 ## 저장 (게임을 껐다 켜도 유지)
 - 저장하는 것: 동전 수, 산 총 목록, 1·2번 칸에 장착한 총. 스테이지 진행은 저장하지 않는다 (켜면 항상 타이틀 → 1스테이지부터)
@@ -59,9 +67,8 @@
 | FireGun | 좌클릭 (누르고 있으면 연사) | 히트스캔 사격. 자동 소총은 누르는 동안 9.75발/초 |
 | MeleeAttack | 스페이스 | 근접 범위 공격 (할퀴기) |
 | Reload | R | 재장전 |
-| Walk | 왼쪽 Shift (누르는 동안) / 패드 왼쪽 스틱 누르기 | 걷기 (4.1m/s). 걷기 퍼짐이 적용됨 |
-
-- 무기 칸 교체(숫자키 1·2)는 커밋 32에서 추가 예정. 바꿔 들면 `SetSpeedMultiplier`도 새 총 값으로
+| Walk | 왼쪽 Shift (누르는 동안) / 패드 왼쪽 스틱 누르기 | 걷기 (빈손 4.1m/s × 총 이동 배율). 걷기 퍼짐이 적용됨 |
+| SelectPrimary / SelectSecondary | 1 / 2 | 1번 칸(주무기) / 2번 칸(권총)으로 바꿔 들기. 빈 칸이면 무시 |
 - 템플릿에 원래 있던 `Attack`(좌클릭)·`Jump`(스페이스)·`Sprint`(Shift) 액션은 같은 키를 쓰지만 코드에서 읽지 않으므로 무시해도 됨
 
 # 폴더 구조
@@ -71,17 +78,18 @@ Assets/
 │   ├── Core/       Health, IDamageable, DamageInfo(데미지량 + 부위 + 총/근접, BodyPart·DamageKind enum), FrameRateLimiter(static, 60fps 상한)
 │   ├── Player/     PlayerInputReader, PlayerMover, PlayerSkillCaster,
 │   │               PlayerGunner, PlayerStats(SO), PlayerFirstPersonView, WeaponHolder
-│   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), HitscanShooter(static), HitscanTracer, HitZone(콜라이더의 부위 표시)
+│   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), GunCatalog(SO), WeaponSlot(enum), HitscanShooter(static), HitscanTracer, HitZone(콜라이더의 부위 표시)
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyGunner, SightCone(static)
 │   ├── Camera/     FirstPersonCameraFollow
 │   ├── Stage/      StageDirector, StageOrder(static, 빌드 순서 상수)
-│   ├── Economy/    Wallet(static), SaveFile(static), SaveData, CoinSettings(SO), Coin, CoinDropper(적에 붙음)
+│   ├── Economy/    Wallet(static), SaveFile(static), SaveData, Loadout(static, 장착 총 읽기·쓰기), CoinSettings(SO), Coin, CoinDropper(적에 붙음)
 │   ├── Editor/     SaveDataMenu (에디터 전용 메뉴, `Allike.EditorTools`)
 │   └── UI/         AmmoHud, StageHud, HealthHud, CoinHud, TitleMenu (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
 ├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/(스킬·총), Economy/(CoinSettings)
 ├── Prefabs/        Player, Enemy_Grunt, MainCamera, UI, StageDirector (뒤 셋은 모든 스테이지 공용), Coin(루트에 Coin, 자식 Visual = 콜라이더 없는 원기둥 0.3m 동전, 그림자 없음)
 │                   Player·Enemy_Grunt는 자식 `Tracer`(LineRenderer + HitscanTracer)에 예광선을 둔다
-│                   Player는 자식 `Weapon`(기준점) > `Rifle`(프리미티브 소총, 판정·그림자 없음) > `Muzzle`(총구 끝)
+│                   Player는 자식 `Weapon`(기준점) > `Mount`(받침, 실행 중 총 모델이 여기 생김)
+│                   Weapons/VM_Rifle·VM_Pistol: 1인칭 총 모델 (Weapon 레이어, 콜라이더·그림자 없음, 자식 `Muzzle` = 총구 끝)
 │                   Enemy_Grunt·Player 몸은 루트에 메시·콜라이더 없이 자식 Head(구)·Body(상자)·Leg_L/R(상자), 각각 HitZone. 적만 판정 없는 Eye_L/R
 ├── Scenes/         Title, Stage1, Stage2, Stage3 (빌드 설정 0번 = 타이틀, 1번부터 스테이지 순서). 스테이지는 같은 이름 폴더에 각자의 NavMesh 에셋
 ├── Settings/       URP 설정 (PC_RPAsset·PC_Renderer. SSAO 끔, 그림자 2단계 30m)
@@ -92,7 +100,7 @@ Assets/
 └── Plugins/        MCP 플러그인
 ```
 - 네임스페이스는 Scripts 하위 폴더와 1:1 대응: `Allike.Core`, `Allike.Player`, `Allike.Combat`, `Allike.Enemy`, `Allike.CameraSystem`, `Allike.Stage`, `Allike.UI` (`Allike.Camera`는 `UnityEngine.Camera`와 충돌하므로 사용 금지)
-  - 동전·지갑·저장·상점 목록은 `Scripts/Economy/` + `Allike.Economy`. Economy는 Core만 참조하고, Stage·UI가 Economy를 참조한다
+  - 동전·지갑·저장·장착은 `Scripts/Economy/` + `Allike.Economy`. Economy는 Core·Combat만 참조하고, Stage·UI·Player가 Economy를 참조한다
 - Assembly Definition은 사용하지 않음
 
 ## 레이어
@@ -167,12 +175,12 @@ Assets/
 - **들고 있는 총**: `WeaponHolder`(Player)가 LateUpdate마다 `Weapon` 기준점을 눈 위치·`LookRotation`(고개·반동 포함)에 맞춘다. 총은 눈 기준 (0.15, -0.19, 0.42)m, 총구가 화면 중앙 쪽으로 살짝 향하게 (-2°, -3°) 기울임. 보여주기 전용
 - **쏠 때 총이 튀는 모션**: `PlayerGunner.OnFired`(한 발마다)를 `WeaponHolder`가 받아 총 모델에 킥을 더한다. 한 발에 뒤로 3.5cm·위로 0.6cm, 총구 2.5° 들림, 좌우 ±0.8°·기울기 ±2° 무작위. 연사로 쌓여도 최대 8cm·8°. 목표 킥이 빠르기 12로 0을 향해 줄고 실제 자세는 빠르기 30으로 목표를 따라감 → 탁 튀었다 스르르 복귀. 모델만 움직이고 탄 방향·화면 반동과는 무관. 값은 Player 프리팹 WeaponHolder Inspector
 - **무기 카메라**: MainCamera 자식 `WeaponCamera`(URP Overlay, cullingMask = Weapon, 근평면 0.01m, 그림자 끔, FOV 75°)가 MainCamera의 Camera Stack에 들어 있다. MainCamera cullingMask엔 Weapon이 빠져 있어 총은 무기 카메라만 맨 위에 덧그림 → 벽에 붙어도 총이 파묻히지 않음. 프리팹 고정값이고 코드로 바꾸지 않음
-- 총 모델은 지금 소총 하나(`Rifle`)뿐. 무기 칸이 생기면 총마다 모델을 바꿔 끼워야 함 (커밋 32)
+- 총 모델은 총마다 `GunData.viewModelPrefab` (지금 VM_Rifle, VM_Pistol). 위의 오프셋 (0.15, -0.19, 0.42)은 받침(`Mount`) 위치이고, 소총 기울기 (-2°, -3°)와 권총 자세(받침에서 (-0.02, 0.03, -0.06), 기울기 (-2°, -4°))는 각 프리팹 루트에 있다
 
 ## 스테이지·씬
 - 스테이지 진행은 씬마다 하나 있는 `StageDirector`가 맡는다 (씬을 넘어 살아남는 싱글톤 아님)
   - 씬 시작 시의 `EnemyBrain` 전부를 추적, 모두 죽으면 빌드 설정의 다음 씬 로드. 다음 씬이 없으면 GAME CLEAR 문구를 3초(`returnToTitleDelay`) 보여준 뒤 타이틀 씬으로 돌아감
-  - 플레이어 사망 시 현재 씬 재로드. 씬을 새로 불러오므로 HP·탄약은 가득 찬 상태로 시작. 스테이지 사이에 넘어가는 건 지갑·장착 총뿐 (커밋 30~32에서 추가)
+  - 플레이어 사망 시 현재 씬 재로드. 씬을 새로 불러오므로 HP·탄약은 가득 찬 상태로 시작. 스테이지 사이에 넘어가는 건 지갑·장착 총뿐 (둘 다 저장 파일. 장착은 스테이지마다 Awake에서 다시 읽음)
   - 스테이지 번호 = `buildIndex - StageOrder.FirstStageBuildIndex + 1` (빌드 0번은 타이틀). 새 스테이지는 씬을 만들고 빌드 설정 끝에 순서대로 추가하면 됨
 - **타이틀 화면**(`Title` 씬, 빌드 0번): `TitleMenu`가 START(→ 1스테이지)·QUIT 버튼을 코드에서 연결. 시작 시 START를 선택해 두어 Enter·패드로도 시작. 하단에 조작 안내. 씬 전용 UI라 프리팹화하지 않음. SHOP 버튼과 상점 화면이 여기 들어갈 예정 (커밋 33)
   - UI 버튼을 쓰는 씬엔 EventSystem + `InputSystemUIInputModule`(패키지의 DefaultInputActions 참조)이 필요하다. 스테이지 씬에도 같은 구성의 EventSystem이 있다
@@ -189,8 +197,8 @@ Assets/
 | CoinSettings | 머리 처치 2개 / 그 외·근접 1개, 동전 1개 = 1, 흩어짐 0.7m, 끌림 3m, 줍기 0.35m, 클리어 때 날아오는 가속 80m/s² |
 | Skill_Swing (플레이어 근접) | 데미지 15, 반경 3m, 쿨다운 0.6초 |
 | Skill_EnemyClaw (몬스터) | 데미지 8, 반경 2.2m, 쿨다운 1.2초 |
-| Gun_Rifle (지금 플레이어 총 → 상점 주무기 예정) | 발로란트 밴달 근사(이름은 Rifle). 이동 속도 80% (달리기 5.4 · 걷기 3.28). 데미지 머리 160 / 몸통 40 / 다리 34 (머리 1발, 몸통 4발, 다리 5발), 사거리 20m, 자동 9.75발/초(간격 0.1026초), 탄창 25발, 총 75발, 재장전 2.5초, 퍼짐 정지 0.25° / 걷기 ±3° / 달리기 ±15° (구간 27.5% / 65%), 반동 패턴 24발분 · 회복 20°/초, 연사 퍼짐 +0.4°/발 최대 +2.5° · 회복 0.4초. 데미지·연사·탄창·재장전은 출처 확인, 퍼짐 수치는 근사 |
-| Gun_Pistol (시작 권총 예정, 지금은 안 씀) | 이동 속도 100%. 데미지 20 (머리·다리도 20), 사거리 20m, 쿨다운 1초, 탄창 8발, 총 24발, 재장전 1.2초, 퍼짐 정지 0° / 걷기 ±3° / 달리기 ±15°. **이대로는 시작 무기로 못 씀** (적 하나에 8발, 한 스테이지 탄 24발) → 커밋 32에서 다시 잡는다 |
+| Gun_Rifle (1번 칸, 상점에서 삼) | 발로란트 밴달 근사(이름은 Rifle). 이동 속도 80% (달리기 5.4 · 걷기 3.28), 꺼내기 1.0초. 데미지 머리 160 / 몸통 40 / 다리 34 (머리 1발, 몸통 4발, 다리 5발), 사거리 20m, 자동 9.75발/초(간격 0.1026초), 탄창 25발, 총 75발, 재장전 2.5초, 퍼짐 정지 0.25° / 걷기 ±3° / 달리기 ±15° (구간 27.5% / 65%), 반동 패턴 24발분 · 회복 20°/초, 연사 퍼짐 +0.4°/발 최대 +2.5° · 회복 0.4초. 데미지·연사·탄창·재장전은 출처 확인, 퍼짐 수치는 근사 |
+| Gun_Pistol (2번 칸 시작 권총) | 발로란트 클래식 근사(2026-12-08, 수치는 공개 자료 기억값 + 근사). 반자동(누를 때마다 1발), 6.75발/초. 데미지 머리 78 / 몸통 26 / 다리 22 (머리 2발, 몸통 6발, 다리 7발), 사거리 20m(거리 감쇠 없음), 탄창 12발, **총 120발**(한 스테이지 몸통만 15마리 = 90발 + 여유. 원작 48발보다 많음 — 커밋 34 밸런스), 재장전 1.75초, 꺼내기 0.75초, 이동 100%. 퍼짐 정지 0.4° / 걷기 1.5° / 달리기 3° (권총이라 이동 중에도 관대), 연사 퍼짐 첫 발 뒤부터 +0.5°/발 최대 +2.5° · 회복 0.3초, 반동 매 발 (오른쪽 0.15°, 위 0.9°) · 회복 25°/초 |
 | Gun_EnemyPistol (몬스터) | 데미지 10 (부위 무관), 사거리 12m, 쿨다운 2초, 탄 5발(재장전 없음), 퍼짐 정지 ±4° / 걷기 ±12° / 달리기 ±25° (구간 27.5% / 65%), hitMask Default+Player |
 | Stage1 | 허브형. 60×60m, 방 5개(시작·허브·서·동·북) + 4m 복도 4개. 몬스터 7마리 (서 2 / 동 2 / 북 3). 각 지키기 4: C 서쪽 방 문 북쪽 코너, F 동쪽 방 가림벽 북쪽 끝 뒤, A 북쪽 방 문 서쪽 코너, E 북쪽 방 남동 구석(입구에서 11m 옆) |
 | Stage2 | 일직선형. 시작(남서) → 서쪽 방 → 기둥 4개 아레나 → 마지막 방(북동). 몬스터 10마리 (서 2 / 아레나 4 / 마지막 4). 각 지키기 5: C 서쪽 방 문 동쪽 코너, F 아레나 입구 남쪽 코너, D 아레나 북서 기둥 뒤, G 마지막 방 문 서쪽 코너, H 마지막 방 남쪽 벽(입구에서 11m 옆) |
@@ -220,7 +228,7 @@ Assets/
 | 30 | feat: 동전 드롭 + 빨려 들어오는 줍기 + 지갑 + 동전 HUD | [ ] 작업 완료, Play 확인 대기 |
 | 31 | feat: 지갑·보유 총 저장 (JSON 파일, 스테이지 클리어 시 확정, 사망 시 그 스테이지 몫 사라짐) | [ ] 작업 완료, Play 확인 대기 |
 | 31.5 | feat: 총 무게에 따른 이동 속도 (소총 80%) | [ ] 작업 완료, Play 확인 대기 |
-| 32 | feat: 무기 2칸 (1 주무기 / 2 권총, 숫자키 교체), 시작은 권총만, 권총 수치 다시 잡기, 총마다 모델 | [ ] |
+| 32 | feat: 무기 2칸 (1 주무기 / 2 권총, 숫자키 교체), 시작은 권총만, 권총 수치 다시 잡기, 총마다 모델 | [ ] 작업 완료, Play 확인 대기 |
 | 33 | feat: 타이틀 화면 상점 (SHOP 버튼, 총 구매·장착, 바로 저장) | [ ] |
 | 34 | chore: 가격·적 HP·탄약 밸런스 | [ ] |
 | 27 | feat: 몬스터 조준 규칙 (머리/몸통 중 어디를 노릴지) 및 난이도 재조정 | [ ] 총 구성이 바뀌므로 34 뒤로 미룸 |

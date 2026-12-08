@@ -1,3 +1,4 @@
+using Allike.Combat;
 using Allike.Player;
 using TMPro;
 using UnityEngine;
@@ -5,7 +6,7 @@ using UnityEngine;
 namespace Allike.UI
 {
     /// <summary>
-    /// 화면 구석에 남은 탄약을 "탄창 / 예비" 형태로 보여준다.
+    /// 화면 구석에 지금 든 총의 이름과 남은 탄약을 "탄창 / 예비" 형태로 보여준다.
     /// PlayerGunner의 이벤트에만 반응하므로 매 프레임 갱신하지 않는다.
     /// </summary>
     [DisallowMultipleComponent]
@@ -17,6 +18,9 @@ namespace Allike.UI
 
         [SerializeField] private PlayerGunner gunner;
         [SerializeField] private TMP_Text label;
+
+        [Tooltip("지금 든 총 이름 (예: 1 RIFLE). 비워두면 이름은 보여주지 않는다")]
+        [SerializeField] private TMP_Text weaponLabel;
 
         [Tooltip("탄창에 이 수 이하로 남으면 색이 바뀐다")]
         [Min(0)]
@@ -41,6 +45,7 @@ namespace Allike.UI
         private void OnEnable()
         {
             gunner.OnAmmoChanged += Refresh;
+            gunner.OnWeaponChanged += HandleWeaponChanged;
             Refresh();
         }
 
@@ -51,11 +56,21 @@ namespace Allike.UI
         private void Start()
         {
             Refresh();
+            HandleWeaponChanged(gunner.CurrentGun);
         }
 
         private void OnDisable()
         {
             gunner.OnAmmoChanged -= Refresh;
+            gunner.OnWeaponChanged -= HandleWeaponChanged;
+        }
+
+        private void HandleWeaponChanged(GunData gun)
+        {
+            if (weaponLabel == null) { return; }
+
+            // 칸 번호 + 이름. TMP 기본 폰트에 한글이 없어 GunData 이름은 영어로 둔다.
+            weaponLabel.text = gun != null ? $"{(int)gun.Slot + 1}  {gun.DisplayName.ToUpperInvariant()}" : string.Empty;
         }
 
         private void Refresh()

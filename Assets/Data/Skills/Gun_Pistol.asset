@@ -12,30 +12,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41e99fec551dc43ae8ba715a86c7bac5, type: 3}
   m_Name: Gun_Pistol
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Combat.GunData
-  displayName: "\uAD8C\uCD1D"
-  damage: 20
-  headDamage: 20
-  legDamage: 20
+  displayName: Pistol
+  gunId: pistol
+  slot: 1
+  viewModelPrefab: {fileID: 8815599169286305105, guid: 6dd75a206a38a4d8f84731f1591590ed, type: 3}
+  equipDuration: 0.75
+  damage: 26
+  headDamage: 78
+  legDamage: 22
   range: 20
-  cooldown: 1
+  cooldown: 0.14814815
   isAutomatic: 0
   hitMask:
     serializedVersion: 2
     m_Bits: 257
   moveSpeedMultiplier: 1
-  stationarySpreadAngle: 0
-  walkingSpreadAngle: 3
-  movingSpreadAngle: 15
+  stationarySpreadAngle: 0.4
+  walkingSpreadAngle: 1.5
+  movingSpreadAngle: 3
   accurateSpeedRatio: 0.275
   walkSpeedRatio: 0.65
-  sprayAccurateShots: 3
-  sprayGrowthPerShot: 0
-  sprayMaxExtraAngle: 0
-  sprayRecoveryTime: 0.4
-  recoilPattern: []
-  recoilRecoverySpeed: 20
-  magazineSize: 8
-  startingTotalAmmo: 24
-  reloadDuration: 1.2
+  sprayAccurateShots: 1
+  sprayGrowthPerShot: 0.5
+  sprayMaxExtraAngle: 2.5
+  sprayRecoveryTime: 0.3
+  recoilPattern:
+  - {x: 0.15, y: 0.9}
+  recoilRecoverySpeed: 25
+  magazineSize: 12
+  startingTotalAmmo: 120
+  reloadDuration: 1.75
   muzzleHeightOffset: 0
   muzzleForward: 0.6

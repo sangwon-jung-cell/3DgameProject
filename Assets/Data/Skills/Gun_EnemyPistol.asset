@@ -12,7 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41e99fec551dc43ae8ba715a86c7bac5, type: 3}
   m_Name: Gun_EnemyPistol
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Combat.GunData
-  displayName: "\uBAAC\uC2A4\uD130 \uAD8C\uCD1D"
+  displayName: Enemy Pistol
+  gunId: enemy_pistol
+  slot: 1
+  viewModelPrefab: {fileID: 0}
+  equipDuration: 0.75
   damage: 10
   headDamage: 10
   legDamage: 10

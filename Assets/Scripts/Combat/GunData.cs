@@ -10,7 +10,22 @@ namespace Allike.Combat
     [CreateAssetMenu(fileName = "GunData", menuName = "Allike/Gun Data")]
     public class GunData : ScriptableObject
     {
-        [SerializeField] private string displayName = "권총";
+        [Tooltip("화면에 보이는 이름. TMP 기본 폰트에 한글이 없어 영어로 쓴다")]
+        [SerializeField] private string displayName = "Pistol";
+
+        [Header("식별·장착")]
+        [Tooltip("저장 파일에 쓰는 고정 ID (예: rifle). 한 번 정하면 바꾸지 않는다 — 바꾸면 저장된 구매·장착 기록과 안 맞는다")]
+        [SerializeField] private string gunId = string.Empty;
+
+        [Tooltip("들어가는 칸. 1번 = 주무기(소총 등), 2번 = 보조무기(권총류)")]
+        [SerializeField] private WeaponSlot slot = WeaponSlot.Secondary;
+
+        [Tooltip("1인칭 손에 드는 모델 프리팹 (Weapon 레이어, 콜라이더·그림자 없음). 자식 'Muzzle'에서 예광선이 나간다. 루트의 위치·회전이 손에 든 자세다")]
+        [SerializeField] private GameObject viewModelPrefab;
+
+        [Tooltip("꺼내는 데 걸리는 시간 (초). 이 동안 쏘거나 재장전할 수 없다. 발로란트 근사: 소총 1.0, 권총 0.75")]
+        [Min(0f)]
+        [SerializeField] private float equipDuration = 0.75f;
 
         [Header("위력")]
         [Tooltip("몸통에 맞았을 때 데미지. 부위를 나누지 않은 대상(플레이어 캡슐)도 이 값을 받는다")]
@@ -113,6 +128,10 @@ namespace Allike.Combat
         [SerializeField] private float muzzleForward = 0.6f;
 
         public string DisplayName => displayName;
+        public string GunId => gunId;
+        public WeaponSlot Slot => slot;
+        public GameObject ViewModelPrefab => viewModelPrefab;
+        public float EquipDuration => equipDuration;
         public float Damage => damage;
         public float HeadDamage => headDamage;
         public float LegDamage => legDamage;

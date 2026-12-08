@@ -1,24 +1,29 @@
+using System.Collections.Generic;
+using Allike.Combat;
 using UnityEngine;
 
 namespace Allike.Player
 {
     /// <summary>
-    /// 들고 있는 총 모델을 눈 위치·시선(고개 위아래·반동 포함)에 맞춰 화면 오른쪽 아래에 둔다.
-    /// 보여주기만 하고 판정에는 관여하지 않는다.
-    /// 쏠 때마다 총이 뒤로 밀리고 총구가 들리는 모션(킥)을 더한다. 연사하면 킥이 쌓였다가 놓으면 제자리로 돌아온다.
-    /// 킥은 모델만 움직이며 탄 방향·화면 반동(PlayerMover)과는 따로다.
-    /// 예광선은 PlayerGunner가 이 총의 총구(muzzle)에서 그린다. 명중 판정은 그대로 눈에서 한다.
+    /// 지금 든 총의 모델을 눈 위치·시선(고개 위아래·반동 포함)에 맞춰 화면 오른쪽 아래에 둔다. 보여주기만 하고 판정에는 관여하지 않는다.
+    /// - 총 모델은 GunData.ViewModelPrefab을 처음 들 때 받침(mount) 아래에 만들어 두고, 바꿔 들면 켜고 끈다
+    /// - 바꿔 들면 총이 아래로 숙인 자세에서 올라온다 (꺼내는 시간 GunData.EquipDuration의 일부 동안)
+    /// - 쏠 때마다 총이 뒤로 밀리고 총구가 들리는 모션(킥)을 더한다. 연사하면 킥이 쌓였다가 놓으면 제자리로 돌아온다
+    /// 킥·꺼내기 모션은 받침만 움직이며 탄 방향·화면 반동(PlayerMover)과는 따로다.
+    /// 예광선은 PlayerGunner가 지금 모델의 총구(Muzzle)에서 그린다. 명중 판정은 그대로 눈에서 한다.
     /// </summary>
     [DisallowMultipleComponent]
     public class WeaponHolder : MonoBehaviour
     {
-        [Tooltip("눈 위치·시선을 따라 옮길 기준점. 총 모델은 이 자식이다")]
+        private const string MuzzleName = "Muzzle";
+
+        [Tooltip("눈 위치·시선을 따라 옮길 기준점")]
         [SerializeField] private Transform pivot;
 
-        [Tooltip("pivot 아래의 총 모델")]
-        [SerializeField] private Transform model;
+        [Tooltip("pivot 아래의 총 받침. 총 모델이 여기 붙고, 받침 위치에 자세 오프셋 + 킥 + 꺼내기 모션이 들어간다")]
+        [SerializeField] private Transform mount;
 
-        [Tooltip("눈 기준 총 위치 (m). x = 오른쪽, y = 위, z = 앞")]
+        [Tooltip("눈 기준 받침 위치 (m). x = 오른쪽, y = 위, z = 앞. 총마다 다른 자세는 각 모델 프리팹 루트에 둔다")]
         [SerializeField] private Vector3 firstPersonOffset = new Vector3(0.15f, -0.19f, 0.42f);
 
         [Header("쏠 때 총이 튀는 모션 (한 발마다)")]
@@ -49,9 +54,22 @@ namespace Allike.Player
         [Tooltip("킥이 제자리로 돌아오는 빠르기 (클수록 빨리 돌아옴)")]
         [SerializeField] private float kickReturnSpeed = 12f;
 
+        [Header("바꿔 들 때 올라오는 모션")]
+        [Tooltip("시작할 때 아래로 내려가 있는 거리 (m)")]
+        [Min(0f)]
+        [SerializeField] private float raiseDropDistance = 0.15f;
+
+        [Tooltip("시작할 때 총구가 아래로 숙여진 각도 (도)")]
+        [SerializeField] private float raisePitch = 30f;
+
+        [Tooltip("꺼내는 시간 중 올라오는 데 쓰는 비율. 나머지 시간은 든 자세로 기다린다 (아직 못 쏨)")]
+        [Range(0.1f, 1f)]
+        [SerializeField] private float raiseTimeFraction = 0.6f;
+
         private PlayerMover mover;
         private PlayerGunner gunner;
-        private Quaternion modelBaseRotation;
+        private readonly Dictionary<GunData, GameObject> models = new Dictionary<GunData, GameObject>();
+        private GameObject currentModel;
 
         /// <summary>쏠 때마다 쌓이고 서서히 0으로 줄어드는 목표 킥. 현재 킥은 이걸 빠르게 따라간다.</summary>
         private Vector3 targetKickPosition;
@@ -59,40 +77,106 @@ namespace Allike.Player
         private Vector3 kickPosition;
         private Vector3 kickEuler;
 
+        private float raiseDuration;
+        private float raiseRemaining;
+
+        /// <summary>지금 든 총 모델의 총구. 모델에 Muzzle이 없으면 null.</summary>
+        public Transform Muzzle { get; private set; }
+
         private void Awake()
         {
             mover = GetComponent<PlayerMover>();
             gunner = GetComponent<PlayerGunner>();
 
-            if (pivot == null || model == null || mover == null)
+            if (pivot == null || mount == null || mover == null)
             {
-                Debug.LogWarning($"[{nameof(WeaponHolder)}] {name}: pivot·model·PlayerMover 중 빠진 게 있어 총 모델을 움직이지 않습니다.", this);
+                Debug.LogWarning($"[{nameof(WeaponHolder)}] {name}: pivot·mount·PlayerMover 중 빠진 게 있어 총 모델을 움직이지 않습니다.", this);
                 enabled = false;
-                return;
             }
-
-            modelBaseRotation = model.localRotation;
         }
 
         private void OnEnable()
         {
-            if (gunner != null) { gunner.OnFired += HandleFired; }
+            if (gunner == null) { return; }
+
+            gunner.OnFired += HandleFired;
+            gunner.OnWeaponChanged += HandleWeaponChanged;
         }
 
         private void OnDisable()
         {
-            if (gunner != null) { gunner.OnFired -= HandleFired; }
+            if (gunner == null) { return; }
+
+            gunner.OnFired -= HandleFired;
+            gunner.OnWeaponChanged -= HandleWeaponChanged;
+        }
+
+        /// <summary>처음 든 총은 꺼내는 모션 없이 바로 보여준다 (스테이지 시작부터 들고 있던 것으로).</summary>
+        private void Start()
+        {
+            if (gunner != null) { ShowModel(gunner.CurrentGun); }
         }
 
         /// <summary>몸·고개가 Update에서 돈 뒤에 따라붙는다 (카메라와 같은 이유).</summary>
         private void LateUpdate()
         {
+            float deltaTime = Time.deltaTime;
             pivot.SetPositionAndRotation(mover.EyePosition, mover.LookRotation);
 
-            TickKick(Time.deltaTime);
+            TickKick(deltaTime);
 
-            model.localPosition = firstPersonOffset + kickPosition;
-            model.localRotation = modelBaseRotation * Quaternion.Euler(kickEuler);
+            // 꺼내기: 숙인 자세(1) → 든 자세(0). 처음엔 빠르고 끝에서 부드럽게 멈춘다.
+            raiseRemaining = Mathf.Max(0f, raiseRemaining - deltaTime);
+            float lowered = raiseDuration > 0f ? Mathf.Pow(raiseRemaining / raiseDuration, 3f) : 0f;
+
+            mount.localPosition = firstPersonOffset + kickPosition + Vector3.down * (raiseDropDistance * lowered);
+            // 로컬 x축 양수 회전 = 총구가 아래로 숙여진다.
+            mount.localRotation = Quaternion.Euler(kickEuler) * Quaternion.Euler(raisePitch * lowered, 0f, 0f);
+        }
+
+        private void HandleWeaponChanged(GunData gun)
+        {
+            ShowModel(gun);
+
+            // 새 총은 숙인 자세에서 올라온다. 쌓인 킥은 이전 총 것이니 버린다.
+            raiseDuration = gun != null ? gun.EquipDuration * raiseTimeFraction : 0f;
+            raiseRemaining = raiseDuration;
+            targetKickPosition = targetKickEuler = kickPosition = kickEuler = Vector3.zero;
+        }
+
+        /// <summary>그 총의 모델만 켠다. 처음 드는 총이면 받침 아래에 만든다 (프리팹 루트의 위치·회전 = 그 총의 자세).</summary>
+        private void ShowModel(GunData gun)
+        {
+            if (currentModel != null) { currentModel.SetActive(false); }
+            currentModel = null;
+            Muzzle = null;
+
+            if (gun == null || gun.ViewModelPrefab == null)
+            {
+                if (gun != null) { Debug.LogWarning($"[{nameof(WeaponHolder)}] {gun.DisplayName}에 1인칭 모델이 없어 빈손으로 보입니다.", this); }
+                return;
+            }
+
+            if (!models.TryGetValue(gun, out GameObject model) || model == null)
+            {
+                model = Instantiate(gun.ViewModelPrefab, mount, false);
+                model.name = gun.ViewModelPrefab.name;
+                models[gun] = model;
+            }
+
+            model.SetActive(true);
+            currentModel = model;
+            Muzzle = FindDeep(model.transform, MuzzleName);
+        }
+
+        private static Transform FindDeep(Transform root, string childName)
+        {
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name == childName) { return child; }
+            }
+
+            return null;
         }
 
         /// <summary>한 발마다 목표 킥을 더한다. 좌우·기울기는 매번 조금씩 달라 기계적으로 보이지 않게 한다.</summary>

@@ -17,6 +17,8 @@ namespace Allike.Player
         private const string ReloadActionName = "Reload";
         private const string LookActionName = "Look";
         private const string WalkActionName = "Walk";
+        private const string SelectPrimaryActionName = "SelectPrimary";
+        private const string SelectSecondaryActionName = "SelectSecondary";
 
         [Tooltip("Assets/Input/InputSystem_Actions.inputactions")]
         [SerializeField] private InputActionAsset inputActions;
@@ -28,6 +30,8 @@ namespace Allike.Player
         private InputAction reloadAction;
         private InputAction lookAction;
         private InputAction walkAction;
+        private InputAction selectPrimaryAction;
+        private InputAction selectSecondaryAction;
 
         /// <summary>입력을 읽을 준비가 됐는지. false면 에셋 연결이 빠진 것이다.</summary>
         public bool IsReady => playerMap != null;
@@ -71,6 +75,14 @@ namespace Allike.Player
         /// </summary>
         public bool IsWalkHeld => walkAction != null && walkAction.IsPressed();
 
+        /// <summary>1번 칸(주무기) 키를 이번 프레임에 눌렀는지.</summary>
+        public bool WasSelectPrimaryPressedThisFrame =>
+            selectPrimaryAction != null && selectPrimaryAction.WasPressedThisFrame();
+
+        /// <summary>2번 칸(권총) 키를 이번 프레임에 눌렀는지.</summary>
+        public bool WasSelectSecondaryPressedThisFrame =>
+            selectSecondaryAction != null && selectSecondaryAction.WasPressedThisFrame();
+
         private void Awake()
         {
             if (inputActions == null)
@@ -91,6 +103,14 @@ namespace Allike.Player
             fireGunAction = playerMap.FindAction(FireGunActionName);
             reloadAction = playerMap.FindAction(ReloadActionName);
             lookAction = playerMap.FindAction(LookActionName);
+
+            // 없으면 무기를 바꿀 수 없지만 지금 든 총으로는 싸울 수 있으므로 경고만 한다.
+            selectPrimaryAction = playerMap.FindAction(SelectPrimaryActionName);
+            selectSecondaryAction = playerMap.FindAction(SelectSecondaryActionName);
+            if (selectPrimaryAction == null || selectSecondaryAction == null)
+            {
+                Debug.LogWarning($"[{nameof(PlayerInputReader)}] '{SelectPrimaryActionName}' / '{SelectSecondaryActionName}' 액션이 없어 무기를 바꿀 수 없습니다.", this);
+            }
 
             // 없으면 항상 달리기만 한다. 이동 자체는 되므로 경고만 한다.
             walkAction = playerMap.FindAction(WalkActionName);
