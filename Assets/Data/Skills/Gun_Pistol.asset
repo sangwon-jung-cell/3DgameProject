@@ -42,7 +42,7 @@ MonoBehaviour:
   recoilSmoothTime: 0.05
   recoilRecoverySpeed: 25
   magazineSize: 12
-  startingTotalAmmo: 120
+  startingTotalAmmo: 48
   reloadDuration: 1.75
   muzzleHeightOffset: 0
   muzzleForward: 0.6
