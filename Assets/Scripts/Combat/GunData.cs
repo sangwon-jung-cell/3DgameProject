@@ -107,6 +107,11 @@ namespace Allike.Combat
                  "패턴보다 많이 쏘면 마지막 값을 반복한다. 비워 두면 반동 없음")]
         [SerializeField] private Vector2[] recoilPattern = new Vector2[0];
 
+        [Tooltip("튄 반동이 화면(과 탄 방향)에 실리는 부드러움 (초, 임계 감쇠 스프링). 이 시간에 약 60%, 두 배면 약 90%가 실린다. " +
+                 "0이면 한 프레임에 바로 튄다. 크면 부드럽지만 굼뜨다 — 연사 간격(소총 0.1초)의 절반 정도가 알맞다")]
+        [Range(0f, 0.2f)]
+        [SerializeField] private float recoilSmoothTime = 0.05f;
+
         [Tooltip("방아쇠를 놓은 뒤 쌓인 반동이 원래 시점으로 돌아오는 속도 (도/초). 연사 퍼짐 회복과 같은 때 시작한다")]
         [Min(0.1f)]
         [SerializeField] private float recoilRecoverySpeed = 20f;
@@ -158,6 +163,7 @@ namespace Allike.Combat
         public bool IsAutomatic => isAutomatic;
         public float SprayMaxExtraAngle => sprayMaxExtraAngle;
         public float RecoilRecoverySpeed => recoilRecoverySpeed;
+        public float RecoilSmoothTime => recoilSmoothTime;
 
         /// <summary>
         /// 연사에서 shotIndex번째(0부터) 발을 쏜 직후의 반동 (도). x = 오른쪽, y = 위.

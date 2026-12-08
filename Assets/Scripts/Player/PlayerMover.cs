@@ -56,8 +56,18 @@ namespace Allike.Player
         /// 총 반동으로 시선이 밀려난 양 (도). x = 오른쪽, y = 위.
         /// 마우스로 돌린 시선(몸 방향·lookPitch) 위에 따로 얹는다 → 쏘는 동안 마우스를 내려 잡을 수 있고,
         /// 놓으면 이것만 0으로 돌아온다 (반동을 잡느라 내린 만큼은 그대로 남는다).
+        /// 한 프레임에 튀지 않고 recoilTarget을 부드럽게 따라간다. 화면과 탄 방향은 이 값을 쓴다.
         /// </summary>
         private Vector2 recoilOffset;
+
+        /// <summary>반동이 결국 가야 할 곳 (도). 쏠 때 바로 더해지고 회복 때 0으로 줄어든다. recoilOffset이 이걸 따라간다.</summary>
+        private Vector2 recoilTarget;
+
+        /// <summary>recoilOffset이 recoilTarget을 따라가는 속도 (도/초, SmoothDamp용).</summary>
+        private Vector2 recoilVelocity;
+
+        /// <summary>반동이 시선에 실리는 부드러움 (초). 들고 있는 총이 정한다. 0이면 한 프레임에 바로 튄다.</summary>
+        private float recoilSmoothTime;
 
         /// <summary>살아 있는지. 죽으면 입력을 받지 않는다.</summary>
         public bool IsAlive => health == null || health.IsAlive;
@@ -124,6 +134,8 @@ namespace Allike.Player
             if (inputReader == null) { return; }
 
             float deltaTime = Time.deltaTime;
+            TickRecoil(deltaTime);
+
             // 회전을 먼저 해야 같은 프레임의 WASD가 새 정면 기준으로 움직인다.
             TurnWithMouse(inputReader.LookDelta);
             ApplyMovement(inputReader.MoveInput, inputReader.IsWalkHeld, deltaTime);
@@ -258,16 +270,41 @@ namespace Allike.Player
             if (agent != null) { agent.speed = MoveSpeed; }
         }
 
-        /// <summary>총 반동만큼 시선을 민다. PlayerGunner가 쏠 때마다 부른다.</summary>
+        /// <summary>
+        /// 반동이 시선에 실리는 부드러움(초)을 바꾼다. PlayerGunner가 총을 들 때 넣는다.
+        /// 이동 속도 배율처럼, 시선 코드는 총을 모르고 이 숫자만 안다.
+        /// </summary>
+        public void SetRecoilSmoothTime(float seconds)
+        {
+            recoilSmoothTime = Mathf.Max(0f, seconds);
+        }
+
+        /// <summary>총 반동만큼 시선을 민다. PlayerGunner가 쏠 때마다 부른다. 화면은 몇 프레임에 걸쳐 따라 올라간다.</summary>
         public void AddRecoil(Vector2 kick)
         {
-            recoilOffset += kick;
+            recoilTarget += kick;
         }
 
         /// <summary>쌓인 반동을 이만큼(도) 원래 시선 쪽으로 되돌린다. 방향은 유지하고 크기만 줄인다.</summary>
         public void RecoverRecoil(float degrees)
         {
-            recoilOffset = Vector2.MoveTowards(recoilOffset, Vector2.zero, degrees);
+            recoilTarget = Vector2.MoveTowards(recoilTarget, Vector2.zero, degrees);
+        }
+
+        /// <summary>
+        /// 실제 시선의 반동이 목표를 따라간다. 임계 감쇠 스프링(SmoothDamp)이라 넘치지 않고,
+        /// 연사 중엔 속도가 이어져 계단처럼 끊기지 않고 쭉 올라간다.
+        /// </summary>
+        private void TickRecoil(float deltaTime)
+        {
+            if (recoilSmoothTime <= 0f)
+            {
+                recoilOffset = recoilTarget;
+                recoilVelocity = Vector2.zero;
+                return;
+            }
+
+            recoilOffset = Vector2.SmoothDamp(recoilOffset, recoilTarget, ref recoilVelocity, recoilSmoothTime, Mathf.Infinity, deltaTime);
         }
 
         /// <summary>

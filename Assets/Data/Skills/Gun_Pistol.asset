@@ -17,6 +17,7 @@ MonoBehaviour:
   slot: 1
   viewModelPrefab: {fileID: 8815599169286305105, guid: 6dd75a206a38a4d8f84731f1591590ed, type: 3}
   equipDuration: 0.75
+  price: 0
   damage: 26
   headDamage: 78
   legDamage: 22
@@ -38,6 +39,7 @@ MonoBehaviour:
   sprayRecoveryTime: 0.3
   recoilPattern:
   - {x: 0.15, y: 0.9}
+  recoilSmoothTime: 0.05
   recoilRecoverySpeed: 25
   magazineSize: 12
   startingTotalAmmo: 120

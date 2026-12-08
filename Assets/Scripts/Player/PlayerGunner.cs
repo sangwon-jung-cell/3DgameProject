@@ -125,8 +125,14 @@ namespace Allike.Player
                 return;
             }
 
-            // 총을 들면 그 총의 무게만큼 느려진다 (소총 80%).
+            ApplyGunHandlingToMover();
+        }
+
+        /// <summary>든 총의 무게(이동 속도 배율)와 반동 부드러움을 이동·시선 쪽에 알린다. 이동 코드는 총을 모르고 숫자만 받는다.</summary>
+        private void ApplyGunHandlingToMover()
+        {
             mover.SetSpeedMultiplier(CurrentGun.MoveSpeedMultiplier);
+            mover.SetRecoilSmoothTime(CurrentGun.RecoilSmoothTime);
         }
 
         /// <summary>저장 파일에 장착된 총을 칸마다 가득 장전해 든다. 주무기가 있으면 주무기부터 든다.</summary>
@@ -200,7 +206,7 @@ namespace Allike.Player
             shotsInSpray = 0f;
             timeSinceLastShot = float.MaxValue;
 
-            mover.SetSpeedMultiplier(CurrentGun.MoveSpeedMultiplier);
+            ApplyGunHandlingToMover();
 
             Debug.Log($"[{nameof(PlayerGunner)}] {(int)slot + 1}번 {CurrentGun.DisplayName}으로 교체 ({CurrentGun.EquipDuration}초 꺼내기)", this);
             OnWeaponChanged?.Invoke(CurrentGun);
@@ -317,7 +323,7 @@ namespace Allike.Player
             // 움직이면서 쏘면 조준 방향 둘레로 위아래·좌우로 흔들린다 (몬스터와 같은 HitscanShooter 규칙). 연사 퍼짐은 그 위에 더해진다.
             HitscanShooter.Fire(gun, origin, aimDirection, mover.NormalizedSpeed, sprayAngle, tracer, tracerStart, out RaycastHit hit);
 
-            // 쏜 직후 시선이 패턴대로 튄다. 다음 발은 튄 시선(= 화면 중앙)으로 나간다.
+            // 쏜 직후 시선이 패턴대로 튄다 (몇 프레임에 걸쳐 부드럽게 올라감). 다음 발은 그때의 시선(= 화면 중앙)으로 나간다.
             mover.AddRecoil(gun.GetRecoilKick(shotIndex));
 
             OnFired?.Invoke();
