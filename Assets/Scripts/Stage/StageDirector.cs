@@ -129,10 +129,11 @@ namespace Allike.Stage
             RemainingEnemies = trackedEnemies.Count;
             OnRemainingEnemiesChanged?.Invoke(RemainingEnemies);
 
+            // 처음부터 몬스터가 없는 맵(지금의 숲 — 웨이브 생존으로 바꾸는 중)은 클리어 판정을 하지 않고 자유롭게 돌아다니게 둔다.
+            // 예전엔 바로 클리어 처리해서 들어가자마자 타이틀로 튕겨 나왔다.
             if (RemainingEnemies == 0)
             {
-                Debug.LogWarning($"[{nameof(StageDirector)}] 이 스테이지에 몬스터가 없습니다. 바로 클리어로 처리합니다.", this);
-                HandleAllEnemiesDefeated();
+                Debug.Log($"[{nameof(StageDirector)}] 이 맵에는 배치된 몬스터가 없어 클리어 판정을 하지 않습니다.", this);
             }
         }
 
