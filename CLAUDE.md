@@ -1,25 +1,25 @@
 # 프로젝트 개요
 - 프로젝트명: allike
 - **1인칭 슈터 + 동전·상점 성장**. 스테이지 3개를 차례로 깨는 한 바퀴(런) 동안 적을 잡아 동전을 모으고, 타이틀 화면의 상점에서 더 좋은 총을 사서 다음 바퀴를 더 강하게 시작한다
-- 흐름: 디아블로형 ARPG 슬라이스(2026-11-30 완료) → 쿼터뷰 탑다운 슈터(2026-12-01) → 1인칭 확정·쿼터뷰 삭제 + 동전·상점 방향 결정(2026-12-03) → **스테이지 3개를 없애고 안개 낀 숲 맵 하나 + 웨이브 생존으로 전환 중(2026-12-09)**. 지금 문서는 1인칭 슈터 기준이고, 탑다운·ARPG 시절 내용은 지웠다 (필요하면 git 기록 참고)
+- 흐름: 디아블로형 ARPG 슬라이스(2026-11-30 완료) → 쿼터뷰 탑다운 슈터(2026-12-01) → 1인칭 확정·쿼터뷰 삭제 + 동전·상점 방향 결정(2026-12-03) → **스테이지 3개를 없애고 안개 낀 숲 맵 하나 + 10웨이브 생존으로 전환(2026-12-09)**. 지금 문서는 1인칭 슈터 기준이고, 탑다운·ARPG 시절 내용은 지웠다 (필요하면 git 기록 참고)
 - Unity 6000.6.1f1 / URP 17.6, MacBook Air (Apple Silicon) 개발. 칩 내장 GPU이고 팬이 없어 열이 쌓이면 성능이 떨어진다 → 그래픽 설정은 가볍게 유지 (60fps 상한, SSAO 끔, 그림자 2단계 30m)
 - 1인 개발, 바이브코딩으로 진행 중
 
-# 게임 방향 (2026-12-03 확정)
-> **2026-12-09 방향 전환 중** (사용자 결정): 스테이지 개념을 없애고 맵은 숲(`Forest` 씬) 하나만 둔다. 다음 방향은 **웨이브 생존**(숲 속에서 몰려오는 적 버티기). 몬스터는 지금 하나도 배치돼 있지 않고, 웨이브 규칙·동전 확정 시점·HUD는 다음 커밋에서 정한다. 아래 "한 바퀴의 흐름"과 동전 확정 규칙은 스테이지 시절 기준이라 그때 다시 쓴다
-## 한 바퀴의 흐름 (스테이지 시절, 바뀔 예정)
+# 게임 방향 (2026-12-03 동전·상점 확정 → 2026-12-09 숲 웨이브 생존으로 전환)
+## 한 판의 흐름 (커밋 37, 2026-12-09 사용자 결정)
 1. 타이틀 화면: START / **SHOP** / QUIT. 시작 전에 상점에서 총을 사고 고를 수 있다
-2. Stage1 → Stage2 → Stage3. 적을 잡으면 동전이 떨어진다. 죽으면 그 스테이지만 다시 (HP·탄약 가득)
-3. 다 깨면 GAME CLEAR → 타이틀로 돌아옴 → 모은 동전으로 상점 → 다시 START
-- 상점은 **타이틀 화면에만** 있다. 스테이지 도중·사이에는 없다 (죽어도 타이틀로 가지 않으므로 한 바퀴 안에서는 장비가 바뀌지 않음)
+2. START → 숲(`Forest`). 3초 뒤 1웨이브. 웨이브마다 숲 가장자리 아무 데서나 적이 나와 플레이어를 쫓아온다. 적을 잡으면 동전이 떨어진다
+3. 웨이브의 적을 다 잡으면 **탄약만 가득** 채우고 8초 쉰 뒤 다음 웨이브 (HP는 회복 없음)
+4. **10웨이브를 다 깨면 승리** → 이번 판 동전 확정·저장 → 타이틀. **중간에 죽으면 이번 판 동전은 전부 사라지고** 타이틀로 (중간에 나가기는 없음 — 사용자 결정)
+- 상점은 **타이틀 화면에만** 있다. 한 판 도중엔 장비가 바뀌지 않는다
 
 ## 동전
 - 적을 처치하면 그 자리 바닥에 동전이 떨어지고, 플레이어가 가까이 가면 빨려 들어온다
 - 개수는 **막타가 맞은 부위**로 정한다: 머리 2개 / 몸통·다리·근접 1개
 - 구현 (커밋 30): 적의 `CoinDropper`가 `Health.OnDied`에서 `Health.LastHit`을 보고 `CoinSettings.GetCoinCount`만큼 `Coin` 프리팹을 만든다. 동전은 죽은 자리 둘레 0.42~0.7m의 NavMesh 위로 포물선을 그리며 튀고(0.45초), 바닥 0.25m 위에서 돌며 떠 있다가, 플레이어 가슴이 3m 안에 오면 가속하며 날아와(4m/s에서 시작, 30m/s², 최고 25m/s) 0.35m 안에 닿으면 `Wallet`에 들어간다. 콜라이더가 없어 사격·이동 판정에 끼지 않는다
-- **스테이지를 깨는 순간 바닥에 남은 동전은 바로 지갑에 들어간다** (`Coin.CollectAllRemaining`, `StageDirector`가 부름). 2~3초 뒤 씬이 바뀌어 주우러 갈 시간이 없기 때문. 날아오는 모습만 보여주고 씬이 바뀌면 사라진다. `CoinDropper`는 OnEnable에서, `StageDirector`는 Start에서 `OnDied`를 구독해서 마지막 적의 동전도 이 목록에 들어 있다
-- `Wallet`(static)은 확정 몫(`BankedCoins` = 저장 파일의 coins)과 이번 스테이지 미확정 몫(`PendingCoins`)을 나눈다. 화면엔 둘의 합(`Coins`). 줍기 → 미확정, 클리어(`StageDirector`) → `ConfirmStage`로 확정·저장, 사망 → `DiscardPending`. 스테이지 `Awake`에서도 미확정을 한 번 더 비운다. 죽은 뒤엔 동전이 빨려 오지 않는다 (버린 뒤 또 들어오지 않게)
-- 한 바퀴에 적이 7 + 10 + 15 = 32마리라 동전은 32개(전부 몸통) ~ 64개(전부 머리)
+- **웨이브를 깨는 순간 바닥에 남은 동전은 바로 지갑(미확정)에 들어간다** (`Coin.CollectAllRemaining`, `WaveDirector`가 부름). 줍느라 쉬는 시간을 다 쓰지 않게. `CoinDropper`는 OnEnable에서, `WaveDirector`는 적을 만든 직후 `OnDied`를 구독해서 마지막 적의 동전도 이 목록에 들어 있다
+- `Wallet`(static)은 확정 몫(`BankedCoins` = 저장 파일의 coins)과 이번 판 미확정 몫(`PendingCoins`)을 나눈다. 화면엔 둘의 합(`Coins`). 줍기 → 미확정, 승리(10웨이브 클리어) → `ConfirmPending`으로 확정·저장, 사망 → `DiscardPending`. 숲 `WaveDirector.Awake`에서도 미확정을 한 번 비운다. 죽은 뒤엔 동전이 빨려 오지 않는다 (버린 뒤 또 들어오지 않게)
+- 한 판(10웨이브)에 적이 4 + 6 + … + 22 = 130마리라 동전은 130개(전부 몸통) ~ 260개(전부 머리). 상점 가격(소총 80)은 스테이지 시절(한 바퀴 32~64개) 기준이라 다시 맞춰야 함
 
 ## 무기 칸
 - 2칸만 쓴다: **1번 = 주무기**(소총·저격총 등), **2번 = 보조무기**(권총류). 3번 칼은 만들지 않는다 (스페이스 근접 할퀴기가 그 역할)
@@ -48,15 +48,15 @@
   - 처음 `SaveFile.Current`를 읽을 때 불러오고, `Save()` 때만 쓴다. 임시 파일에 쓴 뒤 바꿔 끼워 쓰는 도중 꺼져도 이전 저장이 안 깨짐. 읽기 실패하면 원본을 `save.json.corrupt`로 남기고 새로 시작
   - Play를 시작할 때마다 캐시를 비워 파일에서 다시 읽는다 (껐다 켠 것과 같게. Play 들어갈 때 도메인을 다시 불러오지 않는 설정이라 필요)
   - 테스트 메뉴 **Allike → Save**: Log Save Contents / Reveal Save File / Add 100 Coins / Reset Save (Delete File, 확인 창 있음). `Assets/Scripts/Editor/SaveDataMenu.cs`(`Allike.EditorTools`, 에디터 전용)
-- 동전 확정 시점: 스테이지 안에서 주운 동전은 **그 스테이지를 깨야 확정·저장**된다. 죽으면 그 스테이지에서 주운 동전은 사라진다 (죽고 다시 잡기로 무한히 버는 것 방지). 스테이지 도중에 게임을 끄면 그 스테이지 몫만 사라진다
+- 동전 확정 시점: 한 판에서 주운 동전은 **10웨이브를 다 깨야 확정·저장**된다. 죽거나 도중에 게임을 끄면 이번 판 몫은 전부 사라진다
 - 상점에서 사거나 장착을 바꾸면 바로 저장 (구매는 동전·산 총·장착을 한 번에 씀)
 - 알려진 허점: 1스테이지만 깨고 끄기를 반복해도 동전이 쌓인다. 정상 플레이와 버는 속도가 같아서 막지 않는다
 
 ## 넣지 않는 것
 - 레벨·경험치·스킬 트리. 성장은 돈 + 총 구매뿐
-- 한 바퀴 도중 탄약 보충 (스테이지마다 씬을 새로 불러와서 탄약은 스테이지 시작 때 가득)
+- 싸우는 도중 탄약 보충 (탄은 웨이브 사이 쉬는 시간에만 가득 채움 — `PlayerGunner.RefillAllAmmo`). HP 회복도 없음
 - 애니메이션 (프리미티브 도형으로 진행), 오디오, VFX (SkillData에 이펙트 프리팹 슬롯만 비워둠)
-- 게임 매니저 싱글톤, 오브젝트 풀링, 스포너 (몬스터는 씬에 직접 배치) — 웨이브 생존으로 가면 스포너는 다시 정해야 함
+- 게임 매니저 싱글톤, 오브젝트 풀링 (웨이브 적은 `WaveDirector`가 그때그때 Instantiate하고 죽으면 Destroy. 동시에 최대 8마리라 풀링 없이 충분)
 - 앉기·점프 (평평한 맵)
 
 # 환경
@@ -90,12 +90,12 @@ Assets/
 │   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), GunCatalog(SO), WeaponSlot(enum), HitscanShooter(static), HitscanTracer, HitZone(콜라이더의 부위 표시)
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyGunner, SightCone(static)
 │   ├── Camera/     FirstPersonCameraFollow
-│   ├── Stage/      StageDirector, StageOrder(static, 빌드 순서 상수)
+│   ├── Stage/      WaveDirector(한 판 진행), WaveSettings(SO), EdgeSpawnPicker(static, 나올 자리), StageOrder(static, 빌드 순서 상수). 폴더·네임스페이스 이름은 스테이지 시절 그대로 둠
 │   ├── Economy/    Wallet(static), SaveFile(static), SaveData, Loadout(static, 장착 총 읽기·쓰기), GunShop(static, 구매 규칙), CoinSettings(SO), Coin, CoinDropper(적에 붙음)
 │   ├── Editor/     SaveDataMenu (에디터 전용 메뉴, `Allike.EditorTools`)
-│   └── UI/         AmmoHud, StageHud, HealthHud, CoinHud, TitleMenu, ShopMenu, ShopRow (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
-├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/(스킬·총), Economy/(CoinSettings)
-├── Prefabs/        Player, Enemy_Grunt, MainCamera, UI, StageDirector, Coin(루트에 Coin, 자식 Visual = 콜라이더 없는 원기둥 0.3m 동전, 그림자 없음)
+│   └── UI/         AmmoHud, WaveHud, HealthHud, CoinHud, TitleMenu, ShopMenu, ShopRow (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
+├── Data/           SO 인스턴스(.asset) — Player/, Enemy/, Skills/(스킬·총), Economy/(CoinSettings), Stage/(WaveSettings)
+├── Prefabs/        Player, Enemy_Grunt(웨이브 적), MainCamera, UI, WaveDirector(커밋 37에 StageDirector에서 이름 바꿈, GUID 같음), Coin(루트에 Coin, 자식 Visual = 콜라이더 없는 원기둥 0.3m 동전, 그림자 없음)
 │                   Forest/: 숲 프리팹 Tree_Pine·Tree_Broadleaf·Bush·Rock_Low·Rock_Tall·Log + Meshes/Mesh_Cone(침엽수 잎용 10각 원뿔, 밑면 반지름 1·높이 1)
 │                   Player·Enemy_Grunt는 자식 `Tracer`(LineRenderer + HitscanTracer)에 예광선을 둔다
 │                   Player는 자식 `Weapon`(기준점) > `Mount`(받침, 실행 중 총 모델이 여기 생김)
@@ -159,7 +159,7 @@ Assets/
 - **이동 반지름 0.3**: NavMesh 굽기용 에이전트 타입 Humanoid(`ProjectSettings/NavMeshAreas.asset`)와 Player·Enemy_Grunt의 NavMeshAgent 반지름이 모두 0.3. 벽에서 0.3~0.4m까지 붙고, 플레이어 몸 막기 SphereCast도 이 반지름이라 적과 중심 0.5m까지 붙음. 굽기 높이·경사는 2m, 45°
 
 ## 몬스터 AI
-- **지금 숲 맵엔 몬스터가 하나도 없다** (2026-12-09 사용자 결정으로 모두 지움). 아래 AI 코드·Enemy_Grunt 프리팹은 웨이브 생존에서 다시 쓸 예정
+- **몬스터는 씬에 배치하지 않고 웨이브로만 나온다** (`WaveDirector`가 `Enemy_Grunt`를 Instantiate). 나오자마자 `EnemyBrain.Alert()`로 맞았을 때와 같은 경계 상태가 되어 시야와 상관없이 끝까지 쫓아온다. 아래 순찰·발견·각 지키기는 코드엔 남아 있지만 웨이브 적은 쓰지 않는다
 - `EnemyBrain` 단일 상태 머신: Patrol → Chase → Attack → Dead
 - **순찰(Patrol)**: 무작위 방향으로 `PatrolLegDuration`(2초)씩 느리게 걷고 방향을 바꾸기를 반복 (멈춤 없음). 목적지는 '순찰 속도 × 2초' 앞이고 `NavMesh.Raycast`로 벽 앞까지 자름. 벽에 바로 막히는 방향은 최대 8번 다시 뽑음. 배치 위치(`Start`에서 NavMesh 위로 잡음)에서 `PatrolLeashRadius`(6m)보다 멀어지면 다음 방향은 배치 위치 쪽 ±60° 안에서 뽑음 (실측 평균 4.3m, 최대 8.4m). 첫 구간 길이는 무작위라 모두 같은 박자로 돌지 않음. 추적을 포기하면 순찰로 복귀해 서서히 배치 위치로 돌아옴
 - **발견**: 눈앞 부채꼴 시야만 (`SightCone`: 거리 20m + 시야각 135° + 벽에 가리지 않음). 순찰 중엔 걷는 방향이 시선이라 등 뒤로 몰래 접근 가능. 시선은 `EnemyStats.SightMask`(Default+Player)로 판정해서 다른 몬스터 뒤의 플레이어도 보임
@@ -206,17 +206,25 @@ Assets/
 - 성능 (에디터 Play, 빈터 가운데): 58.8fps(60 상한), 가장 느린 프레임 24ms, 드로우콜 약 1640 · SetPass 36 · 그림자 캐스터 349
 - 다시 굽기: MCP로 `surface.BuildNavMesh()` → 기존 `Assets/Scenes/Forest/NavMesh-Level.asset` 삭제 → 같은 경로에 `AssetDatabase.CreateAsset` → `surface.navMeshData`에 다시 넣고 씬 저장
 
-## 스테이지·씬 (스테이지 시절 구조, 웨이브 생존에서 바뀔 예정)
-- 스테이지 진행은 씬마다 하나 있는 `StageDirector`가 맡는다 (씬을 넘어 살아남는 싱글톤 아님)
-  - **씬 시작 때 몬스터가 0마리면 클리어 판정을 하지 않는다** (2026-12-09. 예전엔 바로 GAME CLEAR → 타이틀로 튕겼음). 지금 숲이 이 상태라 HUD는 `STAGE 1 / 1`, `ENEMIES 0`으로 나온다
-  - 씬 시작 시의 `EnemyBrain` 전부를 추적, 모두 죽으면 빌드 설정의 다음 씬 로드. 다음 씬이 없으면 GAME CLEAR 문구를 3초(`returnToTitleDelay`) 보여준 뒤 타이틀 씬으로 돌아감
-  - 플레이어 사망 시 현재 씬 재로드. 씬을 새로 불러오므로 HP·탄약은 가득 찬 상태로 시작. 스테이지 사이에 넘어가는 건 지갑·장착 총뿐 (둘 다 저장 파일. 장착은 스테이지마다 Awake에서 다시 읽음)
-  - 스테이지 번호 = `buildIndex - StageOrder.FirstStageBuildIndex + 1` (빌드 0번은 타이틀). 새 스테이지는 씬을 만들고 빌드 설정 끝에 순서대로 추가하면 됨
-- **타이틀 화면**(`Title` 씬, 빌드 0번): `TitleMenu`가 START(→ 1스테이지)·SHOP(→ 상점 화면)·QUIT 버튼을 코드에서 연결. 시작 시 START를 선택해 두어 Enter·패드로도 시작. 하단에 조작 안내. 씬 전용 UI라 프리팹화하지 않음
+## 웨이브 진행 (커밋 37)
+- 숲 씬의 `WaveDirector`(공용 프리팹, 씬을 넘어 살아남는 싱글톤 아님)가 한 판을 맡는다. 규칙 숫자는 `WaveSettings`(`Data/Stage/WaveSettings.asset`)
+  - 단계(`Phase`): Starting(숲에 들어와 3초) → Fighting → Break(8초) → Fighting … → Victory / Defeated
+  - Fighting: 웨이브 n의 적 수 = 4 + 2×(n-1) (1웨이브 4, 10웨이브 22). 1.5초마다 한 마리씩, 숲에 동시에 최대 8마리. 자리를 못 찾으면 쿨다운을 쓰지 않고 다음 프레임에 다시. 남은 적(`RemainingEnemies`) = 아직 안 나온 적 + 살아 있는 적
+  - 웨이브 클리어: 바닥 동전 끌어오기 → 마지막 웨이브면 승리, 아니면 `PlayerGunner.RefillAllAmmo()`(두 칸 모두 처음처럼 가득, 재장전 취소) 후 Break
+  - 승리: `Wallet.ConfirmPending()`으로 확정·저장 → 4초 뒤 타이틀. 사망: `Wallet.DiscardPending()` → 3초 뒤 타이틀 (씬 재시작 아님)
+  - 적은 `Enemies`(실행 중에 만드는 빈 오브젝트) 아래 `Enemy_Grunt_W{웨이브}_{번호}` 이름으로 생긴다
+- **나올 자리** (`EdgeSpawnPicker`): 정사각형 맵(반폭 50m)의 네 변 중 하나에서 안쪽 1.5~6m 띠의 무작위 점 → NavMesh 위로 (반경 2m) → 플레이어에게서 30m 이상 → 플레이어가 보는 방향 ±50°는 25번째 시도까지 피함 → **플레이어까지 NavMesh 길이 이어져야**(PathComplete) 통과. 40번 시도. 길이 끊긴 나무 틈에서 나오면 갇혀서 웨이브가 영영 안 끝나기 때문
+- 이벤트: `OnWaveStarted(n)`, `OnRemainingEnemiesChanged(n)`, `OnCountdownChanged(초)`(1초 단위, 0 = 끝), `OnWaveCleared(n)`, `OnVictory(확정 동전)`, `OnPlayerDied(잃은 동전)`
+- HUD (`WaveHud`, UI 프리팹 루트 — StageHud에서 이름만 바꿔 GUID 같음, 텍스트 오브젝트 이름은 아직 `StageStatusLabel`·`StageBannerLabel`):
+  - 좌상단: 싸울 땐 `WAVE 3 / 10` + `ENEMIES 7`, 쉬는 동안엔 다음 웨이브 번호 + `STARTS IN 5`
+  - 중앙 알림: `WAVE 3`(흰색 1.5초) / `WAVE 3 CLEAR` + 작게 `AMMO REFILLED`(초록 2.5초) / `VICTORY` + `+N COINS SAVED`(노랑, 계속) / `YOU DIED` + `WAVE 3 - N COINS LOST`(빨강, 계속)
+- `StageOrder`: `TitleBuildIndex` 0, `GameBuildIndex` 1(숲). START와 끝난 뒤 돌아가기가 이 값을 쓴다
+- 시험할 때: 승리는 `CurrentWave`(private set)를 리플렉션으로 9로 바꾸면 다음이 마지막 웨이브. 승리하면 저장 파일 동전이 바뀌므로 시험 전에 save.json을 백업했다가 되돌린다
+- **타이틀 화면**(`Title` 씬, 빌드 0번): `TitleMenu`가 START(→ 숲)·SHOP(→ 상점 화면)·QUIT 버튼을 코드에서 연결. 시작 시 START를 선택해 두어 Enter·패드로도 시작. 하단에 조작 안내. 씬 전용 UI라 프리팹화하지 않음
   - 구조: `TitleUI`(Canvas, TitleMenu) > `MainMenu`(제목·버튼 3개·조작 안내) / `ShopPanel`(ShopMenu, 꺼진 채 저장, `RowList` > `RowTemplate`(꺼짐) + `BackButton`) / `CoinLabel`
-  - UI 버튼을 쓰는 씬엔 EventSystem + `InputSystemUIInputModule`(패키지의 DefaultInputActions 참조)이 필요하다. 스테이지 씬에도 같은 구성의 EventSystem이 있다
-- HUD 배치 (UI 프리팹, 1920×1080 기준): 좌상단 스테이지·남은 적 / 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 탄약 / 중앙 조준점·클리어·사망 배너. HP 막대는 스프라이트 없이 채움 RectTransform의 `anchorMax.x`를 HP 비율로 줄임. 우상단 HP 막대 아래 `COINS n`(노랑, `CoinLabel` + `CoinHud`, 늘 때 0.15초 동안 1.25배로 커졌다 돌아옴)
-- 카메라·UI·StageDirector는 공용 프리팹. 씬 오브젝트를 가리키는 참조(카메라→플레이어, HUD→플레이어/StageDirector)는 프리팹에 저장할 수 없어 비워두고, 각 스크립트가 Awake에서 태그·타입으로 찾는다
+  - UI 버튼을 쓰는 씬엔 EventSystem + `InputSystemUIInputModule`(패키지의 DefaultInputActions 참조)이 필요하다. 숲 씬에도 같은 구성의 EventSystem이 있다
+- HUD 배치 (UI 프리팹, 1920×1080 기준): 좌상단 웨이브·남은 적 / 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 탄약 / 중앙 조준점·웨이브 알림 배너. HP 막대는 스프라이트 없이 채움 RectTransform의 `anchorMax.x`를 HP 비율로 줄임. 우상단 HP 막대 아래 `COINS n`(노랑, `CoinLabel` + `CoinHud`, 늘 때 0.15초 동안 1.25배로 커졌다 돌아옴)
+- 카메라·UI·WaveDirector는 공용 프리팹. 씬 오브젝트를 가리키는 참조(카메라→플레이어, HUD→플레이어/WaveDirector)는 프리팹에 저장할 수 없어 비워두고, 각 스크립트가 Awake에서 태그·타입으로 찾는다
 - 맵 씬을 새로 만들 땐: 기존 씬 복사 → **NavMeshSurface의 navMeshData를 먼저 null로 끊고** 굽기 (끊지 않으면 Bake가 원본 씬의 NavMesh 에셋을 지울 수 있음) → 빌드 설정에 추가
   - 굽기 설정(에이전트 반지름 등)을 바꿔 기존 맵을 다시 구울 땐 MCP로 `surface.BuildNavMesh()` 후 같은 경로에 `AssetDatabase.CreateAsset` (기존 에셋 삭제 후). 같은 경로라 GUID가 유지돼 씬 참조가 안 바뀐다
 
@@ -225,6 +233,7 @@ Assets/
 |---|---|
 | PlayerStats | HP 100, 달리기 6.75 · 걷기 4.1 (빈손 기준, 들고 있는 총의 이동 배율을 곱함), 가속 67.5 · 감속 42, 눈높이 +0.7m, 마우스 감도 0.12°/px. 출발 0.1초, 정지 0.167초, 좌↔우 전환 0.27초 (회전 속도 1080°/s는 NavMeshAgent에만 넣고 실제 몸 회전엔 안 씀. StoppingDistance는 미사용) |
 | EnemyStats_Grunt | HP 150 (소총 몸통 4발, 근접 10번), 추적 속도 4.3, 순찰 1.6m/s · 2초마다 무작위 방향 · 배회 반경 6m, 시야 20m · 135° / 포기 25m / 사격 정지 10m / 사격 시작 12m(`fireRange`) / 근접 정지 2m, 경로갱신 0.2초, 소멸 0.4초 |
+| WaveSettings | 10웨이브, 적 수 4 + 2×(n-1) (총 130), 동시에 최대 8, 1.5초마다 1마리, 첫 웨이브까지 3초, 쉬는 시간 8초, 승리 후 4초·사망 후 3초 뒤 타이틀, 맵 반폭 50m, 가장자리 안쪽 1.5~6m에서 등장, 플레이어에게서 30m 이상, 시야 ±50° 피함 |
 | CoinSettings | 머리 처치 2개 / 그 외·근접 1개, 동전 1개 = 1, 흩어짐 0.7m, 끌림 3m, 줍기 0.35m, 클리어 때 날아오는 가속 80m/s² |
 | Skill_Swing (플레이어 근접) | 데미지 15, 반경 3m, 쿨다운 0.6초 |
 | Skill_EnemyClaw (몬스터) | 데미지 8, 반경 2.2m, 쿨다운 1.2초 |
@@ -271,8 +280,9 @@ Assets/
 ## 지금: 숲 + 웨이브 생존으로 전환 (2026-12-09 사용자 결정)
 | # | 커밋 | 상태 |
 |---|---|---|
-| 36 | feat: 숲 맵 하나로 (Stage1 → Forest 100×100 안개 숲, Stage2·3 삭제, 몬스터 제거, 몬스터 0마리면 클리어 안 함) | [ ] 작업 완료, Play 확인 대기 |
-| 37 | 웨이브 생존 규칙 (스포너·웨이브·동전 확정 시점·HUD) | [ ] 방향 정하는 중 |
+| 36 | feat: 숲 맵 하나로 (Stage1 → Forest 100×100 안개 숲, Stage2·3 삭제, 몬스터 제거, 몬스터 0마리면 클리어 안 함) | [x] 👌 |
+| 37 | feat: 10웨이브 생존 (가장자리에서 적 등장, 웨이브 사이 탄약만 보충, 승리해야 동전 확정, WAVE HUD) | [ ] 작업 완료, Play 확인 대기 |
+| 38 | 웨이브 밸런스 (적 수·HP·탄·상점 가격) | [ ] 37 Play 피드백 뒤 |
 
 ## 열린 항목
 - **상점에서 팔 총 목록과 가격** (커밋 35): 지금 있는 총은 소총·권총뿐이라 소총을 사면 동전 쓸 곳이 없다. 저격총·더 센 권총·기관단총 등 몇 개를 더 만들지 정하고, 가격은 한 바퀴 32~64개 기준으로 다시 맞춘다
@@ -282,7 +292,9 @@ Assets/
 - 난이도: 마지막 "쉽다" 피드백(2026-12-01)은 몬스터 사격·순찰·시야와 1인칭 이전 것이라 다시 봐야 함. 조절 손잡이: `Gun_EnemyPistol`(데미지·퍼짐·쿨다운·탄 수), `EnemyStats_Grunt`(시야·사격 거리·속도·HP), 몬스터 수, 플레이어 HP
 - 몬스터는 탄이 남아 있어도 2m 안으로 붙으면 근접을 같이 한다 (사용자 이의 없음). '탄 소진 후에만 근접'으로 바꿀지는 미정
 - 체감 피드백 대기 중: 몬스터 이동속도 4.3
-- **웨이브 생존으로 가면서 정할 것** (커밋 37): 적이 어디서 나오나(오솔길 끝 4곳 등), 웨이브 구성·끝나는 조건, 동전 확정 시점(지금은 스테이지 클리어 때만 확정 — 숲에선 클리어가 없어 주운 동전이 확정되지 않음), HUD(`STAGE 1 / 1`·`ENEMIES 0` 자리), 상점이 타이틀에만 있는 규칙 유지 여부
+- **웨이브 밸런스** (커밋 38): 한 판 130마리 · 동전 130~260개인데 소총 가격 80은 스테이지 시절 기준. 탄은 웨이브마다 소총 75 + 권총 48 = 123발이라 10웨이브(22마리, 소총 몸통 88발)는 머리를 섞어야 빠듯. 권총만이면 48발로 5웨이브(12마리)부터 몸통만으론 부족. 적 HP 150, 동시 8마리, HP 회복 없음 — 체감 피드백 대기
+- 웨이브 적이 길이 있는데도 어딘가에 끼어 안 오면 웨이브가 안 끝남 (등장 때 길 검사는 함). 생기면 오래 안 죽은 적을 다시 옮기는 안전장치 검토
+- 최고 기록(몇 웨이브까지 갔나) 저장·표시는 아직 없음
 - 숲 드로우콜 약 1640: 지금은 60fps지만 맥북 에어 발열이 쌓이면 떨어질 수 있음. 무거우면 배경 나무를 줄이거나 잎 그림자를 끄기
 
 # 기타 참고사항

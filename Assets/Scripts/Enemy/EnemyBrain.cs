@@ -478,19 +478,26 @@ namespace Allike.Enemy
         }
 
         /// <summary>
+        /// 시야·거리와 무관하게 플레이어 위치를 알고 끝까지 쫓게 한다 (맞았을 때와 같은 상태).
+        /// 웨이브로 나온 적(WaveDirector)이 나오자마자 부른다.
+        /// </summary>
+        public void Alert()
+        {
+            if (State == EnemyState.Dead) { return; }
+
+            isAlerted = true;
+            if (holdsAngle && target != null) { lastKnownTargetPosition = target.position; }
+            if (State == EnemyState.Patrol) { EnterState(EnemyState.Chase); }
+        }
+
+        /// <summary>
         /// 맞으면 시야·거리와 무관하게 추적을 시작한다.
         /// 이게 없으면 시야 밖(등 뒤·먼 거리)에서 총으로 일방적으로 저격할 수 있다.
         /// </summary>
         private void HandleDamaged(float amount)
         {
-            if (State == EnemyState.Dead) { return; }
-
-            isAlerted = true;
-
-            // 각을 지키는 몬스터도 어디서 맞았는지는 안다. 그쪽으로 돌아선다.
-            if (holdsAngle && target != null) { lastKnownTargetPosition = target.position; }
-
-            if (State == EnemyState.Patrol) { EnterState(EnemyState.Chase); }
+            // 각을 지키는 몬스터도 어디서 맞았는지는 안다 (Alert가 그쪽으로 돌려세운다).
+            Alert();
         }
 
         private void HandleDied()

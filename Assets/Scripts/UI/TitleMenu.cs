@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Allike.UI
 {
     /// <summary>
-    /// 게임을 켜면 처음 나오는 타이틀 화면. START는 1스테이지를 불러오고, SHOP은 상점(ShopMenu)을 열고, QUIT는 게임을 끈다.
+    /// 게임을 켜면 처음 나오는 타이틀 화면. START는 숲 맵(웨이브 생존)을 불러오고, SHOP은 상점(ShopMenu)을 열고, QUIT는 게임을 끈다.
     /// 상점이 열려 있는 동안엔 메인 메뉴(mainMenuRoot)를 숨긴다.
     /// 버튼 연결은 코드에서 한다 (인스펙터의 OnClick 목록은 비워 둔다).
     /// 문구는 영어로 둔다 — 현재 TMP 기본 폰트(LiberationSans)에 한글 글리프가 없다.
@@ -77,9 +77,9 @@ namespace Allike.UI
 
         private void StartGame()
         {
-            if (SceneManager.sceneCountInBuildSettings <= StageOrder.FirstStageBuildIndex)
+            if (SceneManager.sceneCountInBuildSettings <= StageOrder.GameBuildIndex)
             {
-                Debug.LogError($"[{nameof(TitleMenu)}] 빌드 설정에 스테이지 씬이 없습니다 (buildIndex {StageOrder.FirstStageBuildIndex}).", this);
+                Debug.LogError($"[{nameof(TitleMenu)}] 빌드 설정에 게임(숲) 씬이 없습니다 (buildIndex {StageOrder.GameBuildIndex}).", this);
                 return;
             }
 
@@ -87,7 +87,7 @@ namespace Allike.UI
             startButton.interactable = false;
             shopButton.interactable = false;
             quitButton.interactable = false;
-            SceneManager.LoadScene(StageOrder.FirstStageBuildIndex);
+            SceneManager.LoadScene(StageOrder.GameBuildIndex);
         }
 
         private void QuitGame()

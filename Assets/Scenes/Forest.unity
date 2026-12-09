@@ -80760,7 +80760,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8313299059817073540, guid: 696f8d8347a654fd58c5bf3ab2068681, type: 3}
       propertyPath: m_Name
-      value: StageDirector
+      value: WaveDirector
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -80775,6 +80775,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1393455005350872493, guid: d9b06b12e727b4ce1a8f16f91433b41a, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 3438015218
+      objectReference: {fileID: 0}
+    - target: {fileID: 1393455005350872493, guid: d9b06b12e727b4ce1a8f16f91433b41a, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 4101826764986776801, guid: d9b06b12e727b4ce1a8f16f91433b41a, type: 3}
       propertyPath: m_Pivot.x
       value: 0
@@ -80858,6 +80866,22 @@ PrefabInstance:
     - target: {fileID: 7101275482143771014, guid: d9b06b12e727b4ce1a8f16f91433b41a, type: 3}
       propertyPath: m_Name
       value: UI
+      objectReference: {fileID: 0}
+    - target: {fileID: 7605145922558583954, guid: d9b06b12e727b4ce1a8f16f91433b41a, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4293653234
+      objectReference: {fileID: 0}
+    - target: {fileID: 7605145922558583954, guid: d9b06b12e727b4ce1a8f16f91433b41a, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 8138954588191987784, guid: d9b06b12e727b4ce1a8f16f91433b41a, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4283224575
+      objectReference: {fileID: 0}
+    - target: {fileID: 8138954588191987784, guid: d9b06b12e727b4ce1a8f16f91433b41a, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

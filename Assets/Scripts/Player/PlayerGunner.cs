@@ -138,6 +138,26 @@ namespace Allike.Player
             mover.SetRecoilSmoothTime(CurrentGun.RecoilSmoothTime);
         }
 
+        /// <summary>
+        /// 든 총 모두의 탄을 처음처럼 가득 채운다 (탄창 + 예비). 웨이브 사이 쉬는 시간에 WaveDirector가 부른다.
+        /// 재장전 중이었으면 취소한다 (이미 가득 찼으니). 죽었으면 아무것도 하지 않는다.
+        /// </summary>
+        public void RefillAllAmmo()
+        {
+            if (health != null && !health.IsAlive) { return; }
+
+            foreach (SlotState state in slots)
+            {
+                if (state == null) { continue; }
+
+                state.Magazine = Mathf.Min(state.Gun.MagazineSize, state.Gun.StartingTotalAmmo);
+                state.Reserve = state.Gun.StartingTotalAmmo - state.Magazine;
+            }
+
+            reloadRemaining = 0f;
+            OnAmmoChanged?.Invoke();
+        }
+
         /// <summary>저장 파일에 장착된 총을 칸마다 가득 장전해 든다. 주무기가 있으면 주무기부터 든다.</summary>
         private void LoadEquippedGuns()
         {

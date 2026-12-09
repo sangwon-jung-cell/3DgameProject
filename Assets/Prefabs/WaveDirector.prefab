@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 6452892246212519084}
   - component: {fileID: 1778507476532420570}
   m_Layer: 0
-  m_Name: StageDirector
+  m_Name: WaveDirector
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -44,6 +44,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b164c70aeb599465993bca3b0cf370be, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Stage.StageDirector
-  nextStageDelay: 2
-  returnToTitleDelay: 3
-  restartDelay: 2
+  settings: {fileID: 11400000, guid: d62ad9ab5b72d4669bfde66d0bb4238d, type: 2}

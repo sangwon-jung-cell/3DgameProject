@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08b51e40c5bca40daac60d87fec52445, type: 3}
+  m_Name: WaveSettings
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Stage.WaveSettings
+  waveCount: 10
+  firstWaveEnemies: 4
+  enemiesAddedPerWave: 2
+  maxAliveEnemies: 8
+  spawnInterval: 1.5
+  firstWaveDelay: 3
+  breakDuration: 8
+  victoryReturnDelay: 4
+  deathReturnDelay: 3
+  enemyPrefab: {fileID: 6484043931722090810, guid: d9621917728f24404be6d40f15d10a77, type: 3}
+  mapHalfSize: 50
+  edgeInsetMin: 1.5
+  edgeInsetMax: 6
+  minSpawnDistance: 30
+  avoidViewHalfAngle: 50

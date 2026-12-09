@@ -7,8 +7,8 @@ namespace Allike.Economy
     /// <summary>
     /// 이 몸이 죽으면 막타 부위(Health.LastHit)에 따라 동전을 떨어뜨린다. 머리 = 2개, 몸통·다리·근접 = 1개 (CoinSettings).
     /// 동전은 죽은 자리 둘레의 NavMesh 위로 흩어진다 → 벽 속이나 갈 수 없는 곳에 떨어지지 않는다.
-    /// Health.OnDied를 OnEnable에서 구독하므로, Start에서 구독하는 StageDirector보다 먼저 불린다
-    /// → 마지막 적의 동전도 스테이지 클리어 때 거둘 목록에 들어 있다.
+    /// Health.OnDied를 OnEnable에서 구독하므로, 적을 만든 직후에 구독하는 WaveDirector보다 먼저 불린다
+    /// → 마지막 적의 동전도 웨이브 클리어 때 거둘 목록에 들어 있다.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Health))]
