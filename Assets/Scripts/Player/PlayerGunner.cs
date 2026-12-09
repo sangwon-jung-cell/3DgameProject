@@ -23,6 +23,9 @@ namespace Allike.Player
         /// </summary>
         private const float SprayRecoveryGraceRatio = 1.5f;
 
+        /// <summary>씬 뷰에서 조준·퍼짐 선을 그리는 길이 (m). 사거리 제한이 없어 보여주기용 길이만 정해 둔다.</summary>
+        private const float GizmoRayLength = 20f;
+
         private static readonly WeaponSlot[] AllSlots = { WeaponSlot.Primary, WeaponSlot.Secondary };
 
         /// <summary>한 칸에 든 총과 그 총의 남은 탄. 바꿔 들어도 탄은 칸마다 남는다.</summary>
@@ -346,7 +349,7 @@ namespace Allike.Player
 
             Gizmos.color = new Color(0.3f, 0.9f, 1f, 0.8f);
             Vector3 muzzle = HitscanShooter.MuzzlePosition(gun, transform.position, transform.forward);
-            Gizmos.DrawLine(muzzle, muzzle + transform.forward * gun.Range);
+            Gizmos.DrawLine(muzzle, muzzle + transform.forward * GizmoRayLength);
 
             // 최고 속도로 움직이며 끝까지 연사할 때 탄이 튈 수 있는 좌우 한계
             Gizmos.color = new Color(1f, 0.55f, 0.2f, 0.5f);
@@ -354,7 +357,7 @@ namespace Allike.Player
             {
                 float angle = gun.MovingSpreadAngle + gun.SprayMaxExtraAngle;
                 Vector3 edge = Quaternion.AngleAxis(sign * angle, Vector3.up) * transform.forward;
-                Gizmos.DrawLine(muzzle, muzzle + edge * gun.Range);
+                Gizmos.DrawLine(muzzle, muzzle + edge * GizmoRayLength);
             }
         }
     }

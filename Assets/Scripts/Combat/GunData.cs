@@ -45,10 +45,6 @@ namespace Allike.Combat
         [Min(0f)]
         [SerializeField] private float legDamage = 20f;
 
-        [Tooltip("탄이 닿는 최대 거리 (m). 몬스터 발견 거리(14m)보다 길면 먼저 쏠 수 있다")]
-        [Min(1f)]
-        [SerializeField] private float range = 20f;
-
         [Header("사용")]
         [Tooltip("발사 간격 (초). 자동 소총이면 1 ÷ 초당 발사 수 (9.75발/초 → 0.1026)")]
         [Min(0f)]
@@ -158,7 +154,6 @@ namespace Allike.Combat
             }
         }
         public float MoveSpeedMultiplier => moveSpeedMultiplier;
-        public float Range => range;
         public float Cooldown => cooldown;
         public bool IsAutomatic => isAutomatic;
         public float SprayMaxExtraAngle => sprayMaxExtraAngle;

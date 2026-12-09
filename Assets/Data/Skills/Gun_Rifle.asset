@@ -21,7 +21,6 @@ MonoBehaviour:
   damage: 40
   headDamage: 160
   legDamage: 34
-  range: 20
   cooldown: 0.102564104
   isAutomatic: 1
   hitMask:

@@ -8,9 +8,16 @@ namespace Allike.Combat
     /// MonoBehaviour가 아니므로 쏘는 쪽이 플레이어든 몬스터든 같은 규칙으로 쏜다 (SkillExecutor와 같은 역할).
     /// 언제 쏠지(쿨다운·탄약·조준)와 어디서 쏠지(총구 또는 1인칭 눈)는 호출하는 쪽이 정한다.
     /// 탄은 3D로 날아간다: 퍼짐은 조준 방향 둘레의 원뿔 안에서 위아래·좌우 모두로 튄다.
+    /// 사거리 제한은 없다. 탄은 무언가(벽·적·플레이어)에 닿을 때까지 날아간다.
     /// </summary>
     public static class HitscanShooter
     {
+        /// <summary>판정 레이의 길이. 사거리 제한이 없으므로 끝이 없다 (벽에 닿으면 거기서 막힌다).</summary>
+        private const float MaxShotDistance = Mathf.Infinity;
+
+        /// <summary>아무것도 맞지 않았을 때(하늘로 쏨) 예광선을 그리는 길이 (m). 스테이지(약 60m)보다 넉넉히 길게.</summary>
+        private const float MissTracerLength = 200f;
+
         /// <summary>한 발 쏜다. 예광선은 탄이 나간 곳(origin)에서 그린다.</summary>
         public static bool Fire(GunData gun, Vector3 origin, Vector3 aimDirection, float normalizedSpeed,
             float extraSpreadAngle, HitscanTracer tracer, out RaycastHit hit)
@@ -41,10 +48,10 @@ namespace Allike.Combat
 
             // 실제 방향으로 판정하고 예광선도 그 방향을 그리므로 빗나간 게 화면에 보인다.
             Vector3 direction = ApplySpread(gun, aimDirection, normalizedSpeed, extraSpreadAngle);
-            Vector3 endPoint = origin + direction * gun.Range;
+            Vector3 endPoint = origin + direction * MissTracerLength;
             bool damaged = false;
 
-            if (Physics.Raycast(origin, direction, out hit, gun.Range, gun.HitMask, QueryTriggerInteraction.Ignore))
+            if (Physics.Raycast(origin, direction, out hit, MaxShotDistance, gun.HitMask, QueryTriggerInteraction.Ignore))
             {
                 endPoint = hit.point;
 

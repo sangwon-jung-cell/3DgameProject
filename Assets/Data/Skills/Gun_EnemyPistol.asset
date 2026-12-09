@@ -17,10 +17,10 @@ MonoBehaviour:
   slot: 1
   viewModelPrefab: {fileID: 0}
   equipDuration: 0.75
+  price: 0
   damage: 10
   headDamage: 10
   legDamage: 10
-  range: 12
   cooldown: 2
   isAutomatic: 0
   hitMask:
@@ -37,6 +37,7 @@ MonoBehaviour:
   sprayMaxExtraAngle: 0
   sprayRecoveryTime: 0.4
   recoilPattern: []
+  recoilSmoothTime: 0.05
   recoilRecoverySpeed: 20
   magazineSize: 5
   startingTotalAmmo: 5

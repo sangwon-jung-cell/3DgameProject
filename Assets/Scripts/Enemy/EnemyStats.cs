@@ -53,9 +53,14 @@ namespace Allike.Enemy
         [Min(0.1f)]
         [SerializeField] private float attackRange = 2f;
 
-        [Tooltip("탄이 남아 있을 때 멈춰서 쏘는 거리 (m). 플레이어까지 사선이 열려 있어야 멈춘다. 총 사거리보다 짧아야 멈춘 자리에서 탄이 닿는다")]
+        [Tooltip("탄이 남아 있을 때 멈춰서 쏘는 거리 (m). 플레이어까지 사선이 열려 있어야 멈춘다. 사격 시작 거리(fireRange)보다 짧아야 멈춘 자리에서 쏜다")]
         [Min(0.1f)]
         [SerializeField] private float shootRange = 10f;
+
+        [Tooltip("이 거리 안에 플레이어가 있어야 방아쇠를 당긴다 (m). 추적하며 쏘는 것도 이 안에서만. " +
+                 "탄 자체는 사거리 제한이 없지만, 멀리서 달리며 쏘면 퍼짐이 커서 5발을 허공에 버리므로 막아 둔다")]
+        [Min(0.1f)]
+        [SerializeField] private float fireRange = 12f;
 
         [Tooltip("추적 중 목적지를 다시 계산하는 간격 (초). 매 프레임 경로를 다시 깔면 비싸다")]
         [Min(0.02f)]
@@ -79,6 +84,7 @@ namespace Allike.Enemy
         public float LoseTargetRange => loseTargetRange;
         public float AttackRange => attackRange;
         public float ShootRange => shootRange;
+        public float FireRange => fireRange;
         public float RepathInterval => repathInterval;
         public float DespawnDelay => despawnDelay;
 
@@ -86,6 +92,9 @@ namespace Allike.Enemy
         {
             // 포기 거리가 발견 거리보다 짧으면 매 프레임 발견/포기를 반복한다.
             loseTargetRange = Mathf.Max(loseTargetRange, detectionRange);
+
+            // 쏘기 시작하는 거리가 멈춰 서는 거리보다 짧으면 멈춘 자리에서 쏘지 못한다.
+            fireRange = Mathf.Max(fireRange, shootRange);
 
             // 순찰이 추적보다 빠르면 발견했을 때 오히려 느려진다.
             patrolSpeed = Mathf.Min(patrolSpeed, moveSpeed);

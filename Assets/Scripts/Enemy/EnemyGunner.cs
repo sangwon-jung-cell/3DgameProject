@@ -20,7 +20,10 @@ namespace Allike.Enemy
         /// </summary>
         private const float FirstShotDelayMinRatio = 0.5f;
 
-        [Tooltip("몬스터 총의 정의. 데미지·사거리·발사 간격·퍼짐·총 탄 수(StartingTotalAmmo)가 여기 들어 있다")]
+        /// <summary>EnemyStats가 없을 때 쏘기 시작하는 거리 (m).</summary>
+        private const float DefaultFireRange = 12f;
+
+        [Tooltip("몬스터 총의 정의. 데미지·발사 간격·퍼짐·총 탄 수(StartingTotalAmmo)가 여기 들어 있다. 쏘기 시작하는 거리는 EnemyStats.FireRange")]
         [SerializeField] private GunData gun;
 
         [Tooltip("발사 방향을 잠깐 보여주는 선. 비워두면 판정만 하고 그리지 않는다")]
@@ -39,6 +42,16 @@ namespace Allike.Enemy
         public bool HasAmmo => AmmoRemaining > 0;
 
         private bool IsEngaged => brain.State == EnemyState.Chase || brain.State == EnemyState.Attack;
+
+        /// <summary>이 거리 안이어야 쏜다. 탄 자체는 사거리 제한이 없다. EnemyStats가 없으면 기본값.</summary>
+        private float FireRange
+        {
+            get
+            {
+                EnemyBrain owner = brain != null ? brain : GetComponent<EnemyBrain>();
+                return owner != null && owner.Stats != null ? owner.Stats.FireRange : DefaultFireRange;
+            }
+        }
 
         private void Awake()
         {
@@ -92,7 +105,7 @@ namespace Allike.Enemy
         }
 
         /// <summary>
-        /// 플레이어를 향한 수평 방향을 구하고, 그 방향으로 퍼짐 없이 쐈을 때 플레이어가 맞는지 확인한다.
+        /// 플레이어를 향한 수평 방향을 구하고, 그 방향으로 퍼짐 없이 쐈을 때 사격 시작 거리(EnemyStats.FireRange) 안에서 플레이어가 맞는지 확인한다.
         /// 벽 너머에서도 발견·추적은 하므로(시야 검사 없음) 이게 없으면 벽에 대고 탄을 쏟아낸다.
         /// </summary>
         private bool TryGetLineOfFire(out Vector3 aimDirection)
@@ -109,10 +122,10 @@ namespace Allike.Enemy
             aimDirection = flat.normalized;
 
             Vector3 muzzle = HitscanShooter.MuzzlePosition(gun, transform.position, aimDirection);
-            if (!Physics.Raycast(muzzle, aimDirection, out RaycastHit hit, gun.Range, gun.HitMask,
+            if (!Physics.Raycast(muzzle, aimDirection, out RaycastHit hit, FireRange, gun.HitMask,
                     QueryTriggerInteraction.Ignore))
             {
-                // 사거리 밖
+                // 쏘기 시작하는 거리 밖
                 return false;
             }
 
@@ -153,7 +166,7 @@ namespace Allike.Enemy
             foreach (float sign in new[] { -1f, 1f })
             {
                 Vector3 edge = Quaternion.AngleAxis(sign * gun.MovingSpreadAngle, Vector3.up) * transform.forward;
-                Gizmos.DrawLine(muzzle, muzzle + edge * gun.Range);
+                Gizmos.DrawLine(muzzle, muzzle + edge * FireRange);
             }
         }
     }

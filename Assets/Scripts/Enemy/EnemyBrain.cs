@@ -75,6 +75,9 @@ namespace Allike.Enemy
 
         [SerializeField] private EnemyStats stats;
 
+        /// <summary>이 몬스터의 튜닝값. 사격(EnemyGunner)이 쏘기 시작하는 거리를 여기서 읽는다.</summary>
+        public EnemyStats Stats => stats;
+
         [Tooltip("켜면 배치된 자리에서 움직이지 않고, 씬에 놓인 방향(파란 화살표)을 계속 지킨다. 발견하면 제자리에서 돌아서 쏜다")]
         [SerializeField] private bool holdsAngle;
 
