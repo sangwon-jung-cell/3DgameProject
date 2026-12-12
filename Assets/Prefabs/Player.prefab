@@ -662,6 +662,9 @@ MonoBehaviour:
   bodyBlockMask:
     serializedVersion: 2
     m_Bits: 256
+  airObstacleMask:
+    serializedVersion: 2
+    m_Bits: 1
 --- !u!114 &1828572747066769226
 MonoBehaviour:
   m_ObjectHideFlags: 0

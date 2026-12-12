@@ -9,8 +9,11 @@ namespace Allike.Player
     /// 고개는 몸을 기울이지 않고 LookRotation으로만 알려준다. 카메라와 총이 같은 값을 읽어서 화면 중앙 = 탄 방향이 된다.
     /// 경로 찾기는 쓰지 않고 NavMeshAgent.Move로 입력만큼 밀어준다.
     /// 그래서 벽 충돌은 따로 물리 설정 없이 구워둔 NavMesh 경계가 처리한다.
-    /// 점프(발로란트 근사)는 수평 이동과 따로, 몸을 NavMesh 위로 띄우는 높이(NavMeshAgent.baseOffset)만 바꾼다.
-    /// 그래서 뛰어도 NavMesh 밖(바위·통나무 위, 맵 밖)으로는 못 나간다. 공중에선 마찰이 없어 뛴 순간의 속도가 이어진다.
+    /// 몸(transform)은 에이전트가 아니라 이 스크립트가 옮긴다 (agent.updatePosition = false).
+    /// 땅에선 agent.Move로 NavMesh 위 자리를 옮긴 뒤 몸을 그 자리 + 기준 높이에 맞춘다.
+    /// 공중(점프, 발로란트 근사)에선 NavMesh를 떠나 물리 충돌(airObstacleMask)로만 막는다 → 발이 장애물보다 높으면
+    /// 통나무처럼 낮은 것을 넘을 수 있다. 착지하면 가장 가까운 NavMesh 자리로 에이전트를 옮긴다 (Warp).
+    /// 공중에선 마찰이 없어 뛴 순간의 속도가 이어진다.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NavMeshAgent))]
@@ -38,6 +41,27 @@ namespace Allike.Player
         [Tooltip("몸으로 밀고 지나갈 수 없는 대상의 레이어 (보통 Enemy). 벽은 NavMesh가 막으므로 넣지 않는다.")]
         [SerializeField] private LayerMask bodyBlockMask;
 
+        [Tooltip("공중에서 몸을 막는 것의 레이어 (보통 Default = 나무 줄기·바위·통나무·집 벽·천장). 땅에선 NavMesh가 막고, 공중에선 이걸로 막는다. 발이 장애물 위로 높으면 넘어간다")]
+        [SerializeField] private LayerMask airObstacleMask;
+
+        /// <summary>공중 충돌 검사에서 몸과 장애물 사이에 남기는 틈 (m). 발바닥도 이만큼 띄워 땅에 걸리지 않게 한다.</summary>
+        private const float AirSkin = 0.05f;
+
+        /// <summary>
+        /// 공중에서 NavMesh를 이만큼(m)까지만 벗어날 수 있다. 통나무를 넘을 땐 NavMesh가 끊긴 폭이 약 1.3m라 한가운데도 0.65m 안.
+        /// 맵 끝(NavMesh가 끝나는 곳) 밖으로 뛰어나가지 못하게 막는다.
+        /// </summary>
+        private const float AirOffMeshTolerance = 1f;
+
+        /// <summary>착지할 때 이 거리(m) 안에서 가장 가까운 NavMesh 자리를 찾아 에이전트를 옮긴다.</summary>
+        private const float LandingSampleRadius = 2f;
+
+        /// <summary>통나무 위에 얹혔는데 이보다 느리면(m/s) 서 있지 않고 가까운 땅 쪽으로 미끄러뜨린다.</summary>
+        private const float RestingMinSpeed = 0.5f;
+
+        /// <summary>통나무 위에서 미끄러져 내려오는 속도 (m/s).</summary>
+        private const float RestingSlideSpeed = 1.5f;
+
         /// <summary>PlayerStats가 없을 때 쓰는 점프 값 (발로란트 근사와 같은 값).</summary>
         private const float DefaultJumpHeight = 1.15f;
         private const float DefaultJumpAirTime = 0.672f;
@@ -59,8 +83,11 @@ namespace Allike.Player
         /// <summary>고개 각도 (도). +가 위.</summary>
         private float lookPitch;
 
-        /// <summary>프리팹에 정해진 NavMeshAgent 기준 높이 (몸 기준점이 NavMesh에서 떠 있는 높이, m). 점프 높이를 여기에 더한다.</summary>
+        /// <summary>프리팹에 정해진 NavMeshAgent 기준 높이 (몸 기준점이 NavMesh에서 떠 있는 높이, m). 몸 높이 = 땅 + 이 값 + 점프 높이.</summary>
         private float groundBaseOffset;
+
+        /// <summary>뛴 자리의 땅 높이 (NavMesh, m). 공중에선 이 높이를 땅으로 본다 (숲은 평평하다).</summary>
+        private float airGroundY;
 
         /// <summary>발이 땅에서 떠 있는 높이 (m). 땅에 있으면 0.</summary>
         private float heightAboveGround;
@@ -153,6 +180,9 @@ namespace Allike.Player
             // 몸의 방향은 이동 방향이 아니라 마우스가 정한다. 에이전트가 회전을 건드리지 않게 한다.
             agent.updateRotation = false;
 
+            // 몸 위치도 이 스크립트가 정한다. 공중에선 NavMesh를 떠나 장애물을 넘어야 하기 때문이다.
+            agent.updatePosition = false;
+
             ApplyStats();
         }
 
@@ -181,8 +211,7 @@ namespace Allike.Player
 
             ApplyMovement(inputReader.MoveInput, inputReader.IsWalkHeld, deltaTime);
 
-            // 높이는 수평 이동 뒤에 바꾼다. 바뀐 높이는 스크립트 Update가 끝난 뒤 NavMeshAgent가 몸에 옮기므로
-            // 카메라(LateUpdate)는 같은 프레임의 높이를 본다.
+            // 높이는 수평 이동 뒤에 바꾼다. 카메라(LateUpdate)는 같은 프레임의 위치를 본다.
             TickVertical(deltaTime);
         }
 
@@ -193,6 +222,8 @@ namespace Allike.Player
 
             isGrounded = false;
             verticalVelocity = JumpVelocity;
+            // nextPosition은 기준 높이(baseOffset)까지 더한 몸 자리다. 땅 = 거기서 기준 높이를 뺀 곳.
+            airGroundY = agent.nextPosition.y - groundBaseOffset;
         }
 
         /// <summary>
@@ -208,26 +239,103 @@ namespace Allike.Player
             }
 
             float gravity = JumpGravity;
-            heightAboveGround += verticalVelocity * deltaTime - 0.5f * gravity * deltaTime * deltaTime;
-            verticalVelocity -= gravity * deltaTime;
+            float nextHeight = heightAboveGround + verticalVelocity * deltaTime - 0.5f * gravity * deltaTime * deltaTime;
+            float nextVelocity = verticalVelocity - gravity * deltaTime;
 
-            if (heightAboveGround <= 0f) { Land(); }
+            if (nextHeight <= 0f)
+            {
+                LandOnNavMesh();
+                return;
+            }
 
-            ApplyHeight();
+            // 올라가다 천장(집 지붕 아래)에 머리가 닿으면 거기서 떨어지기 시작하고,
+            // 내려가다 통나무 위에 발이 닿으면 그 위에 얹힌다 (계속 움직이면 미끄러져 내려온다).
+            // 지금 자리부터 이미 겹쳐 있으면(있어선 안 되지만) 막지 않는다 → 공중에 갇히지 않게.
+            if (IsBodyBlockedAt(nextHeight) && !IsBodyBlockedAt(heightAboveGround))
+            {
+                if (nextVelocity < 0f) { SlideOffIfResting(); }
+
+                nextHeight = heightAboveGround;
+                nextVelocity = 0f;
+            }
+
+            heightAboveGround = nextHeight;
+            verticalVelocity = nextVelocity;
+            PlaceAirborneBody();
         }
 
-        private void Land()
+        /// <summary>
+        /// 통나무 위에 얹혀 거의 멈췄으면 가장 가까운 땅(NavMesh) 쪽으로 밀어 준다.
+        /// 공중 판정이라 그 위에선 다시 뛸 수 없으므로, 서 있게 두면 키를 누를 때까지 갇힌다.
+        /// </summary>
+        private void SlideOffIfResting()
         {
+            Vector3 flat = velocity;
+            flat.y = 0f;
+            if (flat.sqrMagnitude >= RestingMinSpeed * RestingMinSpeed) { return; }
+
+            Vector3 feet = transform.position;
+            feet.y = airGroundY;
+            if (!NavMesh.SamplePosition(feet, out NavMeshHit hit, LandingSampleRadius, NavMesh.AllAreas)) { return; }
+
+            Vector3 toGround = hit.position - feet;
+            toGround.y = 0f;
+            if (toGround.sqrMagnitude < Mathf.Epsilon) { return; }
+
+            velocity = toGround.normalized * RestingSlideSpeed;
+        }
+
+        /// <summary>공중 몸을 (지금 수평 자리, 땅 + 기준 높이 + 점프 높이)에 둔다.</summary>
+        private void PlaceAirborneBody()
+        {
+            Vector3 position = transform.position;
+            position.y = airGroundY + groundBaseOffset + heightAboveGround;
+            transform.position = position;
+        }
+
+        /// <summary>땅에선 몸을 에이전트 자리에 맞춘다. nextPosition은 이미 NavMesh 높이 + 기준 높이(baseOffset)다.</summary>
+        private void SyncBodyToAgent()
+        {
+            transform.position = agent.nextPosition;
+        }
+
+        /// <summary>
+        /// 착지: 발밑에서 가장 가까운 NavMesh 자리로 에이전트를 옮기고 몸을 맞춘다.
+        /// 장애물 바로 옆(NavMesh가 벽에서 0.3m 깎여 있는 곳)에 내리면 그만큼 살짝 밀려난다.
+        /// </summary>
+        private void LandOnNavMesh()
+        {
+            Vector3 feet = transform.position;
+            feet.y = airGroundY;
+
+            if (NavMesh.SamplePosition(feet, out NavMeshHit hit, LandingSampleRadius, NavMesh.AllAreas))
+            {
+                agent.Warp(hit.position);
+            }
+
             heightAboveGround = 0f;
             verticalVelocity = 0f;
             isGrounded = true;
             timeSinceLanded = 0f;
+            SyncBodyToAgent();
         }
 
-        /// <summary>몸을 NavMesh 위로 띄우는 높이에 점프 높이를 더한다. 콜라이더·눈·총이 몸을 따라 같이 올라간다.</summary>
-        private void ApplyHeight()
+        /// <summary>발이 땅에서 height만큼 떠 있을 때 몸(캡슐)이 장애물과 겹치는지. 몬스터는 보지 않는다 (위에 얹히지 않게).</summary>
+        private bool IsBodyBlockedAt(float height)
         {
-            agent.baseOffset = groundBaseOffset + heightAboveGround;
+            if (airObstacleMask.value == 0) { return false; }
+
+            GetAirCapsule(transform.position, height, out Vector3 bottom, out Vector3 top);
+            return Physics.CheckCapsule(bottom, top, agent.radius - AirSkin, airObstacleMask, QueryTriggerInteraction.Ignore);
+        }
+
+        /// <summary>공중 몸 캡슐의 아래·위 구 중심. 발바닥은 AirSkin만큼 띄워 땅에 걸리지 않게 한다. 키는 에이전트 높이(2m).</summary>
+        private void GetAirCapsule(Vector3 position, float height, out Vector3 bottom, out Vector3 top)
+        {
+            float radius = agent.radius;
+            float feetY = airGroundY + height;
+            bottom = new Vector3(position.x, feetY + radius + AirSkin, position.z);
+            top = new Vector3(position.x, feetY + Mathf.Max(agent.height - radius, radius + AirSkin), position.z);
         }
 
         /// <summary>입력 방향으로 가속해서 이동한다. 벽에 막히면 실제로 움직인 만큼만 속도로 남긴다.</summary>
@@ -244,7 +352,15 @@ namespace Allike.Player
                 : StepAirVelocity(velocity, desiredVelocity, deltaTime);
 
             Vector3 before = transform.position;
-            agent.Move(ResolveBodyCollisions(velocity * deltaTime));
+            if (isGrounded)
+            {
+                agent.Move(ResolveBodyCollisions(velocity * deltaTime));
+                SyncBodyToAgent();
+            }
+            else
+            {
+                transform.position += ResolveAirCollisions(velocity * deltaTime);
+            }
 
             // 벽에 대고 밀고 있으면 실제 이동은 벽을 따라 미끄러진 성분뿐이다.
             // 그걸 속도로 삼아야 키를 뗀 뒤 벽 쪽으로 '저장된' 속도가 남지 않는다.
@@ -318,9 +434,7 @@ namespace Allike.Player
             if (distance < Mathf.Epsilon || bodyBlockMask.value == 0) { return displacement; }
 
             Vector3 direction = displacement / distance;
-
-            // 점프 중이어도 땅 높이에서 검사한다. 안 그러면 최고점에서 몬스터 머리 위로 몸을 통과해 지나간다.
-            Vector3 origin = transform.position - Vector3.up * (agent.baseOffset - groundBaseOffset);
+            Vector3 origin = transform.position;
             float radius = agent.radius;
 
             if (!Physics.SphereCast(origin, radius, direction, out RaycastHit hit,
@@ -348,6 +462,50 @@ namespace Allike.Player
             }
 
             return moved + slide;
+        }
+
+        /// <summary>
+        /// 공중 수평 이동: NavMesh 대신 지금 높이의 몸 캡슐로 장애물(airObstacleMask)과 몬스터(bodyBlockMask)를 검사한다.
+        /// 막히면 그 앞에서 멈추고 남은 이동은 부딪힌 면을 따라 미끄러진다. 발이 통나무보다 높으면 캡슐이 위로 지나가 넘어간다.
+        /// 몬스터는 키(1.83m)보다 높이 못 뛰니 늘 막힌다. 착지할 NavMesh가 AirOffMeshTolerance 안에 없는 쪽(맵 밖)으로는 가지 않는다.
+        /// </summary>
+        private Vector3 ResolveAirCollisions(Vector3 displacement)
+        {
+            displacement.y = 0f;
+            float distance = displacement.magnitude;
+            if (distance < Mathf.Epsilon) { return Vector3.zero; }
+
+            int mask = airObstacleMask.value | bodyBlockMask.value;
+            Vector3 direction = displacement / distance;
+            float radius = agent.radius;
+            GetAirCapsule(transform.position, heightAboveGround, out Vector3 bottom, out Vector3 top);
+
+            Vector3 moved = displacement;
+            if (mask != 0 && Physics.CapsuleCast(bottom, top, radius, direction, out RaycastHit hit,
+                    distance + AirSkin, mask, QueryTriggerInteraction.Ignore))
+            {
+                moved = direction * Mathf.Max(0f, hit.distance - AirSkin);
+
+                Vector3 normal = hit.normal;
+                normal.y = 0f;
+                if (normal.sqrMagnitude > Mathf.Epsilon)
+                {
+                    Vector3 slide = Vector3.ProjectOnPlane(displacement - moved, normal.normalized);
+                    float slideDistance = slide.magnitude;
+                    if (slideDistance > Mathf.Epsilon
+                        && !Physics.CapsuleCast(bottom + moved, top + moved, radius, slide / slideDistance, out _,
+                            slideDistance + AirSkin, mask, QueryTriggerInteraction.Ignore))
+                    {
+                        moved += slide;
+                    }
+                }
+            }
+
+            Vector3 landing = transform.position + moved;
+            landing.y = airGroundY;
+            if (!NavMesh.SamplePosition(landing, out _, AirOffMeshTolerance, NavMesh.AllAreas)) { return Vector3.zero; }
+
+            return moved;
         }
 
         /// <summary>WASD 입력을 몸 기준 월드 방향으로 바꾼다. W는 몸의 정면이다.</summary>
@@ -429,8 +587,7 @@ namespace Allike.Player
             velocity = Vector3.zero;
 
             // 공중에서 죽으면 그 자리 땅으로 내려놓는다 (이동 코드가 꺼지면 높이가 더 바뀌지 않으므로).
-            Land();
-            ApplyHeight();
+            if (!isGrounded) { LandOnNavMesh(); }
 
             // 더 이상 이동·시선 입력을 받지 않는다.
             enabled = false;
