@@ -172,6 +172,13 @@ namespace Allike.Combat
         [Range(0f, 1f)]
         [SerializeField] private float equipVolume = 1f;
 
+        [Tooltip("빈 탄창으로 방아쇠를 당길 때 나는 딸깍 소리. 비우면 소리 없음")]
+        [SerializeField] private AudioClip dryFireSound;
+
+        [Tooltip("딸깍 소리 크기 (0~1)")]
+        [Range(0f, 1f)]
+        [SerializeField] private float dryFireVolume = 0.8f;
+
         [Header("총구")]
         [Tooltip("몸 중심에서 위아래로 얼마나 떨어진 곳에서 쏘는지 (m). 0이면 몬스터 캡슐 중심과 같은 높이라 수평 사격이 정확히 맞는다")]
         [SerializeField] private float muzzleHeightOffset = 0f;
@@ -215,6 +222,8 @@ namespace Allike.Combat
         public float ReloadVolume => reloadVolume;
         public IReadOnlyList<AudioClip> EquipSounds => equipSounds;
         public float EquipVolume => equipVolume;
+        public AudioClip DryFireSound => dryFireSound;
+        public float DryFireVolume => dryFireVolume;
 
         /// <summary>
         /// 연사에서 shotIndex번째(0부터) 발을 쏜 직후의 반동 (도). x = 오른쪽, y = 위.

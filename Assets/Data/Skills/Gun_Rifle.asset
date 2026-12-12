@@ -73,7 +73,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 7a1788b10a259394b9019d21bef463ae, type: 3}
   - {fileID: 8300000, guid: 4ae73664f9fa52f41b51a2e050901696, type: 3}
   - {fileID: 8300000, guid: ada2ae050ed4f114eba3fab31db4313e, type: 3}
-  fireVolume: 0.7
+  fireVolume: 0.8
   fireTailSounds:
   - {fileID: 8300000, guid: a9195d3b8dbaef940af4175ce12d10e3, type: 3}
   - {fileID: 8300000, guid: 699f3c622cf808749ad5090e05beb115, type: 3}
@@ -93,5 +93,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 43c1734fa36d1674caeee38cab0f249e, type: 3}
   - {fileID: 8300000, guid: d0b14abf562284a408a90d207c988ce6, type: 3}
   equipVolume: 1
+  dryFireSound: {fileID: 8300000, guid: 317636fa831a04999b22c6df7c3de409, type: 3}
+  dryFireVolume: 0.95
   muzzleHeightOffset: 0
   muzzleForward: 0.6

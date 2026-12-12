@@ -12,6 +12,7 @@ namespace Allike.Player
     /// 꼬리는 칸 하나로 쏠 때마다 처음부터 다시 튼다 → 연사 중엔 쌓이지 않고, 마지막 발 뒤에만 끝까지 울린다.
     /// 재장전 소리(GunData.reloadSounds)는 재장전 시간의 정해진 지점마다 내고, 재장전이 취소되면 남은 소리를 버리고 울리던 소리도 끊는다.
     /// 바꿔 들면(PlayerGunner.OnWeaponChanged) 새 총의 꺼내는 소리(GunData.equipSounds 중 하나)를 낸다. 빨리 연달아 바꾸면 앞 소리는 끊는다.
+    /// 빈 탄창으로 방아쇠를 당기면(PlayerGunner.OnDryFire) 딸깍 소리(GunData.dryFireSound)를 낸다.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerGunner))]
@@ -36,6 +37,8 @@ namespace Allike.Player
 
         private const int EquipPriority = 64;
 
+        private const int DryFirePriority = 64;
+
         private PlayerGunner gunner;
         private AudioSource[] shotVoices;
         private AudioSource tailVoice;
@@ -47,6 +50,7 @@ namespace Allike.Player
         private int nextReloadVoice;
 
         private AudioSource equipVoice;
+        private AudioSource dryFireVoice;
 
         /// <summary>총마다 지난번에 고른 꺼내는 소리. 총을 번갈아 들기 때문에 총별로 따로 기억해야 같은 총의 같은 소리가 연달아 나지 않는다.</summary>
         private readonly Dictionary<GunData, int> lastEquipIndexByGun = new Dictionary<GunData, int>();
@@ -75,6 +79,7 @@ namespace Allike.Player
             }
 
             equipVoice = CreateVoice(EquipPriority);
+            dryFireVoice = CreateVoice(DryFirePriority);
         }
 
         private AudioSource CreateVoice(int priority)
@@ -93,6 +98,7 @@ namespace Allike.Player
             gunner.OnReloadStarted += HandleReloadStarted;
             gunner.OnReloadEnded += HandleReloadEnded;
             gunner.OnWeaponChanged += HandleWeaponChanged;
+            gunner.OnDryFire += HandleDryFire;
         }
 
         private void OnDisable()
@@ -101,6 +107,7 @@ namespace Allike.Player
             gunner.OnReloadStarted -= HandleReloadStarted;
             gunner.OnReloadEnded -= HandleReloadEnded;
             gunner.OnWeaponChanged -= HandleWeaponChanged;
+            gunner.OnDryFire -= HandleDryFire;
         }
 
         private void Update()
@@ -126,6 +133,14 @@ namespace Allike.Player
             }
 
             PlayOn(equipVoice, clip, gun.EquipVolume, 1f);
+        }
+
+        private void HandleDryFire()
+        {
+            GunData gun = gunner.CurrentGun;
+            if (gun == null || gun.DryFireSound == null) { return; }
+
+            PlayOn(dryFireVoice, gun.DryFireSound, gun.DryFireVolume, 1f);
         }
 
         private void HandleReloadStarted()

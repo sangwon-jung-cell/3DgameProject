@@ -54,5 +54,7 @@ MonoBehaviour:
   reloadVolume: 0.6
   equipSounds: []
   equipVolume: 1
+  dryFireSound: {fileID: 0}
+  dryFireVolume: 0.8
   muzzleHeightOffset: 0
   muzzleForward: 0.6

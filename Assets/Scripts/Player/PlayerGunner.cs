@@ -57,6 +57,9 @@ namespace Allike.Player
         private float reloadRemaining;
         private float equipRemaining;
 
+        /// <summary>이번에 방아쇠를 당긴 동안 이미 딸깍했는지. 놓으면 풀린다.</summary>
+        private bool dryFireLatched;
+
         /// <summary>이번 연사에서 쏜 발수. 쉬는 동안 줄어든다 (소수면 부분 회복 중).</summary>
         private float shotsInSpray;
         private float timeSinceLastShot = float.MaxValue;
@@ -104,6 +107,9 @@ namespace Allike.Player
 
         /// <summary>바꿔 들었을 때 발행. 인자는 새로 든 총. 처음 든 총은 구독자가 Start에서 CurrentGun으로 읽는다.</summary>
         public event Action<GunData> OnWeaponChanged;
+
+        /// <summary>빈 탄창으로 방아쇠를 당겼을 때 발행 (방아쇠를 당길 때마다 한 번). 딸깍 소리가 구독.</summary>
+        public event Action OnDryFire;
 
         /// <summary>재장전을 시작했을 때 발행 (재장전 소리가 구독).</summary>
         public event Action OnReloadStarted;
@@ -214,7 +220,7 @@ namespace Allike.Player
             bool pressedThisFrame = inputReader.WasFireGunPressedThisFrame;
             bool wantsToFire = pressedThisFrame || (CurrentGun.IsAutomatic && inputReader.IsFireGunHeld);
 
-            HandleTrigger(wantsToFire);
+            HandleTrigger(wantsToFire, pressedThisFrame);
         }
 
         /// <summary>
@@ -244,14 +250,20 @@ namespace Allike.Player
         }
 
         /// <summary>쏘고 싶다는 입력을 받아 실제로 쏠 수 있으면 한 발 쏜다. 연사는 매 프레임 이게 불리면서 쿨다운마다 쏜다.</summary>
-        private void HandleTrigger(bool wantsToFire)
+        private void HandleTrigger(bool wantsToFire, bool pressedThisFrame)
         {
-            if (!wantsToFire || IsEquipping) { return; }
+            if (!wantsToFire)
+            {
+                // 방아쇠를 놓았다 → 다음에 당기면 다시 딸깍할 수 있다.
+                dryFireLatched = false;
+                return;
+            }
 
-            // 빈 탄창으로 방아쇠를 당기면(자동 소총은 누르고 있으면) 알아서 재장전한다.
+            if (IsEquipping) { return; }
+
             if (AmmoInMagazine <= 0)
             {
-                TryStartReload();
+                HandleEmptyTrigger(pressedThisFrame);
                 return;
             }
 
@@ -261,6 +273,21 @@ namespace Allike.Player
             if (direction.sqrMagnitude < Mathf.Epsilon) { return; }
 
             Fire(direction);
+        }
+
+        /// <summary>
+        /// 빈 탄창으로 방아쇠를 당기면 딸깍(OnDryFire)하고 알아서 재장전을 시작한다. 예비 탄이 없으면 딸깍만 한다.
+        /// 한 번 당길 때 한 번만 (자동 소총을 누르고 있어도). 재장전 중엔 딸깍하지 않는다.
+        /// 누른 채 탄이 떨어졌으면 다음 발이 나갈 때(발사 간격이 끝난 뒤) 딸깍한다 → 마지막 총소리에 묻히지 않는다.
+        /// </summary>
+        private void HandleEmptyTrigger(bool pressedThisFrame)
+        {
+            if (dryFireLatched || IsReloading) { return; }
+            if (!pressedThisFrame && cooldownRemaining > 0f) { return; }
+
+            dryFireLatched = true;
+            OnDryFire?.Invoke();
+            TryStartReload();
         }
 
         /// <summary>

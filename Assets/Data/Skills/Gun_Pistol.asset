@@ -70,5 +70,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 2b0c5653779f53f47bdfef4344b73cd6, type: 3}
   - {fileID: 8300000, guid: 1adebd98321258449a4307c51780352e, type: 3}
   equipVolume: 1
+  dryFireSound: {fileID: 8300000, guid: 0fee9a1cba3e7448c88019368827fadf, type: 3}
+  dryFireVolume: 0.8
   muzzleHeightOffset: 0
   muzzleForward: 0.6
