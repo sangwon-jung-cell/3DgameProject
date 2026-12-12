@@ -66,5 +66,9 @@ MonoBehaviour:
   - clip: {fileID: 8300000, guid: 0691163014aba1549afecc26fec14ab4, type: 3}
     at: 0.72
   reloadVolume: 0.6
+  equipSounds:
+  - {fileID: 8300000, guid: 2b0c5653779f53f47bdfef4344b73cd6, type: 3}
+  - {fileID: 8300000, guid: 1adebd98321258449a4307c51780352e, type: 3}
+  equipVolume: 1
   muzzleHeightOffset: 0
   muzzleForward: 0.6

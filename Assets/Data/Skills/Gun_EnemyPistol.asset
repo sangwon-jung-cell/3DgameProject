@@ -52,5 +52,7 @@ MonoBehaviour:
   firePitchVariation: 0.05
   reloadSounds: []
   reloadVolume: 0.6
+  equipSounds: []
+  equipVolume: 1
   muzzleHeightOffset: 0
   muzzleForward: 0.6

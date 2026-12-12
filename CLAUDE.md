@@ -55,7 +55,7 @@
 - 레벨·경험치·스킬 트리. 성장은 돈 + 총 구매뿐
 - 싸우는 도중 탄약 보충 (탄은 웨이브 사이 쉬는 시간에만 가득 채움 — `PlayerGunner.RefillAllAmmo`). HP 회복도 없음
 - 애니메이터·애니메이션 클립 (프리미티브 도형으로 진행. 움직임이 필요하면 코드로 짧게 — 총 킥 `WeaponHolder`, 좀비 공격 숙이기 `EnemyAttackMotion`), VFX (SkillData에 이펙트 프리팹 슬롯만 비워둠)
-- 소리는 지금 **플레이어 총소리·재장전 소리만** 있다 (커밋 40·40.5). 꺼내기·발소리·좀비·배경음 없음
+- 소리는 지금 **플레이어 총소리·재장전·꺼내기 소리만** 있다 (커밋 40~40.6). 발소리·좀비·배경음 없음
 - 게임 매니저 싱글톤, 오브젝트 풀링 (웨이브 적은 `WaveDirector`가 그때그때 Instantiate하고 죽으면 Destroy. 동시에 최대 8마리라 풀링 없이 충분)
 - 앉기
 
@@ -87,7 +87,7 @@ Assets/
 ├── Scripts/
 │   ├── Core/       Health, IDamageable, DamageInfo(데미지량 + 부위 + 총/근접, BodyPart·DamageKind enum), FrameRateLimiter(static, 60fps 상한)
 │   ├── Player/     PlayerInputReader, PlayerMover, PlayerSkillCaster,
-│   │               PlayerGunner, PlayerStats(SO), PlayerFirstPersonView, WeaponHolder, PlayerGunAudio(총소리·재장전 소리)
+│   │               PlayerGunner, PlayerStats(SO), PlayerFirstPersonView, WeaponHolder, PlayerGunAudio(총소리·재장전·꺼내기 소리)
 │   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), GunCatalog(SO), WeaponSlot(enum), TimedSound(재장전 소리 하나 = 소리 + 시점), HitscanShooter(static), HitscanTracer, HitZone(콜라이더의 부위 표시)
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyAttackMotion(공격 때 윗몸 숙이기), EnemyGunner(지금 Enemy_Grunt에선 꺼 둠), SightCone(static)
 │   ├── Camera/     FirstPersonCameraFollow
@@ -168,7 +168,8 @@ Assets/
   - 소총(2.5초): 탄창 빼기 6% (0.15초) → 새 탄창 꺼내기 34% (0.85초) → 넣기 56% (1.40초) → 장전 손잡이 80% (2.00초)
   - 권총(1.75초): 탄창 빼기 5% (0.09초) → 꺼내기 32% (0.56초) → 넣기 56% (0.98초) → 슬라이드 72% (1.26초, 가장 큰 소리는 1.66초). 팩의 `hgn_reload_01_slideLock`은 안 씀
   - 탄이 남은 채 재장전해도 같은 소리 (장전 소리 포함). 소리 파일 8개는 Vorbis 70% · 불러올 때 풀어 둠
-- 팩에 꺼내기(Foley equip)·조준 소리와 산탄총·유탄 소리도 있음 (아직 안 씀)
+- **꺼내기 소리** (커밋 40.6): `GunData.equipSounds`(여러 개, 무작위, 같은 총에서 같은 소리 연달아 안 냄 — 총별로 지난번 것을 기억) · `equipVolume`(1.0, 팩의 꺼내기 소리가 원래 작음: 소총 약 -27dB · 권총 약 -18dB). `PlayerGunner.OnWeaponChanged`(1·2번으로 바꿔 들 때)에 칸 하나로 낸다. 빨리 연달아 바꾸면 앞 소리는 끊김. 판 시작 때 처음 든 총은 소리 없음 (모델도 올라오는 동작 없이 바로 보임). 소총 `AssaultRifle/Foley/..._equip_01·02`, 권총 `Handgun/Foley/..._equip_01·02`
+- 팩에 조준(Foley aim) 소리와 산탄총·유탄 소리도 있음 (아직 안 씀)
 - 리스너는 MainCamera 프리팹의 AudioListener. 에디터 Game 창의 Mute Audio가 켜져 있으면 안 들림
 
 ## 몸 치수 (사람 비율 근사, 루트 = 바닥 +1m)
@@ -309,7 +310,8 @@ Assets/
 | 38.5 | feat: 점프로 통나무 넘기 (공중에선 NavMesh 대신 물리 충돌, 착지 때 NavMesh로), 집 천장 콜라이더 | [x] 👌 |
 | 39 | feat: 좀비 공격 모션 (휘두를 때 허리 축으로 윗몸을 확 숙였다 세움, 코드로) | [x] 👌 |
 | 40 | feat: 총소리 (Asset Store 무료 팩의 실제 총소리, 소총·권총 각 3가지 무작위 + 먼 울림, 발마다 음높이 흔들기) | [x] 👌 |
-| 40.5 | feat: 재장전 소리 (탄창 빼기·꺼내기·넣기·장전을 재장전 시간의 정한 지점마다, 취소되면 끊김) | [ ] 작업 완료, Play 확인 대기 |
+| 40.5 | feat: 재장전 소리 (탄창 빼기·꺼내기·넣기·장전을 재장전 시간의 정한 지점마다, 취소되면 끊김) | [x] 👌 |
+| 40.6 | feat: 꺼내기 소리 (1·2번으로 바꿔 들 때 총마다 2가지 중 무작위) | [ ] 작업 완료, Play 확인 대기 |
 | 41 | 웨이브 밸런스 (적 수·HP·탄·상점 가격·집 HP) | [ ] 체감 피드백 뒤 |
 
 ## 열린 항목
@@ -323,7 +325,7 @@ Assets/
 - **집 밸런스** (커밋 41에서 같이): 집 HP 1500 · 좀비 8데미지/1.2초. 1웨이브에서 3마리가 27초에 360 깎음. 10웨이브까지 회복 없이 버틸 수 있는지, 집 안에서 창문으로만 쏴도 되는지 체감 대기. 집이 맞고 있다는 알림(화면 깜빡임·방향 표시)은 아직 없음
 - 적 겉모습은 아직 Enemy_Grunt(몸·노란 눈, 팔 없음) 그대로. 사용자는 '좀비'라 부름 — 좀비처럼 보이게(초록 피부·팔 앞으로) 바꿀지 미정. 팔을 달면 공격 모션에 팔 휘두르기를 더할 수 있음
 - 최고 기록(몇 웨이브까지 갔나) 저장·표시는 아직 없음
-- 총소리 크기·울림 체감 대기 (GunData 볼륨·꼬리 볼륨으로 조정). 다음 소리 후보: 꺼내기(팩에 있음), 빈 탄창 딸깍, 좀비 소리, 맞았을 때 소리
+- 총소리 크기·울림 체감 대기 (GunData 볼륨·꼬리 볼륨으로 조정). 다음 소리 후보: 빈 탄창 딸깍, 좀비 소리, 맞았을 때 소리
 - 숲 드로우콜 약 1640: 지금은 60fps지만 맥북 에어 발열이 쌓이면 떨어질 수 있음. 무거우면 배경 나무를 줄이거나 잎 그림자를 끄기
 
 # 기타 참고사항

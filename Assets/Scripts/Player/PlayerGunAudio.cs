@@ -11,6 +11,7 @@ namespace Allike.Player
     /// (한 AudioSource의 PlayOneShot은 음높이를 바꾸면 이미 울리는 소리까지 같이 바뀐다).
     /// 꼬리는 칸 하나로 쏠 때마다 처음부터 다시 튼다 → 연사 중엔 쌓이지 않고, 마지막 발 뒤에만 끝까지 울린다.
     /// 재장전 소리(GunData.reloadSounds)는 재장전 시간의 정해진 지점마다 내고, 재장전이 취소되면 남은 소리를 버리고 울리던 소리도 끊는다.
+    /// 바꿔 들면(PlayerGunner.OnWeaponChanged) 새 총의 꺼내는 소리(GunData.equipSounds 중 하나)를 낸다. 빨리 연달아 바꾸면 앞 소리는 끊는다.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerGunner))]
@@ -33,6 +34,8 @@ namespace Allike.Player
 
         private const int ReloadPriority = 64;
 
+        private const int EquipPriority = 64;
+
         private PlayerGunner gunner;
         private AudioSource[] shotVoices;
         private AudioSource tailVoice;
@@ -42,6 +45,11 @@ namespace Allike.Player
 
         private AudioSource[] reloadVoices;
         private int nextReloadVoice;
+
+        private AudioSource equipVoice;
+
+        /// <summary>총마다 지난번에 고른 꺼내는 소리. 총을 번갈아 들기 때문에 총별로 따로 기억해야 같은 총의 같은 소리가 연달아 나지 않는다.</summary>
+        private readonly Dictionary<GunData, int> lastEquipIndexByGun = new Dictionary<GunData, int>();
 
         /// <summary>지금 재장전 중인 총 (재장전 중이 아니면 null)과 시작 뒤 흐른 시간, 다음에 낼 소리 순번.</summary>
         private GunData reloadingGun;
@@ -65,6 +73,8 @@ namespace Allike.Player
             {
                 reloadVoices[i] = CreateVoice(ReloadPriority);
             }
+
+            equipVoice = CreateVoice(EquipPriority);
         }
 
         private AudioSource CreateVoice(int priority)
@@ -82,6 +92,7 @@ namespace Allike.Player
             gunner.OnFired += HandleFired;
             gunner.OnReloadStarted += HandleReloadStarted;
             gunner.OnReloadEnded += HandleReloadEnded;
+            gunner.OnWeaponChanged += HandleWeaponChanged;
         }
 
         private void OnDisable()
@@ -89,6 +100,7 @@ namespace Allike.Player
             gunner.OnFired -= HandleFired;
             gunner.OnReloadStarted -= HandleReloadStarted;
             gunner.OnReloadEnded -= HandleReloadEnded;
+            gunner.OnWeaponChanged -= HandleWeaponChanged;
         }
 
         private void Update()
@@ -97,6 +109,23 @@ namespace Allike.Player
 
             reloadElapsed += Time.deltaTime;
             PlayReloadCuesUpTo(reloadElapsed / reloadingGun.ReloadDuration);
+        }
+
+        private void HandleWeaponChanged(GunData gun)
+        {
+            if (gun == null) { return; }
+
+            if (!lastEquipIndexByGun.TryGetValue(gun, out int lastEquipIndex)) { lastEquipIndex = -1; }
+            AudioClip clip = PickClip(gun.EquipSounds, ref lastEquipIndex);
+            lastEquipIndexByGun[gun] = lastEquipIndex;
+            if (clip == null)
+            {
+                // 꺼내는 소리가 없는 총으로 바꿨으면 앞 총의 꺼내는 소리도 멈춘다.
+                equipVoice.Stop();
+                return;
+            }
+
+            PlayOn(equipVoice, clip, gun.EquipVolume, 1f);
         }
 
         private void HandleReloadStarted()
