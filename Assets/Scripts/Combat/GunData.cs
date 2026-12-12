@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Allike.Core;
 using UnityEngine;
 
@@ -138,6 +139,25 @@ namespace Allike.Combat
         [Min(0.1f)]
         [SerializeField] private float reloadDuration = 1.2f;
 
+        [Header("소리")]
+        [Tooltip("한 발 쏠 때 나는 소리. 쏠 때마다 이 중 하나를 무작위로 고른다 (같은 소리가 두 번 연달아 나지 않게). 비우면 소리 없음")]
+        [SerializeField] private AudioClip[] fireSounds = new AudioClip[0];
+
+        [Tooltip("총소리 크기 (0~1)")]
+        [Range(0f, 1f)]
+        [SerializeField] private float fireVolume = 0.8f;
+
+        [Tooltip("총소리 뒤에 남는 먼 울림(꼬리). 쏠 때마다 이 중 하나를 처음부터 다시 틀어서, 연사하면 마지막 발 뒤에 길게 울린다. 비우면 꼬리 없음")]
+        [SerializeField] private AudioClip[] fireTailSounds = new AudioClip[0];
+
+        [Tooltip("꼬리 소리 크기 (0~1)")]
+        [Range(0f, 1f)]
+        [SerializeField] private float fireTailVolume = 0.8f;
+
+        [Tooltip("쏠 때마다 음높이를 이 비율 안에서 무작위로 흔든다 (0.05 = ±5%). 연사가 기계처럼 똑같이 들리지 않게")]
+        [Range(0f, 0.3f)]
+        [SerializeField] private float firePitchVariation = 0.05f;
+
         [Header("총구")]
         [Tooltip("몸 중심에서 위아래로 얼마나 떨어진 곳에서 쏘는지 (m). 0이면 몬스터 캡슐 중심과 같은 높이라 수평 사격이 정확히 맞는다")]
         [SerializeField] private float muzzleHeightOffset = 0f;
@@ -172,6 +192,11 @@ namespace Allike.Combat
         public float SprayMaxExtraAngle => sprayMaxExtraAngle;
         public float RecoilRecoverySpeed => recoilRecoverySpeed;
         public float RecoilSmoothTime => recoilSmoothTime;
+        public IReadOnlyList<AudioClip> FireSounds => fireSounds;
+        public float FireVolume => fireVolume;
+        public IReadOnlyList<AudioClip> FireTailSounds => fireTailSounds;
+        public float FireTailVolume => fireTailVolume;
+        public float FirePitchVariation => firePitchVariation;
 
         /// <summary>
         /// 연사에서 shotIndex번째(0부터) 발을 쏜 직후의 반동 (도). x = 오른쪽, y = 위.

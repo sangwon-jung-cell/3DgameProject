@@ -45,5 +45,10 @@ MonoBehaviour:
   magazineSize: 5
   startingTotalAmmo: 5
   reloadDuration: 1.2
+  fireSounds: []
+  fireVolume: 0.8
+  fireTailSounds: []
+  fireTailVolume: 0.8
+  firePitchVariation: 0.05
   muzzleHeightOffset: 0
   muzzleForward: 0.6

@@ -69,5 +69,15 @@ MonoBehaviour:
   magazineSize: 25
   startingTotalAmmo: 75
   reloadDuration: 2.5
+  fireSounds:
+  - {fileID: 8300000, guid: 7a1788b10a259394b9019d21bef463ae, type: 3}
+  - {fileID: 8300000, guid: 4ae73664f9fa52f41b51a2e050901696, type: 3}
+  - {fileID: 8300000, guid: ada2ae050ed4f114eba3fab31db4313e, type: 3}
+  fireVolume: 0.7
+  fireTailSounds:
+  - {fileID: 8300000, guid: a9195d3b8dbaef940af4175ce12d10e3, type: 3}
+  - {fileID: 8300000, guid: 699f3c622cf808749ad5090e05beb115, type: 3}
+  fireTailVolume: 0.8
+  firePitchVariation: 0.03
   muzzleHeightOffset: 0
   muzzleForward: 0.6
