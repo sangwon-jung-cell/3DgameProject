@@ -1,3 +1,4 @@
+using System;
 using Allike.Combat;
 using Allike.Core;
 using UnityEngine;
@@ -22,6 +23,9 @@ namespace Allike.Enemy
 
         /// <summary>남은 공격 대기시간 (초).</summary>
         public float CooldownRemaining => cooldownRemaining;
+
+        /// <summary>한 번 휘둘렀다 (플레이어를 할퀴든 집을 두드리든, 맞았든 빗나갔든). 공격 모션(EnemyAttackMotion)이 구독한다.</summary>
+        public event Action OnAttacked;
 
         private void Awake()
         {
@@ -69,6 +73,7 @@ namespace Allike.Enemy
             cooldownRemaining = attackSkill.Cooldown;
 
             int hitCount = executor.Execute(attackSkill, transform.position, gameObject);
+            OnAttacked?.Invoke();
 
             if (hitCount > 0)
             {
@@ -84,6 +89,7 @@ namespace Allike.Enemy
             if (baseHealth == null || !baseHealth.IsAlive) { return; }
 
             baseHealth.TakeDamage(new DamageInfo(attackSkill.Damage, BodyPart.Body, DamageKind.Melee));
+            OnAttacked?.Invoke();
         }
 
         private void OnDrawGizmosSelected()

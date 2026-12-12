@@ -55,7 +55,7 @@
 ## 넣지 않는 것
 - 레벨·경험치·스킬 트리. 성장은 돈 + 총 구매뿐
 - 싸우는 도중 탄약 보충 (탄은 웨이브 사이 쉬는 시간에만 가득 채움 — `PlayerGunner.RefillAllAmmo`). HP 회복도 없음
-- 애니메이션 (프리미티브 도형으로 진행), 오디오, VFX (SkillData에 이펙트 프리팹 슬롯만 비워둠)
+- 애니메이터·애니메이션 클립 (프리미티브 도형으로 진행. 움직임이 필요하면 코드로 짧게 — 총 킥 `WeaponHolder`, 좀비 공격 숙이기 `EnemyAttackMotion`), 오디오, VFX (SkillData에 이펙트 프리팹 슬롯만 비워둠)
 - 게임 매니저 싱글톤, 오브젝트 풀링 (웨이브 적은 `WaveDirector`가 그때그때 Instantiate하고 죽으면 Destroy. 동시에 최대 8마리라 풀링 없이 충분)
 - 앉기 (점프는 커밋 37.5에 넣음)
 
@@ -89,7 +89,7 @@ Assets/
 │   ├── Player/     PlayerInputReader, PlayerMover, PlayerSkillCaster,
 │   │               PlayerGunner, PlayerStats(SO), PlayerFirstPersonView, WeaponHolder
 │   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), GunCatalog(SO), WeaponSlot(enum), HitscanShooter(static), HitscanTracer, HitZone(콜라이더의 부위 표시)
-│   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyGunner(지금 Enemy_Grunt에선 꺼 둠), SightCone(static)
+│   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyAttackMotion(공격 때 윗몸 숙이기), EnemyGunner(지금 Enemy_Grunt에선 꺼 둠), SightCone(static)
 │   ├── Camera/     FirstPersonCameraFollow
 │   ├── Stage/      WaveDirector(한 판 진행), WaveSettings(SO), EdgeSpawnPicker(static, 나올 자리), DefenseBase(지킬 집), StageOrder(static, 빌드 순서 상수). 폴더·네임스페이스 이름은 스테이지 시절 그대로 둠
 │   ├── Economy/    Wallet(static), SaveFile(static), SaveData, Loadout(static, 장착 총 읽기·쓰기), GunShop(static, 구매 규칙), CoinSettings(SO), Coin, CoinDropper(적에 붙음)
@@ -102,6 +102,7 @@ Assets/
 │                   Player는 자식 `Weapon`(기준점) > `Mount`(받침, 실행 중 총 모델이 여기 생김)
 │                   Weapons/VM_Rifle·VM_Pistol: 1인칭 총 모델 (Weapon 레이어, 콜라이더·그림자 없음, 자식 `Muzzle` = 총구 끝)
 │                   Enemy_Grunt·Player 몸은 루트에 메시·콜라이더 없이 자식 Head(구)·Body(상자)·Leg_L/R(상자), 각각 HitZone. 적만 판정 없는 Eye_L/R
+│                   Enemy_Grunt는 Head·Body·Eye_L/R가 허리 축 `UpperBody`(루트 -0.15 = 바닥 0.85m, 다리 꼭대기) 아래에 있다 (커밋 39, 공격 모션용)
 ├── Scenes/         Title(빌드 0번), Forest(빌드 1번, 숲 맵. `Forest/NavMesh-Level.asset`). Stage1을 이름만 바꾼 것이라 GUID 같음. Stage2·3은 2026-12-09 삭제
 ├── Settings/       URP 설정 (PC_RPAsset·PC_Renderer. SSAO 끔, 그림자 2단계 30m)
 ├── Input/          InputSystem_Actions.inputactions
@@ -170,6 +171,8 @@ Assets/
   - 근접 `Attack` 시작·유지에도 벽에 가리지 않아야 한다 (`HasMeleeLineOfSight`). 막혀 있으면 멈추지 않고 경로대로 계속 걸어감
   - 집이 없는 씬이면(`DefenseBase` 없음) 예전처럼 플레이어만 쫓는다
 - **지금 몬스터는 근접만 한다** (2026-12-09 사용자 결정): `Enemy_Grunt` 프리팹의 `EnemyGunner` 컴포넌트와 자식 `Tracer`를 **꺼 두었다** (지우지 않음 — 나중에 총 쏘는 적 종류를 만들면 다시 켜면 된다). `EnemyBrain.IsRangedMode`가 false라 `AttackRange`(2m)까지 붙어 `EnemyAttacker`로 할퀸다 (`Skill_EnemyClaw` 8 데미지 · 반경 2.2m · 1.2초). 아래 사격 관련 설명은 총을 켠 몬스터 기준
+- **공격 모션** (커밋 39, 사용자 요청 "간단하게"): `EnemyAttacker`가 휘두를 때마다(플레이어 할퀴기·집 두드리기, 빗나가도) `OnAttacked`를 발행하고, `EnemyAttackMotion`이 `UpperBody`를 허리 축으로 앞으로 35° 숙이고 0.12m 내민다. 0.08초에 확 숙이고(감속) 0.06초 멈췄다가 0.3초에 부드럽게 선다 (합 0.44초 < 공격 간격 1.2초). 데미지는 휘두르는 순간 이미 들어가고 모션은 그때 시작 (예고 동작 없음, 타이밍 그대로). 머리·몸통 콜라이더도 같이 움직여 숙인 동안 머리 판정이 앞으로 약 0.5m 나온다. 값은 Enemy_Grunt 프리팹 EnemyAttackMotion Inspector
+  - Play 확인: 1웨이브 집 두드리기 8번 → 8번 다 35°까지 숙였다 0°로 돌아옴, 플레이어 할퀴기 4번(32 데미지) → 매번 숙임
 - **몬스터는 씬에 배치하지 않고 웨이브로만 나온다** (`WaveDirector`가 `Enemy_Grunt`를 Instantiate). 나오자마자 `EnemyBrain.Alert()`로 맞았을 때와 같은 경계 상태가 되어 시야와 상관없이 끝까지 쫓아온다. 아래 순찰·발견·각 지키기는 코드엔 남아 있지만 웨이브 적은 쓰지 않는다
 - `EnemyBrain` 단일 상태 머신: Patrol → Chase → Attack → Dead
 - **순찰(Patrol)**: 무작위 방향으로 `PatrolLegDuration`(2초)씩 느리게 걷고 방향을 바꾸기를 반복 (멈춤 없음). 목적지는 '순찰 속도 × 2초' 앞이고 `NavMesh.Raycast`로 벽 앞까지 자름. 벽에 바로 막히는 방향은 최대 8번 다시 뽑음. 배치 위치(`Start`에서 NavMesh 위로 잡음)에서 `PatrolLeashRadius`(6m)보다 멀어지면 다음 방향은 배치 위치 쪽 ±60° 안에서 뽑음 (실측 평균 4.3m, 최대 8.4m). 첫 구간 길이는 무작위라 모두 같은 박자로 돌지 않음. 추적을 포기하면 순찰로 복귀해 서서히 배치 위치로 돌아옴
@@ -321,22 +324,23 @@ Assets/
 | 37 | feat: 10웨이브 생존 (가장자리에서 적 등장, 웨이브 사이 탄약만 보충, 승리해야 동전 확정, WAVE HUD) | [x] 커밋됨 |
 | 37.5 | feat: 스페이스 = 점프 (발로란트 근사: 1.15m · 0.672초, 공중 관성·공중/착지 퍼짐), 근접은 V로, 몬스터는 근접만 (총 꺼 둠) | [x] 커밋됨 |
 | 38 | feat: 지킬 집 (숲 가운데 들어갈 수 있는 집, 문·창문, HP 1500 회복 없음, 좀비는 집을 두드리다 보이는 플레이어를 쫓음, 집 무너지면 패배, 근접은 벽 너머 안 맞음) | [x] 👌 |
-| 38.5 | feat: 점프로 통나무 넘기 (공중에선 NavMesh 대신 물리 충돌, 착지 때 NavMesh로), 집 천장 콜라이더 | [ ] 작업 완료, Play 확인 대기 |
-| 39 | 웨이브 밸런스 (적 수·HP·탄·상점 가격·집 HP) | [ ] 38 Play 피드백 뒤 |
+| 38.5 | feat: 점프로 통나무 넘기 (공중에선 NavMesh 대신 물리 충돌, 착지 때 NavMesh로), 집 천장 콜라이더 | [x] 👌 |
+| 39 | feat: 좀비 공격 모션 (휘두를 때 허리 축으로 윗몸을 확 숙였다 세움, 코드로) | [ ] 작업 완료, Play 확인 대기 |
+| 40 | 웨이브 밸런스 (적 수·HP·탄·상점 가격·집 HP) | [ ] 체감 피드백 뒤 |
 
 ## 열린 항목
 - **상점에서 팔 총 목록과 가격** (커밋 35): 지금 있는 총은 소총·권총뿐이라 소총을 사면 동전 쓸 곳이 없다. 저격총·더 센 권총·기관단총 등 몇 개를 더 만들지 정하고, 가격은 한 바퀴 32~64개 기준으로 다시 맞춘다
 - **권총 첫 바퀴 난이도**: 2026-12-08 사용자 "쉬웠다" (탄 120발 시절) → 커밋 34에서 탄 48발로 줄임. Stage3을 권총만으로 해 본 체감 대기. 너무 빡빡하면 탄을 60~72발로 되돌리거나 Stage3 적 수를 줄인다
 - 피격 방향 표시, 근접을 원형 → 부채꼴로 (1인칭에서 뒤까지 맞는 게 어색함)
 - 각 지키는 적의 반응속도: 아직 첫 발 지연(쿨다운 2초의 50~100% = 1~2초)을 그대로 씀 — 너무 느리면 홀더 전용 반응시간을 `EnemyStats`에 두는 것을 검토
-- 난이도: 몬스터가 근접만 하게 되면서(커밋 37.5) 위협은 '붙어서 할퀴기'뿐이다. 추적 4.3m/s < 소총 달리기 5.4m/s라 계속 뛰어 도망치며 쏘면 안전할 수 있음. 조절 손잡이: `EnemyStats_Grunt`(추적 속도·HP·근접 거리), `Skill_EnemyClaw`(데미지·반경·쿨다운), 웨이브 수·동시 마릿수, 플레이어 HP — 커밋 39에서 함께 본다
+- 난이도: 몬스터가 근접만 하게 되면서(커밋 37.5) 위협은 '붙어서 할퀴기'뿐이다. 추적 4.3m/s < 소총 달리기 5.4m/s라 계속 뛰어 도망치며 쏘면 안전할 수 있음. 조절 손잡이: `EnemyStats_Grunt`(추적 속도·HP·근접 거리), `Skill_EnemyClaw`(데미지·반경·쿨다운), 웨이브 수·동시 마릿수, 플레이어 HP — 커밋 40에서 함께 본다
 - 점프 체감: 공중 가속 5m/s²·공중 퍼짐(소총 15°·권총 5°)은 발로란트 수치가 공개되지 않아 근사. 너무 잘 꺾이거나 안 꺾이면 `PlayerStats.airAcceleration`을 조정
 - 좀비는 통나무를 못 넘고 돌아간다 (NavMesh). 플레이어만 넘을 수 있어 통나무를 끼고 도망치기 쉬움 — 체감 대기
 - 체감 피드백 대기 중: 몬스터 이동속도 4.3
-- **웨이브 밸런스** (커밋 39): 한 판 130마리 · 동전 130~260개인데 소총 가격 80은 스테이지 시절 기준. 탄은 웨이브마다 소총 75 + 권총 48 = 123발이라 10웨이브(22마리, 소총 몸통 88발)는 머리를 섞어야 빠듯. 권총만이면 48발로 5웨이브(12마리)부터 몸통만으론 부족. 적 HP 150, 동시 8마리, HP 회복 없음 — 체감 피드백 대기
+- **웨이브 밸런스** (커밋 40): 한 판 130마리 · 동전 130~260개인데 소총 가격 80은 스테이지 시절 기준. 탄은 웨이브마다 소총 75 + 권총 48 = 123발이라 10웨이브(22마리, 소총 몸통 88발)는 머리를 섞어야 빠듯. 권총만이면 48발로 5웨이브(12마리)부터 몸통만으론 부족. 적 HP 150, 동시 8마리, HP 회복 없음 — 체감 피드백 대기
 - 웨이브 적이 길이 있는데도 어딘가에 끼어 안 오면 웨이브가 안 끝남 (등장 때 길 검사는 함). 생기면 오래 안 죽은 적을 다시 옮기는 안전장치 검토
-- **집 밸런스** (커밋 39에서 같이): 집 HP 1500 · 좀비 8데미지/1.2초. 1웨이브에서 3마리가 27초에 360 깎음. 10웨이브까지 회복 없이 버틸 수 있는지, 집 안에서 창문으로만 쏴도 되는지 체감 대기. 집이 맞고 있다는 알림(화면 깜빡임·방향 표시)은 아직 없음
-- 적 겉모습은 아직 Enemy_Grunt(회색 몸·노란 눈) 그대로. 사용자는 '좀비'라 부름 — 좀비처럼 보이게(초록 피부·팔 앞으로) 바꿀지 미정
+- **집 밸런스** (커밋 40에서 같이): 집 HP 1500 · 좀비 8데미지/1.2초. 1웨이브에서 3마리가 27초에 360 깎음. 10웨이브까지 회복 없이 버틸 수 있는지, 집 안에서 창문으로만 쏴도 되는지 체감 대기. 집이 맞고 있다는 알림(화면 깜빡임·방향 표시)은 아직 없음
+- 적 겉모습은 아직 Enemy_Grunt(몸·노란 눈, 팔 없음) 그대로. 사용자는 '좀비'라 부름 — 좀비처럼 보이게(초록 피부·팔 앞으로) 바꿀지 미정. 팔을 달면 공격 모션에 팔 휘두르기를 더할 수 있음
 - 최고 기록(몇 웨이브까지 갔나) 저장·표시는 아직 없음
 - 숲 드로우콜 약 1640: 지금은 60fps지만 맥북 에어 발열이 쌓이면 떨어질 수 있음. 무거우면 배경 나무를 줄이거나 잎 그림자를 끄기
 
