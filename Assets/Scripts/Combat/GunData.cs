@@ -158,6 +158,13 @@ namespace Allike.Combat
         [Range(0f, 0.3f)]
         [SerializeField] private float firePitchVariation = 0.05f;
 
+        [Tooltip("재장전 중 정해진 지점마다 내는 소리 (탄창 빼기·넣기·장전 등). 시점 순서대로 넣는다. 재장전이 취소되면(총 교체 등) 남은 소리는 안 나고 울리던 소리도 끊긴다")]
+        [SerializeField] private TimedSound[] reloadSounds = new TimedSound[0];
+
+        [Tooltip("재장전 소리 크기 (0~1)")]
+        [Range(0f, 1f)]
+        [SerializeField] private float reloadVolume = 0.6f;
+
         [Header("총구")]
         [Tooltip("몸 중심에서 위아래로 얼마나 떨어진 곳에서 쏘는지 (m). 0이면 몬스터 캡슐 중심과 같은 높이라 수평 사격이 정확히 맞는다")]
         [SerializeField] private float muzzleHeightOffset = 0f;
@@ -197,6 +204,8 @@ namespace Allike.Combat
         public IReadOnlyList<AudioClip> FireTailSounds => fireTailSounds;
         public float FireTailVolume => fireTailVolume;
         public float FirePitchVariation => firePitchVariation;
+        public IReadOnlyList<TimedSound> ReloadSounds => reloadSounds;
+        public float ReloadVolume => reloadVolume;
 
         /// <summary>
         /// 연사에서 shotIndex번째(0부터) 발을 쏜 직후의 반동 (도). x = 오른쪽, y = 위.

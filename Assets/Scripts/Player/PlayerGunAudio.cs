@@ -10,6 +10,7 @@ namespace Allike.Player
     /// 총소리 칸(AudioSource)은 여러 개를 돌려 쓴다 → 연사로 겹쳐도 앞 발이 끊기지 않고, 발마다 음높이를 따로 줄 수 있다
     /// (한 AudioSource의 PlayOneShot은 음높이를 바꾸면 이미 울리는 소리까지 같이 바뀐다).
     /// 꼬리는 칸 하나로 쏠 때마다 처음부터 다시 튼다 → 연사 중엔 쌓이지 않고, 마지막 발 뒤에만 끝까지 울린다.
+    /// 재장전 소리(GunData.reloadSounds)는 재장전 시간의 정해진 지점마다 내고, 재장전이 취소되면 남은 소리를 버리고 울리던 소리도 끊는다.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(PlayerGunner))]
@@ -27,12 +28,25 @@ namespace Allike.Player
         /// <summary>꼬리는 총소리보다 덜 중요하다.</summary>
         private const int TailPriority = 64;
 
+        /// <summary>재장전 소리 칸 수. 앞 소리가 끝나기 전에 다음 소리가 나도 끊기지 않게 둘을 번갈아 쓴다.</summary>
+        private const int ReloadVoiceCount = 2;
+
+        private const int ReloadPriority = 64;
+
         private PlayerGunner gunner;
         private AudioSource[] shotVoices;
         private AudioSource tailVoice;
         private int nextShotVoice;
         private int lastShotIndex = -1;
         private int lastTailIndex = -1;
+
+        private AudioSource[] reloadVoices;
+        private int nextReloadVoice;
+
+        /// <summary>지금 재장전 중인 총 (재장전 중이 아니면 null)과 시작 뒤 흐른 시간, 다음에 낼 소리 순번.</summary>
+        private GunData reloadingGun;
+        private float reloadElapsed;
+        private int nextReloadCue;
 
         private void Awake()
         {
@@ -45,6 +59,12 @@ namespace Allike.Player
             }
 
             tailVoice = CreateVoice(TailPriority);
+
+            reloadVoices = new AudioSource[ReloadVoiceCount];
+            for (int i = 0; i < ReloadVoiceCount; i++)
+            {
+                reloadVoices[i] = CreateVoice(ReloadPriority);
+            }
         }
 
         private AudioSource CreateVoice(int priority)
@@ -60,11 +80,66 @@ namespace Allike.Player
         private void OnEnable()
         {
             gunner.OnFired += HandleFired;
+            gunner.OnReloadStarted += HandleReloadStarted;
+            gunner.OnReloadEnded += HandleReloadEnded;
         }
 
         private void OnDisable()
         {
             gunner.OnFired -= HandleFired;
+            gunner.OnReloadStarted -= HandleReloadStarted;
+            gunner.OnReloadEnded -= HandleReloadEnded;
+        }
+
+        private void Update()
+        {
+            if (reloadingGun == null) { return; }
+
+            reloadElapsed += Time.deltaTime;
+            PlayReloadCuesUpTo(reloadElapsed / reloadingGun.ReloadDuration);
+        }
+
+        private void HandleReloadStarted()
+        {
+            reloadingGun = gunner.CurrentGun;
+            reloadElapsed = 0f;
+            nextReloadCue = 0;
+
+            // 0% 지점 소리는 누른 그 순간에 낸다.
+            if (reloadingGun != null) { PlayReloadCuesUpTo(0f); }
+        }
+
+        private void HandleReloadEnded(bool completed)
+        {
+            if (reloadingGun == null) { return; }
+
+            if (completed)
+            {
+                // 이 스크립트의 Update보다 재장전이 먼저 끝난 프레임에도 마지막 소리를 빠뜨리지 않는다.
+                PlayReloadCuesUpTo(1f);
+            }
+            else
+            {
+                foreach (AudioSource voice in reloadVoices) { voice.Stop(); }
+            }
+
+            reloadingGun = null;
+        }
+
+        /// <summary>재장전 진행률(0~1)까지 지난 소리 중 아직 안 낸 것을 낸다.</summary>
+        private void PlayReloadCuesUpTo(float progress)
+        {
+            IReadOnlyList<TimedSound> cues = reloadingGun.ReloadSounds;
+            while (nextReloadCue < cues.Count && cues[nextReloadCue].at <= progress)
+            {
+                TimedSound cue = cues[nextReloadCue];
+                nextReloadCue++;
+                if (cue.clip == null) { continue; }
+
+                AudioSource voice = reloadVoices[nextReloadVoice];
+                nextReloadVoice = (nextReloadVoice + 1) % ReloadVoiceCount;
+                PlayOn(voice, cue.clip, reloadingGun.ReloadVolume, 1f);
+            }
         }
 
         private void HandleFired()

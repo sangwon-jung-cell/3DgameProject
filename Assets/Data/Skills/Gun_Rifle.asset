@@ -79,5 +79,15 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 699f3c622cf808749ad5090e05beb115, type: 3}
   fireTailVolume: 0.8
   firePitchVariation: 0.03
+  reloadSounds:
+  - clip: {fileID: 8300000, guid: 08edb2bef8ffb1f4a8de1858af2f36fb, type: 3}
+    at: 0.06
+  - clip: {fileID: 8300000, guid: ab3d477e689b7c640a37efec61f5a150, type: 3}
+    at: 0.34
+  - clip: {fileID: 8300000, guid: 84b8dc5699eea984d91a0a8e96178771, type: 3}
+    at: 0.56
+  - clip: {fileID: 8300000, guid: d80439cbec359c2429722491566cc218, type: 3}
+    at: 0.8
+  reloadVolume: 0.6
   muzzleHeightOffset: 0
   muzzleForward: 0.6

@@ -105,6 +105,12 @@ namespace Allike.Player
         /// <summary>바꿔 들었을 때 발행. 인자는 새로 든 총. 처음 든 총은 구독자가 Start에서 CurrentGun으로 읽는다.</summary>
         public event Action<GunData> OnWeaponChanged;
 
+        /// <summary>재장전을 시작했을 때 발행 (재장전 소리가 구독).</summary>
+        public event Action OnReloadStarted;
+
+        /// <summary>재장전이 끝났을 때 발행. 인자 true = 다 채움, false = 도중에 취소됨 (총 교체·탄약 보충·사망).</summary>
+        public event Action<bool> OnReloadEnded;
+
         private void Awake()
         {
             if (inputReader == null) { inputReader = GetComponent<PlayerInputReader>(); }
@@ -154,7 +160,7 @@ namespace Allike.Player
                 state.Reserve = state.Gun.StartingTotalAmmo - state.Magazine;
             }
 
-            reloadRemaining = 0f;
+            CancelReload();
             OnAmmoChanged?.Invoke();
         }
 
@@ -220,8 +226,8 @@ namespace Allike.Player
             if (!isActiveAndEnabled) { return false; }
             if (slot == currentSlot || slots[(int)slot] == null) { return false; }
 
+            CancelReload();
             currentSlot = slot;
-            reloadRemaining = 0f;
             cooldownRemaining = 0f;
             equipRemaining = CurrentGun.EquipDuration;
 
@@ -299,7 +305,17 @@ namespace Allike.Player
 
             reloadRemaining = CurrentGun.ReloadDuration;
             OnAmmoChanged?.Invoke();
+            OnReloadStarted?.Invoke();
             return true;
+        }
+
+        /// <summary>재장전 중이면 멈춘다 (탄은 넣기 전 그대로).</summary>
+        private void CancelReload()
+        {
+            if (!IsReloading) { return; }
+
+            reloadRemaining = 0f;
+            OnReloadEnded?.Invoke(false);
         }
 
         private void FinishReload()
@@ -312,6 +328,7 @@ namespace Allike.Player
             state.Reserve -= loaded;
 
             OnAmmoChanged?.Invoke();
+            OnReloadEnded?.Invoke(true);
         }
 
         private void Fire(Vector3 aimDirection)
@@ -360,7 +377,7 @@ namespace Allike.Player
         /// <summary>죽은 플레이어는 총을 쏘지 못한다.</summary>
         private void HandleDied()
         {
-            reloadRemaining = 0f;
+            CancelReload();
             enabled = false;
         }
 
