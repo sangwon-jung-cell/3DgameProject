@@ -19,5 +19,8 @@ MonoBehaviour:
   acceleration: 67.5
   deceleration: 42
   stoppingDistance: 0.1
+  jumpHeight: 1.15
+  jumpAirTime: 0.672
+  airAcceleration: 5
   firstPersonLookSensitivity: 0.12
   firstPersonEyeHeight: 0.7

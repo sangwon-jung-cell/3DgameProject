@@ -18,6 +18,11 @@ namespace Allike.Stage
         /// <summary>무작위로 찍은 점에서 이 거리 안의 NavMesh 위로 옮긴다 (m).</summary>
         private const float SampleRadius = 2f;
 
+        /// <summary>
+        /// 플레이어 위치에서 NavMesh를 찾는 거리 (m). 몸 기준점이 땅에서 1m 떠 있고 점프하면 1.15m 더 뜨므로 넉넉히.
+        /// </summary>
+        private const float PlayerSampleRadius = 3f;
+
         private const int SideCount = 4;
 
         private static readonly NavMeshPath ReusablePath = new NavMeshPath();
@@ -30,7 +35,7 @@ namespace Allike.Stage
             Vector3 flatForward = new Vector3(playerForward.x, 0f, playerForward.z);
             bool hasForward = flatForward.sqrMagnitude > Mathf.Epsilon;
 
-            if (!NavMesh.SamplePosition(playerPosition, out NavMeshHit playerOnMesh, SampleRadius, NavMesh.AllAreas))
+            if (!NavMesh.SamplePosition(playerPosition, out NavMeshHit playerOnMesh, PlayerSampleRadius, NavMesh.AllAreas))
             {
                 return false;
             }

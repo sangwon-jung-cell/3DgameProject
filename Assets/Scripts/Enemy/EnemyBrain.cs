@@ -35,6 +35,7 @@ namespace Allike.Enemy
     /// 순찰 중에는 걷는 방향이 곧 시선이라, 등 뒤로 몰래 다가갈 수 있다 (방향이 자주 바뀌니 운도 따른다).
     /// 일단 발견하면 추적은 거리만 본다 (모퉁이로 숨어도 쫓아오고, 우회는 NavMesh가 처리).
     /// 사격 위치에 멈출 때는 벽에 대고 쏘지 않도록 EnemyGunner에 사선을 물어본다.
+    /// EnemyGunner가 없거나 꺼진 몬스터(지금의 Enemy_Grunt, 2026-12-09부터 꺼 둠)는 근접만 한다: 공격 거리까지 붙어서 할퀸다.
     /// holdsAngle을 켠 몬스터는 각 쪼개기 연습용 '각 지키는 적'이다: 배치된 자리·방향에서 절대 움직이지 않고,
     /// 발견하면 제자리에서 돌아서 쏜다. 시야에서 사라지면 마지막으로 본 곳을 계속 겨누고 있다 (같은 각 재피크 금지).
     /// </summary>
@@ -113,7 +114,7 @@ namespace Allike.Enemy
         /// <summary>배치된 자리에서 움직이지 않고 각을 지키는 몬스터인지.</summary>
         public bool HoldsAngle => holdsAngle;
 
-        /// <summary>탄이 남아 있어 멀리서 쏘는 중인지. 다 쓰면 근접 거리까지 다가간다.</summary>
+        /// <summary>탄이 남아 있어 멀리서 쏘는 중인지. 다 쓰면(또는 총이 없으면) 근접 거리까지 다가간다.</summary>
         public bool IsRangedMode => gunner != null && gunner.isActiveAndEnabled && gunner.HasAmmo;
 
         /// <summary>추적 대상 (보통 플레이어). 없으면 null.</summary>
@@ -561,11 +562,15 @@ namespace Allike.Enemy
             Gizmos.color = new Color(1f, 0.6f, 0.1f, 0.4f);
             Gizmos.DrawWireSphere(transform.position, stats.LoseTargetRange);
 
-            // 하늘색 = 탄이 남았을 때 멈춰서 쏘는 거리
-            Gizmos.color = new Color(0.3f, 0.8f, 1f, 0.7f);
-            Gizmos.DrawWireSphere(transform.position, stats.ShootRange);
+            // 하늘색 = 탄이 남았을 때 멈춰서 쏘는 거리 (총을 가진 몬스터만)
+            EnemyGunner gizmoGunner = GetComponent<EnemyGunner>();
+            if (gizmoGunner != null && gizmoGunner.enabled)
+            {
+                Gizmos.color = new Color(0.3f, 0.8f, 1f, 0.7f);
+                Gizmos.DrawWireSphere(transform.position, stats.ShootRange);
+            }
 
-            // 빨강 = 탄을 다 쓴 뒤 근접하려고 멈추는 거리 (실제 타격 범위는 EnemyAttacker가 그린다)
+            // 빨강 = 근접하려고 멈추는 거리 (총이 있으면 탄을 다 쓴 뒤) (실제 타격 범위는 EnemyAttacker가 그린다)
             Gizmos.color = new Color(1f, 0.2f, 0.2f, 0.9f);
             Gizmos.DrawWireSphere(transform.position, stats.AttackRange);
         }

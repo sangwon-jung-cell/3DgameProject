@@ -13,6 +13,7 @@ namespace Allike.Player
         private const string PlayerMapName = "Player";
         private const string MoveActionName = "Move";
         private const string MeleeAttackActionName = "MeleeAttack";
+        private const string JumpActionName = "Jump";
         private const string FireGunActionName = "FireGun";
         private const string ReloadActionName = "Reload";
         private const string LookActionName = "Look";
@@ -26,6 +27,7 @@ namespace Allike.Player
         private InputActionMap playerMap;
         private InputAction moveAction;
         private InputAction meleeAttackAction;
+        private InputAction jumpAction;
         private InputAction fireGunAction;
         private InputAction reloadAction;
         private InputAction lookAction;
@@ -44,11 +46,18 @@ namespace Allike.Player
             moveAction != null ? Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f) : Vector2.zero;
 
         /// <summary>
-        /// 근접 공격 키(스페이스)를 이번 프레임에 눌렀는지.
+        /// 근접 공격 키(V)를 이번 프레임에 눌렀는지.
         /// 누르고 있는 동안 연타되지 않도록 '눌림 상태'가 아니라 '누른 순간'으로 노출한다.
         /// </summary>
         public bool WasMeleeAttackPressedThisFrame =>
             meleeAttackAction != null && meleeAttackAction.WasPressedThisFrame();
+
+        /// <summary>
+        /// 점프 키(스페이스 / 패드 A)를 이번 프레임에 눌렀는지. 템플릿에 있던 Jump 액션을 그대로 쓴다.
+        /// 누르고 있어도 한 번만 뛴다 (착지할 때마다 다시 눌러야 한다).
+        /// </summary>
+        public bool WasJumpPressedThisFrame =>
+            jumpAction != null && jumpAction.WasPressedThisFrame();
 
         /// <summary>사격 버튼(좌클릭)을 이번 프레임에 눌렀는지.</summary>
         public bool WasFireGunPressedThisFrame =>
@@ -110,6 +119,13 @@ namespace Allike.Player
             if (selectPrimaryAction == null || selectSecondaryAction == null)
             {
                 Debug.LogWarning($"[{nameof(PlayerInputReader)}] '{SelectPrimaryActionName}' / '{SelectSecondaryActionName}' 액션이 없어 무기를 바꿀 수 없습니다.", this);
+            }
+
+            // 없으면 뛸 수 없지만 이동·사격은 되므로 경고만 한다.
+            jumpAction = playerMap.FindAction(JumpActionName);
+            if (jumpAction == null)
+            {
+                Debug.LogWarning($"[{nameof(PlayerInputReader)}] '{JumpActionName}' 액션이 없어 점프를 쓸 수 없습니다.", this);
             }
 
             // 없으면 항상 달리기만 한다. 이동 자체는 되므로 경고만 한다.

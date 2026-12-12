@@ -344,7 +344,9 @@ namespace Allike.Player
             Vector3 tracerStart = muzzle != null ? muzzle.position : origin;
 
             // 움직이면서 쏘면 조준 방향 둘레로 위아래·좌우로 흔들린다 (몬스터와 같은 HitscanShooter 규칙). 연사 퍼짐은 그 위에 더해진다.
-            HitscanShooter.Fire(gun, origin, aimDirection, mover.NormalizedSpeed, sprayAngle, tracer, tracerStart, out RaycastHit hit);
+            // 공중이거나 막 착지했으면 점프 퍼짐이 이동 퍼짐을 대신한다 (더 큰 쪽).
+            float movementSpread = gun.GetSpreadAngle(mover.NormalizedSpeed, mover.IsAirborne, mover.TimeSinceLanded);
+            HitscanShooter.Fire(gun, origin, aimDirection, movementSpread, sprayAngle, tracer, tracerStart, out RaycastHit hit);
 
             // 쏜 직후 시선이 패턴대로 튄다 (몇 프레임에 걸쳐 부드럽게 올라감). 다음 발은 그때의 시선(= 화면 중앙)으로 나간다.
             mover.AddRecoil(gun.GetRecoilKick(shotIndex));

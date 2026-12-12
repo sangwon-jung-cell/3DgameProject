@@ -38,6 +38,19 @@ namespace Allike.Player
         [Min(0f)]
         [SerializeField] private float stoppingDistance = 0.1f;
 
+        [Header("점프 (발로란트 근사)")]
+        [Tooltip("점프 최고 높이 (m, 발바닥 기준). 발로란트 리플레이 측정값: 수직 이동 115 (언리얼 단위 = cm로 봄)")]
+        [Min(0.01f)]
+        [SerializeField] private float jumpHeight = 1.15f;
+
+        [Tooltip("평평한 땅에서 뛰어 다시 닿기까지 체공 시간 (초). 발로란트 리플레이 측정값 약 0.672초. 높이와 이 값으로 중력과 뛰는 속도를 정한다")]
+        [Min(0.05f)]
+        [SerializeField] private float jumpAirTime = 0.672f;
+
+        [Tooltip("공중에서 입력 방향으로 속도를 바꾸는 가속도 (m/s^2). 공중엔 감속(마찰)이 없어 뛴 순간의 속도가 그대로 이어지고, 이 값으로만 살짝 꺾는다. 달리기 속도 이상으로는 빨라지지 않는다. 발로란트 수치는 공개되지 않아 근사")]
+        [Min(0f)]
+        [SerializeField] private float airAcceleration = 5f;
+
         [Header("1인칭 시험판")]
         [Tooltip("1인칭에서 마우스를 1픽셀 움직일 때 몸이 도는 각도 (도)")]
         [Min(0.001f)]
@@ -53,6 +66,16 @@ namespace Allike.Player
         public float Acceleration => acceleration;
         public float Deceleration => deceleration;
         public float StoppingDistance => stoppingDistance;
+        public float JumpHeight => jumpHeight;
+        public float JumpAirTime => jumpAirTime;
+        public float AirAcceleration => airAcceleration;
+
+        /// <summary>점프에 쓰는 중력 (m/s^2, 양수). 높이 h와 체공 t에서 g = 8h / t². 1.15m · 0.672초면 약 20.4 (지구의 약 2배)</summary>
+        public float JumpGravity => 8f * jumpHeight / (jumpAirTime * jumpAirTime);
+
+        /// <summary>뛰는 순간의 위쪽 속도 (m/s). v = 4h / t. 1.15m · 0.672초면 약 6.85</summary>
+        public float JumpVelocity => 4f * jumpHeight / jumpAirTime;
+
         public float FirstPersonLookSensitivity => firstPersonLookSensitivity;
         public float FirstPersonEyeHeight => firstPersonEyeHeight;
     }

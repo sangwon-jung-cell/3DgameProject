@@ -19,10 +19,10 @@ namespace Allike.Combat
         private const float MissTracerLength = 200f;
 
         /// <summary>한 발 쏜다. 예광선은 탄이 나간 곳(origin)에서 그린다.</summary>
-        public static bool Fire(GunData gun, Vector3 origin, Vector3 aimDirection, float normalizedSpeed,
+        public static bool Fire(GunData gun, Vector3 origin, Vector3 aimDirection, float movementSpreadAngle,
             float extraSpreadAngle, HitscanTracer tracer, out RaycastHit hit)
         {
-            return Fire(gun, origin, aimDirection, normalizedSpeed, extraSpreadAngle, tracer, origin, out hit);
+            return Fire(gun, origin, aimDirection, movementSpreadAngle, extraSpreadAngle, tracer, origin, out hit);
         }
 
         /// <summary>
@@ -31,7 +31,10 @@ namespace Allike.Combat
         /// <param name="gun">총 정의</param>
         /// <param name="origin">탄이 출발하는 점. 보통 MuzzlePosition, 1인칭 플레이어는 눈 위치</param>
         /// <param name="aimDirection">조준한 방향 (3D, 정규화). 몬스터는 수평, 플레이어는 고개 각도까지 들어 있다</param>
-        /// <param name="normalizedSpeed">쏘는 순간의 이동 속도 비율 (0 = 멈춤, 1 = 최고 속도). 퍼짐 크기를 정한다</param>
+        /// <param name="movementSpreadAngle">
+        /// 쏘는 순간의 움직임으로 정해진 퍼짐 (도). 쏘는 쪽이 GunData.GetSpreadAngle로 구한다
+        /// (몬스터는 이동 속도만, 플레이어는 점프·착지까지 따짐)
+        /// </param>
         /// <param name="extraSpreadAngle">이동 퍼짐에 더할 퍼짐 (도). 연사 퍼짐(GunData.GetSprayExtraAngle)을 넣는다. 없으면 0</param>
         /// <param name="tracer">예광선. null이면 그리지 않는다</param>
         /// <param name="tracerStart">
@@ -40,14 +43,14 @@ namespace Allike.Combat
         /// </param>
         /// <param name="hit">맞은 것. 아무것도 안 맞았으면 collider가 null</param>
         /// <returns>살아 있는 IDamageable에 데미지를 줬는지</returns>
-        public static bool Fire(GunData gun, Vector3 origin, Vector3 aimDirection, float normalizedSpeed,
+        public static bool Fire(GunData gun, Vector3 origin, Vector3 aimDirection, float movementSpreadAngle,
             float extraSpreadAngle, HitscanTracer tracer, Vector3 tracerStart, out RaycastHit hit)
         {
             hit = default;
             if (gun == null) { return false; }
 
             // 실제 방향으로 판정하고 예광선도 그 방향을 그리므로 빗나간 게 화면에 보인다.
-            Vector3 direction = ApplySpread(gun, aimDirection, normalizedSpeed, extraSpreadAngle);
+            Vector3 direction = ApplySpread(aimDirection, movementSpreadAngle + Mathf.Max(0f, extraSpreadAngle));
             Vector3 endPoint = origin + direction * MissTracerLength;
             bool damaged = false;
 
@@ -71,12 +74,11 @@ namespace Allike.Combat
         }
 
         /// <summary>
-        /// 이동 속도로 정한 퍼짐 + 추가 퍼짐(연사)을 합친 최대 각도를 반지름으로 하는 원뿔 안에서 조준 방향을 무작위로 튼다.
+        /// 최대 각도(움직임 퍼짐 + 연사 퍼짐)를 반지름으로 하는 원뿔 안에서 조준 방향을 무작위로 튼다.
         /// 원 안에서 고르게 뽑으므로 위아래·좌우가 같은 확률로 벗어난다. 최대 각도가 0이면 조준 방향 그대로다.
         /// </summary>
-        public static Vector3 ApplySpread(GunData gun, Vector3 aimDirection, float normalizedSpeed, float extraSpreadAngle)
+        public static Vector3 ApplySpread(Vector3 aimDirection, float maxAngle)
         {
-            float maxAngle = gun.GetSpreadAngle(normalizedSpeed) + Mathf.Max(0f, extraSpreadAngle);
             if (maxAngle <= 0f || aimDirection.sqrMagnitude < Mathf.Epsilon) { return aimDirection; }
 
             // x = 좌우(요), y = 위아래(피치) 벗어남 (도)

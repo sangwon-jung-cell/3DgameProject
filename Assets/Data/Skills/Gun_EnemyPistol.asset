@@ -32,6 +32,9 @@ MonoBehaviour:
   movingSpreadAngle: 25
   accurateSpeedRatio: 0.275
   walkSpeedRatio: 0.65
+  airborneSpreadAngle: 15
+  landingSpreadAngle: 7
+  landingSpreadDuration: 0.225
   sprayAccurateShots: 3
   sprayGrowthPerShot: 0
   sprayMaxExtraAngle: 0

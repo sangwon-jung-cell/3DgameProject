@@ -81,6 +81,19 @@ namespace Allike.Combat
         [Range(0f, 1f)]
         [SerializeField] private float walkSpeedRatio = 0.65f;
 
+        [Header("점프 퍼짐 (플레이어만)")]
+        [Tooltip("공중에 떠 있는 동안의 퍼짐 (도, 원뿔 반지름). 속도와 상관없이 이 값 (이동 퍼짐이 더 크면 그쪽). 발로란트도 공중 사격은 매우 부정확하지만 수치는 미공개라 근사")]
+        [Range(0f, 45f)]
+        [SerializeField] private float airborneSpreadAngle = 15f;
+
+        [Tooltip("착지 직후 잠깐의 퍼짐 (도). 이동 퍼짐이 더 크면 그쪽. 발로란트 소총 7 (패치 1.09: 5 → 7, 착지 후 0.225초)")]
+        [Range(0f, 45f)]
+        [SerializeField] private float landingSpreadAngle = 7f;
+
+        [Tooltip("착지 퍼짐이 남는 시간 (초). 발로란트 소총 0.225초")]
+        [Min(0f)]
+        [SerializeField] private float landingSpreadDuration = 0.225f;
+
         [Header("연사 퍼짐")]
         [Tooltip("연속 사격에서 이 발수까지는 첫 발과 같은 정확도 (3이면 1~3발째). 이동 퍼짐과는 따로 더해진다")]
         [Min(0)]
@@ -177,6 +190,9 @@ namespace Allike.Combat
         public float StationarySpreadAngle => stationarySpreadAngle;
         public float WalkingSpreadAngle => walkingSpreadAngle;
         public float MovingSpreadAngle => movingSpreadAngle;
+        public float AirborneSpreadAngle => airborneSpreadAngle;
+        public float LandingSpreadAngle => landingSpreadAngle;
+        public float LandingSpreadDuration => landingSpreadDuration;
 
         /// <summary>
         /// 이동 속도 비율(0 = 멈춤, 1 = 최고 속도)에 따른 최대 퍼짐 각도 (도). 발로란트식 3단계다.
@@ -191,6 +207,22 @@ namespace Allike.Combat
             if (ratio <= accurateSpeedRatio) { return stationarySpreadAngle; }
             if (ratio <= walkSpeedRatio) { return walkingSpreadAngle; }
             return movingSpreadAngle;
+        }
+
+        /// <summary>
+        /// 점프까지 따진 퍼짐 (도). 공중이면 공중 퍼짐, 착지하고 landingSpreadDuration 안이면 착지 퍼짐을
+        /// 이동 퍼짐과 비교해 큰 쪽을 쓴다. 플레이어(PlayerGunner)가 쓴다. 몬스터는 뛰지 않아 이동 퍼짐만 쓴다.
+        /// </summary>
+        /// <param name="normalizedSpeed">이동 속도 비율 (0 = 멈춤, 1 = 최고 속도)</param>
+        /// <param name="isAirborne">공중에 떠 있는지</param>
+        /// <param name="timeSinceLanded">마지막 착지 뒤 지난 시간 (초). 공중이거나 뛴 적 없으면 무한대</param>
+        public float GetSpreadAngle(float normalizedSpeed, bool isAirborne, float timeSinceLanded)
+        {
+            float spread = GetSpreadAngle(normalizedSpeed);
+
+            if (isAirborne) { return Mathf.Max(spread, airborneSpreadAngle); }
+            if (timeSinceLanded < landingSpreadDuration) { return Mathf.Max(spread, landingSpreadAngle); }
+            return spread;
         }
         /// <summary>
         /// 이번 사격에 연사로 더해지는 퍼짐 (도).

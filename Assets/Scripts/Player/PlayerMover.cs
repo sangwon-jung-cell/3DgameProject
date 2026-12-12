@@ -9,6 +9,8 @@ namespace Allike.Player
     /// 고개는 몸을 기울이지 않고 LookRotation으로만 알려준다. 카메라와 총이 같은 값을 읽어서 화면 중앙 = 탄 방향이 된다.
     /// 경로 찾기는 쓰지 않고 NavMeshAgent.Move로 입력만큼 밀어준다.
     /// 그래서 벽 충돌은 따로 물리 설정 없이 구워둔 NavMesh 경계가 처리한다.
+    /// 점프(발로란트 근사)는 수평 이동과 따로, 몸을 NavMesh 위로 띄우는 높이(NavMeshAgent.baseOffset)만 바꾼다.
+    /// 그래서 뛰어도 NavMesh 밖(바위·통나무 위, 맵 밖)으로는 못 나간다. 공중에선 마찰이 없어 뛴 순간의 속도가 이어진다.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NavMeshAgent))]
@@ -36,6 +38,11 @@ namespace Allike.Player
         [Tooltip("몸으로 밀고 지나갈 수 없는 대상의 레이어 (보통 Enemy). 벽은 NavMesh가 막으므로 넣지 않는다.")]
         [SerializeField] private LayerMask bodyBlockMask;
 
+        /// <summary>PlayerStats가 없을 때 쓰는 점프 값 (발로란트 근사와 같은 값).</summary>
+        private const float DefaultJumpHeight = 1.15f;
+        private const float DefaultJumpAirTime = 0.672f;
+        private const float DefaultAirAcceleration = 5f;
+
         private NavMeshAgent agent;
         private Health health;
         private Vector3 velocity;
@@ -51,6 +58,20 @@ namespace Allike.Player
 
         /// <summary>고개 각도 (도). +가 위.</summary>
         private float lookPitch;
+
+        /// <summary>프리팹에 정해진 NavMeshAgent 기준 높이 (몸 기준점이 NavMesh에서 떠 있는 높이, m). 점프 높이를 여기에 더한다.</summary>
+        private float groundBaseOffset;
+
+        /// <summary>발이 땅에서 떠 있는 높이 (m). 땅에 있으면 0.</summary>
+        private float heightAboveGround;
+
+        /// <summary>위아래 속도 (m/s, +가 위). 땅에 있으면 0.</summary>
+        private float verticalVelocity;
+
+        private bool isGrounded = true;
+
+        /// <summary>마지막으로 땅에 닿은 뒤 지난 시간 (초). 착지 직후 탄 퍼짐(GunData)에 쓴다. 한 번도 뛰지 않았으면 무한대.</summary>
+        private float timeSinceLanded = float.PositiveInfinity;
 
         /// <summary>
         /// 총 반동으로 시선이 밀려난 양 (도). x = 오른쪽, y = 위.
@@ -71,6 +92,18 @@ namespace Allike.Player
 
         /// <summary>살아 있는지. 죽으면 입력을 받지 않는다.</summary>
         public bool IsAlive => health == null || health.IsAlive;
+
+        /// <summary>땅에 서 있는지. 공중이면 false.</summary>
+        public bool IsGrounded => isGrounded;
+
+        /// <summary>점프로 공중에 떠 있는지. 공중에선 탄 퍼짐이 커진다.</summary>
+        public bool IsAirborne => !isGrounded;
+
+        /// <summary>발이 땅에서 떠 있는 높이 (m).</summary>
+        public float HeightAboveGround => heightAboveGround;
+
+        /// <summary>마지막으로 착지한 뒤 지난 시간 (초). 공중이거나 한 번도 뛰지 않았으면 무한대.</summary>
+        public float TimeSinceLanded => isGrounded ? timeSinceLanded : float.PositiveInfinity;
 
         /// <summary>실제로 움직이고 있는지. 애니메이션/연출 연결용.</summary>
         public bool IsMoving => velocity.sqrMagnitude > MovingSpeedThreshold * MovingSpeedThreshold;
@@ -106,11 +139,15 @@ namespace Allike.Player
         private float Deceleration => stats != null ? stats.Deceleration : agent.acceleration;
         private float LookSensitivity => stats != null ? stats.FirstPersonLookSensitivity : DefaultLookSensitivity;
         private float EyeHeight => stats != null ? stats.FirstPersonEyeHeight : DefaultEyeHeight;
+        private float JumpGravity => stats != null ? stats.JumpGravity : 8f * DefaultJumpHeight / (DefaultJumpAirTime * DefaultJumpAirTime);
+        private float JumpVelocity => stats != null ? stats.JumpVelocity : 4f * DefaultJumpHeight / DefaultJumpAirTime;
+        private float AirAcceleration => stats != null ? stats.AirAcceleration : DefaultAirAcceleration;
 
         private void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
             fallbackAgentSpeed = agent.speed;
+            groundBaseOffset = agent.baseOffset;
             health = GetComponent<Health>();
 
             // 몸의 방향은 이동 방향이 아니라 마우스가 정한다. 에이전트가 회전을 건드리지 않게 한다.
@@ -138,7 +175,59 @@ namespace Allike.Player
 
             // 회전을 먼저 해야 같은 프레임의 WASD가 새 정면 기준으로 움직인다.
             TurnWithMouse(inputReader.LookDelta);
+
+            // 뛰는 프레임부터 공중 이동(마찰 없음)을 쓴다 → 달리다 뛰면 그 속도 그대로 날아간다.
+            if (inputReader.WasJumpPressedThisFrame) { TryJump(); }
+
             ApplyMovement(inputReader.MoveInput, inputReader.IsWalkHeld, deltaTime);
+
+            // 높이는 수평 이동 뒤에 바꾼다. 바뀐 높이는 스크립트 Update가 끝난 뒤 NavMeshAgent가 몸에 옮기므로
+            // 카메라(LateUpdate)는 같은 프레임의 높이를 본다.
+            TickVertical(deltaTime);
+        }
+
+        /// <summary>땅에 서 있으면 뛴다. 공중에선 다시 뛸 수 없다 (이단 점프 없음).</summary>
+        private void TryJump()
+        {
+            if (!isGrounded || !agent.isOnNavMesh) { return; }
+
+            isGrounded = false;
+            verticalVelocity = JumpVelocity;
+        }
+
+        /// <summary>
+        /// 공중이면 중력으로 높이를 바꾸고, 땅에 닿으면 착지한다.
+        /// 중력이 일정하므로 프레임마다 정확한 포물선 식으로 옮긴다 → 프레임 속도와 상관없이 최고 높이·체공 시간이 같다.
+        /// </summary>
+        private void TickVertical(float deltaTime)
+        {
+            if (isGrounded)
+            {
+                timeSinceLanded += deltaTime;
+                return;
+            }
+
+            float gravity = JumpGravity;
+            heightAboveGround += verticalVelocity * deltaTime - 0.5f * gravity * deltaTime * deltaTime;
+            verticalVelocity -= gravity * deltaTime;
+
+            if (heightAboveGround <= 0f) { Land(); }
+
+            ApplyHeight();
+        }
+
+        private void Land()
+        {
+            heightAboveGround = 0f;
+            verticalVelocity = 0f;
+            isGrounded = true;
+            timeSinceLanded = 0f;
+        }
+
+        /// <summary>몸을 NavMesh 위로 띄우는 높이에 점프 높이를 더한다. 콜라이더·눈·총이 몸을 따라 같이 올라간다.</summary>
+        private void ApplyHeight()
+        {
+            agent.baseOffset = groundBaseOffset + heightAboveGround;
         }
 
         /// <summary>입력 방향으로 가속해서 이동한다. 벽에 막히면 실제로 움직인 만큼만 속도로 남긴다.</summary>
@@ -147,9 +236,12 @@ namespace Allike.Player
             if (deltaTime <= 0f || !agent.isOnNavMesh) { return; }
 
             // 걷다가 Shift를 떼면 가속도로, 달리다 누르면 감속도로 속도가 바뀐다 (StepVelocity).
+            // 공중에선 마찰이 없고 입력으로 살짝만 꺾는다 (StepAirVelocity).
             float topSpeed = isWalking ? WalkSpeed : MoveSpeed;
             Vector3 desiredVelocity = ToWorldDirection(input) * topSpeed;
-            velocity = StepVelocity(velocity, desiredVelocity, deltaTime);
+            velocity = isGrounded
+                ? StepVelocity(velocity, desiredVelocity, deltaTime)
+                : StepAirVelocity(velocity, desiredVelocity, deltaTime);
 
             Vector3 before = transform.position;
             agent.Move(ResolveBodyCollisions(velocity * deltaTime));
@@ -198,6 +290,25 @@ namespace Allike.Player
         }
 
         /// <summary>
+        /// 공중에서 속도를 한 프레임만큼 바꾼다. 마찰(감속)이 없어 키를 떼도 뛴 순간의 속도가 그대로 이어지고,
+        /// 반대 키를 눌러도 공중에선 바로 서지 못한다 (카운터 스트레이핑은 땅에서만).
+        /// 입력 방향 성분만 AirAcceleration으로 올려 궤적을 살짝 꺾을 수 있다. 다만 속력은
+        /// '뛸 때 속력'과 '지금 최고 속도' 중 큰 값을 넘지 않는다 → 공중에서 좌우로 흔들어 빨라질 수 없다.
+        /// </summary>
+        private Vector3 StepAirVelocity(Vector3 current, Vector3 desired, float deltaTime)
+        {
+            float targetSpeed = desired.magnitude;
+            if (targetSpeed < Mathf.Epsilon) { return current; }
+
+            Vector3 direction = desired / targetSpeed;
+            float along = Vector3.Dot(current, direction);
+            if (along >= targetSpeed) { return current; }
+
+            Vector3 next = current + direction * Mathf.Min(targetSpeed - along, AirAcceleration * deltaTime);
+            return Vector3.ClampMagnitude(next, Mathf.Max(targetSpeed, current.magnitude));
+        }
+
+        /// <summary>
         /// agent.Move는 다른 에이전트를 피하지 않아서 그대로 두면 몬스터를 통과한다.
         /// 몸 크기만큼 구체를 쏴서 막히면 그 앞에서 멈추고, 남은 이동은 부딪힌 면을 따라 미끄러지게 한다.
         /// </summary>
@@ -207,7 +318,9 @@ namespace Allike.Player
             if (distance < Mathf.Epsilon || bodyBlockMask.value == 0) { return displacement; }
 
             Vector3 direction = displacement / distance;
-            Vector3 origin = transform.position;
+
+            // 점프 중이어도 땅 높이에서 검사한다. 안 그러면 최고점에서 몬스터 머리 위로 몸을 통과해 지나간다.
+            Vector3 origin = transform.position - Vector3.up * (agent.baseOffset - groundBaseOffset);
             float radius = agent.radius;
 
             if (!Physics.SphereCast(origin, radius, direction, out RaycastHit hit,
@@ -314,6 +427,10 @@ namespace Allike.Player
         private void HandleDied()
         {
             velocity = Vector3.zero;
+
+            // 공중에서 죽으면 그 자리 땅으로 내려놓는다 (이동 코드가 꺼지면 높이가 더 바뀌지 않으므로).
+            Land();
+            ApplyHeight();
 
             // 더 이상 이동·시선 입력을 받지 않는다.
             enabled = false;
