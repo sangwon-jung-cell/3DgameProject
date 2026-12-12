@@ -20,4 +20,7 @@ MonoBehaviour:
   targetMask:
     serializedVersion: 2
     m_Bits: 512
+  obstacleMask:
+    serializedVersion: 2
+    m_Bits: 1
   effectPrefab: {fileID: 0}

@@ -31,6 +31,11 @@ namespace Allike.Stage
         [Min(0.05f)]
         [SerializeField] private float spawnInterval = 1.5f;
 
+        [Header("지킬 집")]
+        [Tooltip("숲 가운데 집(DefenseBase)의 최대 HP. 0이 되면 진다. 한 판 내내 회복 없음. 좀비 한 번 할퀴기 = Skill_EnemyClaw 데미지(8)")]
+        [Min(1f)]
+        [SerializeField] private float houseMaxHealth = 1500f;
+
         [Header("쉬는 시간")]
         [Tooltip("숲에 들어와 1웨이브가 시작되기까지 (초)")]
         [Min(0f)]
@@ -75,6 +80,7 @@ namespace Allike.Stage
 
         public int WaveCount => waveCount;
         public int MaxAliveEnemies => maxAliveEnemies;
+        public float HouseMaxHealth => houseMaxHealth;
         public float SpawnInterval => spawnInterval;
         public float FirstWaveDelay => firstWaveDelay;
         public float BreakDuration => breakDuration;

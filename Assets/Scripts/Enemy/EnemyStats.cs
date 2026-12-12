@@ -62,6 +62,10 @@ namespace Allike.Enemy
         [Min(0.1f)]
         [SerializeField] private float fireRange = 12f;
 
+        [Tooltip("지킬 집이 있을 때: 평소엔 집으로 가서 벽을 두드리다가, 플레이어가 이 거리 안에서 보이면(벽에 가리지 않으면) 플레이어를 쫓는다 (m, 수평 거리). 창문·문 너머로 본 집 안의 플레이어에겐 문으로 돌아 들어온다. 한번 쫓으면 2m 더 멀어져야 놓는다")]
+        [Min(0f)]
+        [SerializeField] private float playerAggroRange = 6f;
+
         [Tooltip("추적 중 목적지를 다시 계산하는 간격 (초). 매 프레임 경로를 다시 깔면 비싸다")]
         [Min(0.02f)]
         [SerializeField] private float repathInterval = 0.2f;
@@ -83,6 +87,7 @@ namespace Allike.Enemy
         public LayerMask SightMask => sightMask;
         public float LoseTargetRange => loseTargetRange;
         public float AttackRange => attackRange;
+        public float PlayerAggroRange => playerAggroRange;
         public float ShootRange => shootRange;
         public float FireRange => fireRange;
         public float RepathInterval => repathInterval;

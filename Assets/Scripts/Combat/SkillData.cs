@@ -32,6 +32,9 @@ namespace Allike.Combat
         [Tooltip("히트 판정 대상 레이어. 시전자 자신은 레이어와 무관하게 항상 제외된다")]
         [SerializeField] private LayerMask targetMask = ~0;
 
+        [Tooltip("이 레이어(보통 Default = 벽·나무·바위)가 시전자와 대상 사이를 막으면 맞지 않는다. 0(Nothing)이면 검사하지 않는다 (벽 너머로도 맞음)")]
+        [SerializeField] private LayerMask obstacleMask = 0;
+
         [Header("연출")]
         [Tooltip("슬라이스 범위 밖. 비워둔다")]
         [SerializeField] private GameObject effectPrefab;
@@ -42,6 +45,7 @@ namespace Allike.Combat
         public int MaxTargets => maxTargets;
         public float Cooldown => cooldown;
         public LayerMask TargetMask => targetMask;
+        public LayerMask ObstacleMask => obstacleMask;
         public GameObject EffectPrefab => effectPrefab;
     }
 }

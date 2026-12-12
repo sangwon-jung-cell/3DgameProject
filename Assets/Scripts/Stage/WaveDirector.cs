@@ -15,7 +15,8 @@ namespace Allike.Stage
     /// - 웨이브마다 정해진 수의 적을 맵 가장자리에서 하나씩 내보낸다 (동시에 최대 N마리). 나오자마자 플레이어를 쫓는다
     /// - 웨이브의 적을 다 잡으면 탄약을 가득 채우고 잠시 쉰 뒤 다음 웨이브 (HP는 회복 없음)
     /// - 마지막 웨이브까지 깨면 승리: 이번 판에 주운 동전을 확정·저장하고 타이틀로
-    /// - 죽으면 이번 판 동전은 전부 사라지고 타이틀로 (상점에서 쓰고 다시 1웨이브부터)
+    /// - 죽거나 지킬 집(DefenseBase)이 무너지면 이번 판 동전은 전부 사라지고 타이틀로 (상점에서 쓰고 다시 1웨이브부터)
+    /// - 집이 있으면 좀비마다 집 둘레의 두드리는 자리를 정해 준다 (평소엔 집으로, 플레이어가 가까우면 플레이어로)
     /// 규칙 숫자는 WaveSettings, 나올 자리는 EdgeSpawnPicker가 정한다.
     /// </summary>
     [DisallowMultipleComponent]
@@ -32,6 +33,9 @@ namespace Allike.Stage
 
         private Health playerHealth;
         private PlayerGunner playerGunner;
+
+        /// <summary>지킬 집. 씬에 없으면 null이고 예전처럼 플레이어만 지키면 된다.</summary>
+        private DefenseBase house;
         private Transform enemyContainer;
 
         /// <summary>이번 웨이브에서 아직 내보내지 않은 적 수.</summary>
@@ -90,6 +94,12 @@ namespace Allike.Stage
         /// <summary>플레이어가 죽었다. 인자는 잃은 동전 수.</summary>
         public event Action<int> OnPlayerDied;
 
+        /// <summary>지킬 집이 무너졌다. 인자는 잃은 동전 수.</summary>
+        public event Action<int> OnHouseDestroyed;
+
+        /// <summary>지킬 집. 없으면 null.</summary>
+        public DefenseBase House => house;
+
         private void Awake()
         {
             // 이전 씬에서 시간이 멈춘 채 넘어와도 정상 속도로 흐르게 한다.
@@ -102,7 +112,27 @@ namespace Allike.Stage
             {
                 Debug.LogError($"[{nameof(WaveDirector)}] {name}: WaveSettings 또는 적 프리팹이 비어 있어 웨이브를 시작하지 않습니다.", this);
                 enabled = false;
+                return;
             }
+
+            // HUD가 Start에서 집 HP를 읽으므로 Awake에서 채워 둔다.
+            BindHouse();
+        }
+
+        private void BindHouse()
+        {
+            house = FindAnyObjectByType<DefenseBase>();
+            if (house == null) { return; }
+
+            if (house.Health == null)
+            {
+                Debug.LogError($"[{nameof(WaveDirector)}] {house.name}: 집의 Health가 연결되지 않아 집을 지키는 규칙 없이 진행합니다.", house);
+                house = null;
+                return;
+            }
+
+            house.Health.Initialize(settings.HouseMaxHealth);
+            house.Health.OnDied += HandleHouseDestroyed;
         }
 
         private void Start()
@@ -119,6 +149,7 @@ namespace Allike.Stage
         private void OnDestroy()
         {
             if (playerHealth != null) { playerHealth.OnDied -= HandlePlayerDied; }
+            if (house != null && house.Health != null) { house.Health.OnDied -= HandleHouseDestroyed; }
         }
 
         private void Update()
@@ -222,7 +253,10 @@ namespace Allike.Stage
             Health health = enemy.GetComponent<Health>();
             if (health != null) { health.OnDied += HandleEnemyDied; }
 
-            // 웨이브 적은 숲에 들어서자마자 플레이어 위치를 알고 끝까지 쫓아온다.
+            // 집이 있으면 나온 쪽에서 가까운 벽의 두드리는 자리를 정해 준다.
+            if (house != null) { enemy.SetBaseTarget(house.Health, house.PickAttackPoint(point), house.Center); }
+
+            // 웨이브 적은 숲에 들어서자마자 플레이어 위치를 알고 끝까지 쫓아온다 (집이 있으면 집으로 간다).
             enemy.Alert();
 
             enemiesToSpawn--;
@@ -274,15 +308,32 @@ namespace Allike.Stage
 
         private void HandlePlayerDied()
         {
-            if (CurrentPhase == Phase.Victory || CurrentPhase == Phase.Defeated) { return; }
+            if (!TryEnterDefeat("플레이어 사망", out int lost)) { return; }
+            OnPlayerDied?.Invoke(lost);
+        }
+
+        private void HandleHouseDestroyed()
+        {
+            if (!TryEnterDefeat("집이 무너짐", out int lost)) { return; }
+            OnHouseDestroyed?.Invoke(lost);
+        }
+
+        /// <summary>
+        /// 졌다: 이번 판 동전을 버리고 잠시 뒤 타이틀로. 이미 끝난 판(승리·패배)이면 false.
+        /// 플레이어 사망과 집 붕괴가 같은 프레임에 겹쳐도 한 번만 처리한다.
+        /// </summary>
+        private bool TryEnterDefeat(string reason, out int lost)
+        {
+            lost = 0;
+            if (CurrentPhase == Phase.Victory || CurrentPhase == Phase.Defeated) { return false; }
             CurrentPhase = Phase.Defeated;
 
             // 살아 나가지 못했으니 이번 판에 주운 동전은 전부 버린다.
-            int lost = Wallet.DiscardPending();
-            Debug.Log($"[{nameof(WaveDirector)}] 플레이어 사망 (웨이브 {CurrentWave}) — 동전 {lost}개 잃음, {settings.DeathReturnDelay}초 뒤 타이틀로.", this);
+            lost = Wallet.DiscardPending();
+            Debug.Log($"[{nameof(WaveDirector)}] 패배: {reason} (웨이브 {CurrentWave}) — 동전 {lost}개 잃음, {settings.DeathReturnDelay}초 뒤 타이틀로.", this);
 
-            OnPlayerDied?.Invoke(lost);
             StartCoroutine(LoadSceneAfter(StageOrder.TitleBuildIndex, settings.DeathReturnDelay));
+            return true;
         }
 
         private IEnumerator LoadSceneAfter(int buildIndex, float delay)

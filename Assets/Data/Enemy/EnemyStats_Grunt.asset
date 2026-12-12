@@ -28,5 +28,6 @@ MonoBehaviour:
   attackRange: 2
   shootRange: 10
   fireRange: 12
+  playerAggroRange: 6
   repathInterval: 0.2
   despawnDelay: 0.4

@@ -60,6 +60,7 @@ namespace Allike.UI
             director.OnWaveCleared += HandleWaveCleared;
             director.OnVictory += HandleVictory;
             director.OnPlayerDied += HandlePlayerDied;
+            director.OnHouseDestroyed += HandleHouseDestroyed;
         }
 
         private void OnDisable()
@@ -72,6 +73,7 @@ namespace Allike.UI
             director.OnWaveCleared -= HandleWaveCleared;
             director.OnVictory -= HandleVictory;
             director.OnPlayerDied -= HandlePlayerDied;
+            director.OnHouseDestroyed -= HandleHouseDestroyed;
         }
 
         /// <summary>Awake 순서가 보장되지 않으므로 초기 표시는 Start에서 맞춘다.</summary>
@@ -116,6 +118,11 @@ namespace Allike.UI
         private void HandlePlayerDied(int coinsLost)
         {
             ShowBanner($"YOU DIED\n<size=55%>WAVE {director.CurrentWave} - {coinsLost} COINS LOST</size>", DeathColor, 0f);
+        }
+
+        private void HandleHouseDestroyed(int coinsLost)
+        {
+            ShowBanner($"HOUSE DESTROYED\n<size=55%>WAVE {director.CurrentWave} - {coinsLost} COINS LOST</size>", DeathColor, 0f);
         }
 
         private void RefreshStatus()

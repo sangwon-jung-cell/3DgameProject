@@ -57,6 +57,10 @@ namespace Allike.Combat
                 IDamageable target = hit.GetComponentInParent<IDamageable>();
                 if (target == null || !target.IsAlive) { continue; }
 
+                // 벽 너머는 때리지 않는다 (집 벽 너머의 플레이어 등). 창문처럼 뚫린 곳으로는 닿는다.
+                // 이 콜라이더가 가려져도 같은 대상의 다른 부위(머리·다리)가 보이면 그쪽으로 맞는다.
+                if (IsBlocked(skill, origin, hit)) { continue; }
+
                 // 같은 대상에 콜라이더가 여러 개여도 한 번만 때린다.
                 if (!damagedTargets.Add(target)) { continue; }
 
@@ -67,6 +71,14 @@ namespace Allike.Combat
             }
 
             return damagedTargets.Count;
+        }
+
+        /// <summary>시전 중심에서 콜라이더 중심까지 장애물이 막고 있는지. 장애물 레이어가 비어 있으면 막지 않는다.</summary>
+        private static bool IsBlocked(SkillData skill, Vector3 origin, Collider hit)
+        {
+            if (skill.ObstacleMask.value == 0) { return false; }
+
+            return Physics.Linecast(origin, hit.bounds.center, skill.ObstacleMask, QueryTriggerInteraction.Ignore);
         }
     }
 }

@@ -17,6 +17,7 @@ MonoBehaviour:
   enemiesAddedPerWave: 2
   maxAliveEnemies: 8
   spawnInterval: 1.5
+  houseMaxHealth: 1500
   firstWaveDelay: 3
   breakDuration: 8
   victoryReturnDelay: 4
