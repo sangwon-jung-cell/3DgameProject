@@ -24,6 +24,10 @@ MonoBehaviour:
   damage: 40
   headDamage: 160
   legDamage: 34
+  tagSlow: 0.725
+  tagDuration: 0.5
+  farTagDistance: 0
+  farTagSlow: 0.3
   cooldown: 0.102564104
   isAutomatic: 1
   pelletsPerShot: 1
@@ -74,6 +78,7 @@ MonoBehaviour:
   - {x: 0.3, y: 0.05}
   recoilSmoothTime: 0.05
   recoilRecoverySpeed: 20
+  recoilRecoversRightAway: 0
   magazineSize: 25
   startingTotalAmmo: 75
   reloadDuration: 2.5

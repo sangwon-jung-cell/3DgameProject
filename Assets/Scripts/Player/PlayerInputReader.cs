@@ -119,8 +119,8 @@ namespace Allike.Player
         /// <summary>2번 칸(권총) 키를 이번 프레임에 눌렀는지.</summary>
         public bool WasSelectSecondaryPressedThisFrame => Pressed(selectSecondaryAction);
 
-        /// <summary>조준 버튼(우클릭)을 누르고 있는지. 조준경이 있는 총(저격총)만 확대한다.</summary>
-        public bool IsAimHeld => Held(aimAction);
+        /// <summary>조준 버튼(우클릭)을 이번 프레임에 눌렀는지. 누를 때마다 조준경이 있는 총(저격총)의 확대를 켜고 끈다.</summary>
+        public bool WasAimPressedThisFrame => Pressed(aimAction);
 
         /// <summary>지뢰 설치 키(G)를 이번 프레임에 눌렀는지.</summary>
         public bool WasPlaceMinePressedThisFrame => Pressed(placeMineAction);

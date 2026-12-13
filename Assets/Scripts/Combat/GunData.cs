@@ -58,6 +58,23 @@ namespace Allike.Combat
         [Min(0f)]
         [SerializeField] private float legDamage = 20f;
 
+        [Header("맞은 적 감속 (발로란트 태깅)")]
+        [Tooltip("맞은 적의 이동 속도를 줄이는 비율 (0~1). 발로란트 모든 총 72.5% (패치 3.0). 0이면 느려지지 않는다")]
+        [Range(0f, 1f)]
+        [SerializeField] private float tagSlow = 0.725f;
+
+        [Tooltip("감속이 걸린 뒤 부드럽게 원래 속도로 돌아오기까지 걸리는 시간 (초). 발로란트는 공개하지 않아 근사 (산탄총 먼 거리 값 0.5초와 같게)")]
+        [Min(0f)]
+        [SerializeField] private float tagDuration = 0.5f;
+
+        [Tooltip("이 거리(m)보다 멀리서 맞히면 아래 '먼 거리 감속'을 쓴다. 0이면 거리와 상관없이 같은 감속. 발로란트 산탄총 10m (패치 1.07)")]
+        [Min(0f)]
+        [SerializeField] private float farTagDistance = 0f;
+
+        [Tooltip("farTagDistance보다 멀리서 맞혔을 때 감속 비율. 발로란트 산탄총 30% (패치 1.07)")]
+        [Range(0f, 1f)]
+        [SerializeField] private float farTagSlow = 0.3f;
+
         [Header("사용")]
         [Tooltip("발사 간격 (초). 자동 소총이면 1 ÷ 초당 발사 수 (9.75발/초 → 0.1026)")]
         [Min(0f)]
@@ -154,9 +171,13 @@ namespace Allike.Combat
         [Range(0f, 0.2f)]
         [SerializeField] private float recoilSmoothTime = 0.05f;
 
-        [Tooltip("방아쇠를 놓은 뒤 쌓인 반동이 원래 시점으로 돌아오는 속도 (도/초). 연사 퍼짐 회복과 같은 때 시작한다")]
+        [Tooltip("쌓인 반동이 원래 시점으로 돌아오는 속도 (도/초). 언제 시작하는지는 아래 '반동 바로 회복'이 정한다")]
         [Min(0.1f)]
         [SerializeField] private float recoilRecoverySpeed = 20f;
+
+        [Tooltip("켜면 쏜 직후 반동이 다 실리자마자(부드러움 시간 × 2 뒤) 바로 내려오기 시작한다 — 한 발씩 쏘는 무거운 총(산탄·저격)용. " +
+                 "끄면 연사 퍼짐 회복과 같은 때(마지막 발 뒤 발사 간격 × 1.5) 내려온다 — 연사하는 동안 반동이 쌓여야 하는 총용")]
+        [SerializeField] private bool recoilRecoversRightAway = false;
 
         [Header("탄약")]
         [Tooltip("탄창 1개에 들어가는 탄 수")]
@@ -243,6 +264,15 @@ namespace Allike.Combat
                 default: return damage;
             }
         }
+
+        /// <summary>이 거리(m)에서 맞힌 적에게 거는 감속 비율 (0~1).</summary>
+        public float GetTagSlow(float hitDistance)
+        {
+            bool isFar = farTagDistance > 0f && hitDistance > farTagDistance;
+            return isFar ? farTagSlow : tagSlow;
+        }
+
+        public float TagDuration => tagDuration;
         public float MoveSpeedMultiplier => moveSpeedMultiplier;
         public float Cooldown => cooldown;
         public bool IsAutomatic => isAutomatic;
@@ -258,6 +288,7 @@ namespace Allike.Combat
         public float SprayMaxExtraAngle => sprayMaxExtraAngle;
         public float RecoilRecoverySpeed => recoilRecoverySpeed;
         public float RecoilSmoothTime => recoilSmoothTime;
+        public bool RecoilRecoversRightAway => recoilRecoversRightAway;
         public IReadOnlyList<AudioClip> FireSounds => fireSounds;
         public float FireVolume => fireVolume;
         public IReadOnlyList<AudioClip> FireTailSounds => fireTailSounds;

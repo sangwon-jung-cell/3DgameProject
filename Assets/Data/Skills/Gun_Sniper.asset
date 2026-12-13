@@ -21,9 +21,13 @@ MonoBehaviour:
   ammoPackSize: 5
   ammoPackPrice: 15
   maxReserveAmmo: 25
-  damage: 120
+  damage: 150
   headDamage: 300
-  legDamage: 100
+  legDamage: 120
+  tagSlow: 0.725
+  tagDuration: 0.5
+  farTagDistance: 0
+  farTagSlow: 0.3
   cooldown: 1.3
   isAutomatic: 0
   pelletsPerShot: 1
@@ -48,9 +52,10 @@ MonoBehaviour:
   sprayMaxExtraAngle: 0
   sprayRecoveryTime: 0.4
   recoilPattern:
-  - {x: 0, y: 3.5}
+  - {x: 0, y: 2.5}
   recoilSmoothTime: 0.06
-  recoilRecoverySpeed: 10
+  recoilRecoverySpeed: 2
+  recoilRecoversRightAway: 1
   magazineSize: 5
   startingTotalAmmo: 20
   reloadDuration: 3

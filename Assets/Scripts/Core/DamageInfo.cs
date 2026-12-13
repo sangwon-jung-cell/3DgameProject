@@ -32,11 +32,24 @@ namespace Allike.Core
         /// <summary>총인지 근접인지.</summary>
         public readonly DamageKind Kind;
 
+        /// <summary>맞은 대상의 이동을 잠깐 줄이는 비율 (0~1, 발로란트의 태깅). 0이면 느려지지 않는다. 지금은 총에 맞은 몬스터만 쓴다.</summary>
+        public readonly float Slow;
+
+        /// <summary>감속이 원래 속도로 돌아오기까지 걸리는 시간 (초).</summary>
+        public readonly float SlowDuration;
+
         public DamageInfo(float amount, BodyPart part, DamageKind kind)
+            : this(amount, part, kind, 0f, 0f)
+        {
+        }
+
+        public DamageInfo(float amount, BodyPart part, DamageKind kind, float slow, float slowDuration)
         {
             Amount = amount;
             Part = part;
             Kind = kind;
+            Slow = slow;
+            SlowDuration = slowDuration;
         }
 
         /// <summary>어떻게 맞았는지 한 단어로: Head / Body / Legs / Melee / Explosion. 로그·연출용 (데미지량은 넣지 않는다).</summary>

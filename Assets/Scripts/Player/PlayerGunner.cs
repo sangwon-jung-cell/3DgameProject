@@ -24,6 +24,12 @@ namespace Allike.Player
         /// </summary>
         private const float SprayRecoveryGraceRatio = 1.5f;
 
+        /// <summary>
+        /// '반동 바로 회복' 총은 쏜 뒤 '반동 부드러움 시간 × 이 배수'가 지나면 반동이 내려오기 시작한다.
+        /// 부드러움 시간의 두 배면 반동이 약 90% 실린 때라, 다 올라간 뒤 바로 내려온다.
+        /// </summary>
+        private const float RecoilSettleRatio = 2f;
+
         /// <summary>씬 뷰에서 조준·퍼짐 선을 그리는 길이 (m). 사거리 제한이 없어 보여주기용 길이만 정해 둔다.</summary>
         private const float GizmoRayLength = 20f;
 
@@ -62,6 +68,9 @@ namespace Allike.Player
         private bool dryFireLatched;
 
         private bool isZoomed;
+
+        /// <summary>우클릭으로 조준을 켜 둔 상태인지. 재장전·꺼내기·조작 막힘·사망 때 꺼진다.</summary>
+        private bool zoomToggledOn;
 
         /// <summary>이번 연사에서 쏜 발수. 쉬는 동안 줄어든다 (소수면 부분 회복 중).</summary>
         private float shotsInSpray;
@@ -263,11 +272,23 @@ namespace Allike.Player
             HandleTrigger(wantsToFire, pressedThisFrame);
         }
 
-        /// <summary>조준경이 있는 총이면 우클릭하는 동안 확대한다. 재장전·꺼내기 중엔 풀린다.</summary>
+        /// <summary>
+        /// 조준경이 있는 총이면 우클릭 한 번으로 확대를 켜고, 다시 누르면 끈다 (누르고 있을 필요 없음).
+        /// 재장전·꺼내기를 시작하거나 상점·커서 풀림으로 조작이 막히면 꺼지고, 그게 끝나도 저절로 다시 켜지지 않는다.
+        /// </summary>
         private void UpdateZoom()
         {
-            bool zoom = CurrentGun.CanZoom && inputReader.IsAimHeld && !IsReloading && !IsEquipping;
-            SetZoom(zoom);
+            bool canZoomNow = CurrentGun.CanZoom && !IsReloading && !IsEquipping && !inputReader.IsGameplayBlocked;
+            if (!canZoomNow)
+            {
+                zoomToggledOn = false;
+            }
+            else if (inputReader.WasAimPressedThisFrame)
+            {
+                zoomToggledOn = !zoomToggledOn;
+            }
+
+            SetZoom(zoomToggledOn);
         }
 
         private void SetZoom(bool zoom)
@@ -355,17 +376,25 @@ namespace Allike.Player
 
         /// <summary>
         /// 방아쇠를 놓고 잠시 지나면 연사 발수가 줄어들어 퍼짐이 첫 발 정확도로 돌아온다.
-        /// 반동도 같은 때 원래 시선으로 돌아온다.
+        /// 반동은 보통 같은 때 원래 시선으로 돌아오고, '반동 바로 회복' 총(산탄·저격)은 다 올라가자마자 내려온다.
         /// </summary>
         private void TickSprayRecovery(float deltaTime)
         {
             timeSinceLastShot += deltaTime;
 
             GunData gun = CurrentGun;
-            if (timeSinceLastShot <= gun.Cooldown * SprayRecoveryGraceRatio) { return; }
+            float sprayRecoveryDelay = gun.Cooldown * SprayRecoveryGraceRatio;
+            float recoilRecoveryDelay = gun.RecoilRecoversRightAway ? gun.RecoilSmoothTime * RecoilSettleRatio : sprayRecoveryDelay;
 
-            shotsInSpray = Mathf.Max(0f, shotsInSpray - gun.SprayRecoveryShotsPerSecond * deltaTime);
-            mover.RecoverRecoil(gun.RecoilRecoverySpeed * deltaTime);
+            if (timeSinceLastShot > recoilRecoveryDelay)
+            {
+                mover.RecoverRecoil(gun.RecoilRecoverySpeed * deltaTime);
+            }
+
+            if (timeSinceLastShot > sprayRecoveryDelay)
+            {
+                shotsInSpray = Mathf.Max(0f, shotsInSpray - gun.SprayRecoveryShotsPerSecond * deltaTime);
+            }
         }
 
         private void TickReload()
@@ -488,6 +517,7 @@ namespace Allike.Player
         private void HandleDied()
         {
             CancelReload();
+            zoomToggledOn = false;
             SetZoom(false);
             enabled = false;
         }

@@ -18,11 +18,23 @@ MonoBehaviour:
   viewModelPrefab: {fileID: 0}
   equipDuration: 0.75
   price: 0
+  ammoPackSize: 12
+  ammoPackPrice: 10
+  maxReserveAmmo: 60
   damage: 10
   headDamage: 10
   legDamage: 10
+  tagSlow: 0.725
+  tagDuration: 0.5
+  farTagDistance: 0
+  farTagSlow: 0.3
   cooldown: 2
   isAutomatic: 0
+  pelletsPerShot: 1
+  pelletSpreadAngle: 0
+  zoomFieldOfView: 0
+  zoomLookSensitivity: 0.35
+  unzoomedExtraSpread: 0
   hitMask:
     serializedVersion: 2
     m_Bits: 513
@@ -42,6 +54,7 @@ MonoBehaviour:
   recoilPattern: []
   recoilSmoothTime: 0.05
   recoilRecoverySpeed: 20
+  recoilRecoversRightAway: 0
   magazineSize: 5
   startingTotalAmmo: 5
   reloadDuration: 1.2
@@ -49,6 +62,7 @@ MonoBehaviour:
   fireVolume: 0.8
   fireTailSounds: []
   fireTailVolume: 0.8
+  firePitch: 1
   firePitchVariation: 0.05
   reloadSounds: []
   reloadVolume: 0.6

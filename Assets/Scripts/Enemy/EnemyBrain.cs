@@ -110,6 +110,12 @@ namespace Allike.Enemy
         private EnemyGunner gunner;
         private float repathTimer;
 
+        /// <summary>지금 상태의 최고 속도 (순찰·추적). 총에 맞아 느려지면 여기에 감속을 곱해 에이전트에 넣는다.</summary>
+        private float baseMoveSpeed;
+
+        /// <summary>총에 맞으면 잠깐 느려지는 감속 (발로란트 태깅). 값은 쏜 총의 GunData가 DamageInfo에 실어 보낸다.</summary>
+        private readonly MovementSlow tagSlow = new MovementSlow();
+
         /// <summary>배치된 자리 (NavMesh 위). 배회가 이 근처를 벗어나지 않게 하는 기준점.</summary>
         private Vector3 patrolHome;
         private bool hasPatrolHome;
@@ -160,6 +166,8 @@ namespace Allike.Enemy
         /// 현재 속도 ÷ 추적(최고) 속도 (0~1). 0이면 멈춤. 플레이어의 PlayerMover.NormalizedSpeed와 같은 의미라
         /// 탄 퍼짐 규칙을 그대로 공유한다. 순찰 속도가 바뀌어도 기준이 흔들리지 않게 스탯의 이동 속도로 나눈다.
         /// </summary>
+        public float TagSpeedMultiplier => tagSlow.SpeedMultiplier;
+
         public float NormalizedSpeed
         {
             get
@@ -222,6 +230,8 @@ namespace Allike.Enemy
         private void Update()
         {
             if (State == EnemyState.Dead) { return; }
+
+            TickTagSlow(Time.deltaTime);
 
             // 집이 있으면 평소엔 집으로 간다. 플레이어가 가까이 오면 아래 플레이어 상태 머신으로 넘어간다.
             if (HasBaseObjective)
@@ -431,7 +441,7 @@ namespace Allike.Enemy
         /// <summary>순찰 속도로 바꾸고 새 방향으로 걷기 시작한다. 추적을 포기했을 때도 여기로 돌아온다.</summary>
         private void ResumePatrol()
         {
-            agent.speed = stats.PatrolSpeed;
+            SetBaseSpeed(stats.PatrolSpeed);
 
             if (holdsAngle)
             {
@@ -573,7 +583,7 @@ namespace Allike.Enemy
 
                     // 즉시 경로를 깔도록 타이머를 비운다.
                     repathTimer = 0f;
-                    agent.speed = stats.MoveSpeed;
+                    SetBaseSpeed(stats.MoveSpeed);
                     if (agent.isOnNavMesh) { agent.isStopped = false; }
                     break;
 
@@ -583,7 +593,7 @@ namespace Allike.Enemy
 
                 case EnemyState.MoveToBase:
                     repathTimer = 0f;
-                    agent.speed = stats.MoveSpeed;
+                    SetBaseSpeed(stats.MoveSpeed);
                     if (agent.isOnNavMesh) { agent.isStopped = false; }
                     break;
 
@@ -634,6 +644,38 @@ namespace Allike.Enemy
         {
             // 각을 지키는 몬스터도 어디서 맞았는지는 안다 (Alert가 그쪽으로 돌려세운다).
             Alert();
+            ApplyTagSlow(health.LastHit);
+        }
+
+        /// <summary>지금 상태의 최고 속도를 정한다. 실제 에이전트 속도는 여기에 총 맞은 감속을 곱한 값이다.</summary>
+        private void SetBaseSpeed(float speed)
+        {
+            baseMoveSpeed = speed;
+            agent.speed = baseMoveSpeed * tagSlow.SpeedMultiplier;
+        }
+
+        /// <summary>
+        /// 총에 맞으면 맞은 순간 바로 느려진다 (발로란트 태깅). 에이전트는 속도를 가속도만큼만 줄이므로
+        /// 최고 속도만 낮추면 늦게 느려진다 → 지금 속도도 새 최고 속도로 바로 자른다.
+        /// </summary>
+        private void ApplyTagSlow(DamageInfo hit)
+        {
+            if (hit.Slow <= 0f || hit.SlowDuration <= 0f) { return; }
+
+            tagSlow.Apply(hit.Slow, hit.SlowDuration);
+            agent.speed = baseMoveSpeed * tagSlow.SpeedMultiplier;
+
+            if (agent.enabled && agent.isOnNavMesh)
+            {
+                agent.velocity = Vector3.ClampMagnitude(agent.velocity, agent.speed);
+            }
+        }
+
+        /// <summary>감속을 시간에 따라 풀고, 풀린 만큼 에이전트 최고 속도를 되돌린다.</summary>
+        private void TickTagSlow(float deltaTime)
+        {
+            tagSlow.Tick(deltaTime);
+            agent.speed = baseMoveSpeed * tagSlow.SpeedMultiplier;
         }
 
         private void HandleDied()
@@ -654,7 +696,7 @@ namespace Allike.Enemy
                 return;
             }
 
-            agent.speed = stats.MoveSpeed;
+            SetBaseSpeed(stats.MoveSpeed);
             agent.angularSpeed = stats.AngularSpeed;
             agent.acceleration = stats.Acceleration;
 

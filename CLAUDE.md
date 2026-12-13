@@ -27,7 +27,7 @@
 - **처음엔 권총만** 든다 (1번 칸 비어 있음). 상점에서 주무기를 사면 **1번 칸의 원래 총은 버리고** 새 총을 처음 탄약 가득 들고 바로 꺼낸다 (`PlayerGunner.EquipPrimary`)
 - 총 5종 (`GunCatalog` 순서 = 상점 순서): 기관단총 `Gun_SMG` · 산탄총 `Gun_Shotgun` · 소총 `Gun_Rifle` · 저격총 `Gun_Sniper` (주무기) / 권총 `Gun_Pistol` (시작 보조, 팔지 않음). 포탑 총 `Gun_Turret`·적 권총 `Gun_EnemyPistol`은 목록에 없음
   - 산탄총: 한 발에 탄알 8개(`GunData.pelletsPerShot`), 이동·연사 퍼짐으로 가운데 방향을 한 번 정하고 탄알마다 4°(`pelletSpreadAngle`) 안에서 따로 퍼짐. 탄은 1발만 줄고 데미지는 탄알마다. 예광선도 탄알마다 (`HitscanTracer`가 선을 최대 12개까지 복제해 돌려 씀)
-  - 저격총: **우클릭(Aim) 조준** — 시야각 75 → 25°(`zoomFieldOfView`, `FirstPersonCameraFollow`가 빠르게 좁힘), 손에 든 총 숨김(`WeaponHolder`), 마우스 감도 0.35배(`zoomLookSensitivity`, `PlayerMover.SetLookSensitivityMultiplier`). 조준 없이 쏘면 퍼짐 +6°(`unzoomedExtraSpread`). 재장전·꺼내기 중엔 조준 풀림. 조준 화면 테두리(스코프 그림)는 없다
+  - 저격총: **우클릭(Aim) 한 번에 조준 켜기 / 다시 누르면 끄기** (2026-12-13 사용자 요청, 전엔 누르고 있는 동안만) — 시야각 75 → 25°(`zoomFieldOfView`, `FirstPersonCameraFollow`가 빠르게 좁힘), 손에 든 총 숨김(`WeaponHolder`), 마우스 감도 0.35배(`zoomLookSensitivity`, `PlayerMover.SetLookSensitivityMultiplier`). 조준 없이 쏘면 퍼짐 +6°(`unzoomedExtraSpread`). 쏘고 나도 조준은 유지. 재장전·총 바꾸기·상점 열기·커서 풀림·사망 때 풀리고, 끝나도 저절로 다시 켜지지 않는다 (`PlayerGunner.UpdateZoom`, `zoomToggledOn`). 조준 화면 테두리(스코프 그림)는 없다
   - 같은 소리 파일을 다른 총에 쓸 때 `GunData.firePitch`로 기본 음높이를 바꿈 (기관단총 1.18 = 소총 소리를 가볍게, 저격총 0.72 = 묵직하게, 포탑 0.9)
 - 구현 (커밋 32에서 이어짐):
   - `GunData`: `gunId`(로그·시험용 고정 ID: smg / shotgun / rifle / sniper / pistol / turret / enemy_pistol), `slot`, `viewModelPrefab`, `equipDuration`, 상점 값(`price`, `ammoPackSize`·`ammoPackPrice` = 탄약 한 묶음, `maxReserveAmmo` = 예비 탄 최대치)
@@ -93,7 +93,7 @@
 | Reload | R | 재장전 |
 | Walk | 왼쪽 Shift (누르는 동안) / 패드 왼쪽 스틱 누르기 | 걷기 (빈손 4.1m/s × 총 이동 배율). 걷기 퍼짐이 적용됨 |
 | SelectPrimary / SelectSecondary | 1 / 2 | 1번 칸(주무기) / 2번 칸(권총)으로 바꿔 들기. 빈 칸이면 무시 |
-| Aim | 우클릭 (누르는 동안) | 조준경 확대 (저격총만) |
+| Aim | 우클릭 (누를 때마다 켜고 끄기) | 조준경 확대 (저격총만) |
 | Ready | F | 웨이브 사이: 준비 켜기/끄기 (과반수면 3초 뒤 웨이브 시작). 상점이 열려 있어도 됨 |
 | Shop | B | 웨이브 사이: 상점 열기/닫기 |
 | PlaceMine / PlaceTurret | G / T | 조준한 바닥(5m 안)에 지뢰 / 기관총 포탑 놓기. 언제든 |
@@ -104,7 +104,7 @@
 ```
 Assets/
 ├── Scripts/
-│   ├── Core/       Health(HP + 회복 Heal), IDamageable, DamageInfo(데미지량 + 부위 + 총/근접/폭발, BodyPart·DamageKind enum), FrameRateLimiter(static, 60fps 상한·웹은 브라우저), GameMessage(static, 화면 아래 짧은 알림)
+│   ├── Core/       Health(HP + 회복 Heal), IDamageable, DamageInfo(데미지량 + 부위 + 총/근접/폭발, BodyPart·DamageKind enum), FrameRateLimiter(static, 60fps 상한·웹은 브라우저), GameMessage(static, 화면 아래 짧은 알림), MovementSlow(맞으면 잠깐 느려지는 감속, 일반 C# 클래스)
 │   ├── Player/     PlayerInputReader(입력 + 막기), PlayerMover, PlayerSkillCaster,
 │   │               PlayerGunner, PlayerStats(SO), PlayerFirstPersonView(커서·몸 숨기기·상점 화면 모드), WeaponHolder, PlayerGunAudio(총소리·재장전·꺼내기·딸깍 소리),
 │   │               PlayerDeployer(지뢰·포탑 들고 다니기·놓기)
@@ -161,7 +161,7 @@ Assets/
 - **MonoBehaviour**: 씬 오브젝트에 붙어야 하거나 Unity 라이프사이클이 필요한 것 (입력, 이동, NavMeshAgent 조작, 현재 HP·탄약 등 인스턴스 상태)
 - **일반 C# 클래스**: Unity 오브젝트 없이 동작하는 로직 (예: `SkillExecutor`, `HitscanShooter`)
 - 씬을 넘어 살아야 하는 상태(지갑·장착 총)는 싱글톤 MonoBehaviour 대신 static 또는 일반 C# 클래스로 두고 저장 파일에서 불러온다
-- 데미지는 `IDamageable.TakeDamage(DamageInfo)`로만 전달. `DamageInfo` = 데미지량 + 맞은 부위(`BodyPart`) + 총/근접(`DamageKind`). 둘 다 Core에 있음 (Core가 Combat을 참조하지 않게). `Health`는 HP 보관 + `OnDamaged`/`OnDied` 이벤트만 발행하고 사망 처리는 구독자가 결정
+- 데미지는 `IDamageable.TakeDamage(DamageInfo)`로만 전달. `DamageInfo` = 데미지량 + 맞은 부위(`BodyPart`) + 총/근접/폭발(`DamageKind`) + 감속(`Slow`·`SlowDuration`, 총만 실음). 둘 다 Core에 있음 (Core가 Combat을 참조하지 않게). `Health`는 HP 보관 + `OnDamaged`/`OnDied` 이벤트만 발행하고 사망 처리는 구독자가 결정
   - `Health.LastHit`에 마지막으로 들어간 공격이 남는다. `OnDied`를 받는 시점엔 막타라서 처치 보상(머리 2 / 그 외 1)을 여기서 읽는다. 근접(`SkillExecutor`)은 부위를 가리지 않아 몸통 + `Melee`로 넘긴다
   - 적이 죽으면 콘솔에 `막타: Head / Body / Legs / Melee`만 찍힌다 (`DamageInfo.HitLabel`, 데미지 숫자는 띄우지 않기로 함 — 2026-12-03 사용자 요청)
 - UI는 폴링하지 않고 이벤트 구독으로 갱신 (`OnAmmoChanged`, `Health.OnDamaged` 등). 초기 표시는 `Awake` 순서가 보장되지 않으므로 `Start`에서 맞춤
@@ -177,7 +177,11 @@ Assets/
 - **연사 퍼짐**: `PlayerGunner`가 이번 연사 발수(`shotsInSpray`)를 세고 `GunData.GetSprayExtraAngle`이 추가 퍼짐을 정함. 소총은 1~3발 첫 발 정확도(0.25°), 4발째부터 +0.4°씩, 최대 +2.5°. 이동 퍼짐에 더해진다. 마지막 발 뒤 '발사 간격 × 1.5'(0.15초)가 지나면 회복 시작, 최대에서 0.4초 만에 0
 - **반동**: `GunData.recoilPattern`(연사 n번째 발 직후 시선이 튀는 양, x = 오른쪽 / y = 위)대로 매번 같은 모양으로 튄다. `PlayerGunner`가 쏠 때마다 `PlayerMover.AddRecoil` → 마우스 시선과 따로 `recoilOffset`에 쌓이고 `LookRotation`에 더해져 화면과 다음 탄이 같이 올라감 → 마우스를 내려 잡는 연습. 한 프레임에 튀지 않고 부드럽게 실린다 (아래 '반동 부드러움'). 놓으면 연사 퍼짐과 같은 때부터 `recoilRecoverySpeed`로 반동만 0으로 돌아옴 (잡느라 내린 마우스는 그대로). 패턴 인덱스는 `shotsInSpray`라 짧게 끊어 쏘면 앞쪽으로 돌아감
   - **반동 부드러움** (사용자 피드백 "화면이 순간이동하듯 튐"): `PlayerMover`가 반동을 목표(`recoilTarget`, 쏠 때 바로 더하고 회복 때 0으로 줄임)와 실제 시선(`recoilOffset`)으로 나누고, 실제 시선이 `Vector2.SmoothDamp`(임계 감쇠, 넘치지 않음)로 목표를 따라간다. 화면·탄 방향·총 모델 기준점 모두 실제 시선을 쓴다. 부드러움은 `GunData.recoilSmoothTime`(소총·권총 0.05초 → 약 50ms에 60%, 100ms에 90%; 0이면 예전처럼 한 프레임에 튐)을 `PlayerGunner`가 총을 들 때 `SetRecoilSmoothTime`으로 넘긴다. 연사 중엔 스프링 속도가 이어져 계단 없이 쭉 올라가고, 다음 발을 쏠 때 남은 차이는 0.1~0.15°라 패턴·총 상승량(소총 약 6.2°)은 그대로
+  - **반동 바로 회복** (`GunData.recoilRecoversRightAway`, 2026-12-13 사용자 요청 "올라갔다가 바로 아래로 천천히"): 켠 총(산탄총·저격총)은 연사 퍼짐 회복을 기다리지 않고 쏜 뒤 `recoilSmoothTime × 2`(약 0.12초, 반동이 90% 실린 때)부터 `recoilRecoverySpeed`로 내려온다 (`PlayerGunner.TickSprayRecovery`). 끈 총(연사 총·권총)은 예전대로 마지막 발 뒤 발사 간격 × 1.5부터. 전엔 산탄 1.35초 · 저격 1.95초 동안 떠 있었음. `recoilRecoverySpeed`는 초가 아니라 **도/초** → 다 내려오는 시간 = 위로 튄 양 ÷ 속도 (사용자가 초로 착각한 적 있음)
   - 소총 패턴(근사, 원작 수치 미공개 — "처음 몇 발은 위로, 이후 좌우(왼쪽 먼저)"에 맞춤): 1발 정확 → 2~9발 위로 누적 약 6° → 10~17발 왼쪽으로 서서히 -3.5°까지 → 18~25발 오른쪽으로 +1.0°까지. 좌우는 한 방향 8발(약 0.8초)씩 가속했다 감속하며 넘어감 (사용자 피드백으로 폭 1.5배, 전환 느리게 조정한 값)
+- **총에 맞은 좀비 감속** (발로란트 태깅, 2026-12-13 사용자 요청 "발로란트 수치와 똑같이"): `GunData.tagSlow`·`tagDuration`(+ 산탄총 먼 거리 `farTagDistance`·`farTagSlow`)을 `HitscanShooter`가 `DamageInfo.Slow`·`SlowDuration`에 실어 보내고, `EnemyBrain`이 `Health.LastHit`에서 읽어 `MovementSlow`에 건다. 맞은 순간 최고 속도와 지금 속도를 바로 깎고(`agent.velocity`도 잘라야 함 — 안 자르면 가속도만큼 천천히 느려짐), 지속 시간 동안 `SmoothStep` 곡선으로 원래 속도로 돌아온다. 여러 발이 쌓이지 않고 지금 남은 감속 이상이면 처음부터 다시 걸림 → 연사로 맞히는 동안은 계속 느림
+  - 수치 (공식 패치 노트): 모든 총 **72.5%** (패치 3.0, 2021) / 산탄총 **10m 밖은 30%, 0.5초 동안 부드럽게 회복** (패치 1.07) / 포탑 **50%** (킬조이 포탑, 패치 11.08). 일반 총의 지속 시간·감속이 꽉 차기까지 걸리는 시간은 **공개되지 않아** 산탄총 값과 같은 0.5초 · 즉시로 근사. 벽 너머 맞힌 탄 25%(패치 1.02, 3자 글에만 있음)는 우리 탄이 벽을 못 뚫어서 해당 없음
+  - 좀비 3종 모두 같은 비율 (덩치도). Play 실측: 일반 좀비 4.0m/s → 소총 1.10 · 산탄 12m 2.80 · 포탑 2.00, 0.5초 뒤 4.0. 플레이어는 좀비가 총을 안 쏴서 해당 없음. 근접·지뢰 폭발은 감속 없음
 - **이동 중 탄 퍼짐** (발로란트식 3단계): 속도 비율(`PlayerMover`/`EnemyBrain.NormalizedSpeed`, 달리기 최고 속도 기준)로 `GunData.GetSpreadAngle`이 구간을 고르고, 그 각도를 반지름으로 하는 원뿔 안에서 무작위로 틀어짐 (`Random.insideUnitCircle`). 27.5% 이하 = 정지 퍼짐, 65% 이하 = 걷기 퍼짐, 그 위 = 달리기 퍼짐
   - 쏘는 쪽이 퍼짐 각도를 구해 `HitscanShooter.Fire`에 넘긴다. 몬스터는 `GetSpreadAngle(속도)`, 플레이어는 `GetSpreadAngle(속도, 공중인지, 착지 뒤 시간)`
 - **점프 퍼짐** (플레이어만): 공중이면 `GunData.airborneSpreadAngle`(소총 15° · 권총 5°, 발로란트 수치 미공개라 근사 — 소총은 달리기 퍼짐과 같게), 착지하고 `landingSpreadDuration`(0.225초) 동안은 `landingSpreadAngle`(소총 7° = 발로란트 패치 1.09 값, 권총 3° 근사). 둘 다 이동 퍼짐과 비교해 큰 쪽. 연사 퍼짐은 그 위에 더해짐
@@ -332,12 +336,13 @@ Assets/
 | 총 가격·탄약 묶음 | 권총 시작(탄 +12 = 5, 예비 최대 60) / 기관단총 60 (탄 +30 = 10, 최대 150) / 산탄총 90 (+8 = 10, 최대 40) / 소총 130 (+25 = 15, 최대 100) / 저격총 160 (+5 = 15, 최대 25) |
 | MineData | 들고 10 · 깔기 15 · 간격 1.2m, 준비 1초, 밟는 반경 1m, 0.2초 뒤 폭발, 반경 4.5m, 데미지 400 → 100, Enemy만 |
 | TurretData | 들고 2 · 놓기 4 · 간격 1.5m, 사거리 24m, 과녁 다시 고르기 0.25초, 회전 300°/초, 6° 안이면 사격, 몸통 가운데(기준점 +0.2m) 조준, 시선 막는 것 Default |
+| 태깅 (총에 맞은 적 감속) | 권총·기관단총·소총·저격총 72.5% · 0.5초 / 산탄총 10m 안 72.5%, 밖 30% · 0.5초 / 포탑 50% · 0.5초 (적 권총은 72.5%지만 지금 안 씀) |
 | Skill_Swing (플레이어 근접, V) | 데미지 15, 반경 3m, 쿨다운 0.6초 |
 | Skill_EnemyClaw (일반 좀비) | 데미지 8, 반경 2.2m, 쿨다운 1.2초, 벽 너머 안 맞음 (obstacleMask Default). 집도 같은 데미지·쿨다운으로 깎음 |
 | Gun_SMG (주무기) | 가격 60. 자동 12.5발/초, 데미지 머리 60 / 몸통 22 / 다리 18, 탄창 30 · 처음 120, 재장전 2.0초, 꺼내기 0.75초, 이동 90%. 퍼짐 정지 0.6° / 걷기 1.5° / 달리기 4°, 공중 8° · 착지 3°, 연사 퍼짐 2발 뒤 +0.3°/발 최대 +3°, 반동 16발 패턴(위로 약 3.5° 뒤 좌우), 소총 소리 1.18 음높이 · 크기 0.6 |
-| Gun_Shotgun (주무기) | 가격 90. 반자동 0.9초 간격, 탄알 8개 × (머리 36 / 몸통 18 / 다리 15) → 몸통에 다 맞으면 144, 탄알 퍼짐 4°, 탄창 8 · 처음 32, 재장전 3.0초(한 번에 다 채움, 탄 넣기·장전·펌프 소리), 꺼내기 0.9초, 이동 85%. 이동 퍼짐 0 / 1 / 2.5°, 반동 위 4° |
+| Gun_Shotgun (주무기) | 가격 90. 반자동 0.9초 간격, 탄알 8개 × (머리 36 / 몸통 18 / 다리 15) → 몸통에 다 맞으면 144, 탄알 퍼짐 4°, 탄창 8 · 처음 32, 재장전 3.0초(한 번에 다 채움, 탄 넣기·장전·펌프 소리), 꺼내기 0.9초, 이동 85%. 이동 퍼짐 0 / 1 / 2.5°, 반동 위 3° · 바로 회복 3°/초 (약 0.2초에 꼭대기, 1초쯤 제자리 — 사용자가 Inspector에서 맞춘 값) |
 | Gun_Rifle (주무기) | 발로란트 밴달 근사(이름은 Rifle). 가격 130. 이동 속도 80% (달리기 5.4 · 걷기 3.28), 꺼내기 1.0초. 데미지 머리 160 / 몸통 40 / 다리 34 (머리 1발, 몸통 4발, 다리 5발), 사거리 제한 없음, 자동 9.75발/초(간격 0.1026초), 탄창 25발, 처음 75발, 재장전 2.5초, 퍼짐 정지 0.25° / 걷기 ±3° / 달리기 ±15° (구간 27.5% / 65%), 반동 패턴 24발분 · 부드러움 0.05초 · 회복 20°/초, 연사 퍼짐 +0.4°/발 최대 +2.5° · 회복 0.4초, 공중 퍼짐 15° · 착지 퍼짐 7°(0.225초). 데미지·연사·탄창·재장전·착지 퍼짐은 출처 확인, 나머지 퍼짐 수치는 근사 |
-| Gun_Sniper (주무기) | 가격 160. 반자동 1.3초 간격, 데미지 머리 300 / 몸통 120 / 다리 100 (일반 좀비 머리 1발·몸통 2발, 덩치 머리 3발), 탄창 5 · 처음 20, 재장전 3.0초, 꺼내기 1.2초, 이동 75%. 조준 시야 25° · 감도 0.35배, 조준 안 하면 퍼짐 +6°, 이동 퍼짐 0 / 2 / 8°, 공중 15°, 반동 위 3.5°, 소총 소리 0.72 음높이 · 크기 0.95 |
+| Gun_Sniper (주무기) | 가격 160. 반자동 1.3초 간격, 데미지 머리 300 / 몸통 120 / 다리 100 (일반 좀비 머리 1발·몸통 2발, 덩치 머리 3발), 탄창 5 · 처음 20, 재장전 3.0초, 꺼내기 1.2초, 이동 75%. 조준 시야 25° · 감도 0.35배, 조준 안 하면 퍼짐 +6°, 이동 퍼짐 0 / 2 / 8°, 공중 15°, 반동 위 1.8° · 바로 회복 3°/초 (0.17초에 꼭대기, 0.8초쯤 제자리), 소총 소리 0.72 음높이 · 크기 0.95 |
 | Gun_Pistol (2번 칸 시작 권총) | 발로란트 클래식 근사(2026-12-08, 수치는 공개 자료 기억값 + 근사). 반자동(누를 때마다 1발), 6.75발/초. 데미지 머리 78 / 몸통 26 / 다리 22 (머리 2발, 몸통 6발, 다리 7발), 사거리 제한 없음(거리 감쇠도 없음), 탄창 12발, **처음 48발**(12 + 예비 36), 재장전 1.75초, 꺼내기 0.75초, 이동 85% (달리기 5.74 · 걷기 3.49, 사용자 요청). 퍼짐 정지 0.4° / 걷기 1.5° / 달리기 3° (권총이라 이동 중에도 관대), 연사 퍼짐 첫 발 뒤부터 +0.5°/발 최대 +2.5° · 회복 0.3초, 반동 매 발 (오른쪽 0.15°, 위 0.9°) · 부드러움 0.05초 · 회복 25°/초, 공중 퍼짐 5° · 착지 퍼짐 3°(0.225초, 근사) |
 | Gun_Turret (포탑) | 데미지 22 (부위 무관), 7발/초, 퍼짐 1.5°, hitMask Default+Enemy, 소리 소총 0.9 음높이 · 크기 0.55 |
 | Gun_EnemyPistol (몬스터, 지금 안 씀) | 데미지 10 (부위 무관), 사거리 제한 없음 (쏘기 시작하는 거리는 EnemyStats 12m), 쿨다운 2초, 탄 5발(재장전 없음), 퍼짐 정지 ±4° / 걷기 ±12° / 달리기 ±25° (구간 27.5% / 65%), hitMask Default+Player |
@@ -360,13 +365,15 @@ Assets/
 ## 지금: 웹 FPS 디펜스 (2026-12-13~)
 | # | 커밋 | 상태 |
 |---|---|---|
-| 41 | feat: 웹 FPS 디펜스 한 판 완성 (웨이브 시작 준비 투표, 웨이브 사이 상점: 총 4종·탄약·HP·집 수리·지뢰·포탑, 탄약 자동 보충 없앰, 좀비 3종·좀비 겉모습, 저격 조준·산탄, 타이틀 상점·저장 삭제, WebGL 빌드) | [ ] 작업 완료, 사용자 Play 확인 대기 |
+| 41 | feat: 웹 FPS 디펜스 한 판 완성 (웨이브 시작 준비 투표, 웨이브 사이 상점: 총 4종·탄약·HP·집 수리·지뢰·포탑, 탄약 자동 보충 없앰, 좀비 3종·좀비 겉모습, 저격 조준·산탄, 타이틀 상점·저장 삭제, WebGL 빌드) | [x] |
+| 41.5 | fix: 산탄총·저격총 반동 (올라가자마자 천천히 내려옴, 산탄 3° · 저격 1.8°) + 저격 조준을 우클릭 한 번으로 켜고 끄기 + 총에 맞은 좀비 감속 (발로란트 태깅) | [ ] 작업 완료, 사용자 Play 확인 대기 |
 | 42 | 웨이브 밸런스 (적 수·HP·가격·집 HP) | [ ] 체감 피드백 뒤 |
 | — | 멀티플레이 1~3명 | [ ] 보류 (접속 방식부터 정해야 함) |
 
 ## 열린 항목
 - **밸런스** (커밋 42): 가격·동전·좀비 수는 처음 정한 값이다. 1웨이브(일반 5마리)는 권총 48발로 충분하지만 이후는 탄을 사야 한다. 체감 피드백으로 `ShopSettings`·각 `GunData` 가격·`CoinSettings.valuePerCoin`·`WaveSettings.spawnGroups`·`EnemyStats_*`를 맞춘다
   - 1웨이브 시험(포탑 하나만): 4마리가 벽을 두드려 집이 1초에 약 27씩 깎였다 (8 × 4 ÷ 1.2). 집 안에 숨어 있으면 금방 무너지니 나가서 싸우거나 창가 포탑·지뢰가 필요 — 의도대로인지 체감 대기
+- 태깅으로 좀비가 맞는 동안 크게 느려져(72.5%) 웨이브가 쉬워졌을 수 있다. 덩치도 같은 비율 — 체감 뒤 좀비 종류별 감속 저항이나 비율 조정 검토 (밸런스 커밋 42)
 - 상점 화면은 마우스로만 고른다 (패드·키보드 탐색 선택 처리 없음)
 - 지뢰·포탑을 놓기 전 미리보기(놓일 자리 표시)가 없다. 놓을 수 없으면 알림만 뜸
 - 좀비는 포탑을 노리지 않고, 포탑은 부서지지 않는다. 포탑이 너무 세면 탄약·내구도 검토
@@ -388,8 +395,8 @@ Assets/
 - (몬스터) `NavMeshAgent.Warp` 직후엔 transform 높이가 NavMesh 높이(y≈0)라 몸 중심(y≈1)보다 1m 낮다 (baseOffset은 다음 프레임에 반영). 같은 프레임에 수평 레이(시야·사선) 판정을 테스트하면 빗나간다 → 눈높이에 임시 캡슐(Player 레이어)을 두고 판정한 뒤 지운다
 - 검증 방법: `csharp-exec`에서 `await Task.Delay(ms)`를 쓰면 그동안 Play 모드 프레임이 돈다. 몬스터 상태·HP·탄을 시간별로 샘플링해 동작을 확인할 수 있음. 피격 테스트 때는 플레이어 `Health.Initialize(1000)`으로 죽지 않게 함. 사격은 `PlayerGunner`의 private `HandleTrigger(true, true)`를 리플렉션으로 부르거나 (실제 입력이 없으면 Update가 매 프레임 `HandleTrigger(false, false)`를 불러 딸깍 잠금이 풀리므로, '누르고 있음' 시험은 한 호출 안에서 연달아 부른다), `HitscanShooter.Fire`에 적 `Head`·`Body` 위치를 직접 겨눠 확인할 수 있음
 - 이 에디터는 Play를 누르면 타이틀 씬에서 시작할 때가 있다. 숲 시험은 Play 후 `SceneManager.LoadScene(1)`로 불러온다
-- 누르고 있는 입력(저격 조준 우클릭 등)은 리플렉션으로 상태를 바꾸면 다음 프레임 Update가 입력대로 되돌린다. `InputSystem.QueueStateEvent(Mouse.current, new MouseState().WithButton(MouseButton.Right))`처럼 장치 상태를 넣어 흉내 낸다 (2026-12-13 저격 조준 시험)
-- 웹 빌드는 에디터의 빌드 대상을 WebGL로 바꾼다. MCP에서 부를 땐 `EditorApplication.delayCall`로 `WebBuildMenu.BuildWebGL`을 예약하고 `Logs/Editor.log`(프로젝트 안 — 홈의 `~/Library/Logs/Unity/Editor.log`가 아님)에서 `[WebBuild]` 줄을 기다린다
+- 마우스 버튼 입력(저격 조준 우클릭 등)은 리플렉션으로 상태를 바꾸면 다음 프레임 Update가 입력대로 되돌린다. `InputSystem.QueueStateEvent(Mouse.current, new MouseState().WithButton(MouseButton.Right))`처럼 장치 상태를 넣어 흉내 낸다. 한 번 누르기는 눌린 상태 → 0.1초 뒤 뗀 상태를 차례로 넣는다 (2026-12-13 저격 조준 시험)
+- 웹 빌드는 에디터의 빌드 대상을 WebGL로 바꾼다. MCP에서 부를 땐 `csharp-exec`(timeout 280)에서 `Allike.EditorTools.WebBuildMenu.BuildWebGL()`을 바로 부른다 (처음 약 4분, 다시 빌드하면 약 35초). `EditorApplication.delayCall`로 예약하면 Unity 창이 뒤에 있을 때 영영 안 돈다 (2026-12-13). 결과는 `Logs/Editor.log`(프로젝트 안)의 `[WebBuild]` 줄
 - `.cs`를 Edit/Write로 고친 뒤엔 `editor | call RefreshAssets()`로 컴파일을 시켜야 한다. 안 하면 Play에서 옛 코드가 돈다 (2026-12-09 StageDirector 수정이 안 먹었던 전례)
 - 화면 확인: MCP `screenshot-game-view`(Game 창 그대로, HUD 포함)와 `screenshot-scene-view`를 켜 둠. UI·연출 변경은 Play 모드에서 캡처해 눈으로 확인한다. 편집 모드 Game 뷰의 HUD는 프리팹의 자리표시 문구(STAGE 1 / 1 등)라 실제 값은 Play에서 봐야 함. `screenshot-camera`는 꺼져 있고, 켜도 Screen Space Overlay UI는 안 찍힘. 도구가 안 보이면 Window → AI Game Dev → Tools에서 켜져 있는지 확인
 - Inspector에서 사용자가 바꾼 에셋 값은 저장(⌘S) 전까지 디스크에 안 써진다. 커밋 명령어 주기 전에 `EditorUtility.IsDirty` 확인, 필요하면 `AssetDatabase.SaveAssetIfDirty`

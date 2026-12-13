@@ -59,11 +59,13 @@ namespace Allike.Combat
                 endPoint = hit.point;
 
                 // 부위 콜라이더(HitZone)는 자식에 있고 Health는 본체에 있다. 데미지는 맞은 부위로 정하고, 부위도 같이 넘긴다.
+                // 감속(태깅)도 같이 싣는다. 쓸지는 받는 쪽이 정한다 (지금은 몬스터만 느려진다).
                 IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
                 if (target != null && target.IsAlive)
                 {
                     BodyPart part = HitZone.Resolve(hit.collider);
-                    target.TakeDamage(new DamageInfo(gun.GetDamage(part), part, DamageKind.Gun));
+                    target.TakeDamage(new DamageInfo(gun.GetDamage(part), part, DamageKind.Gun,
+                        gun.GetTagSlow(hit.distance), gun.TagDuration));
                     damaged = true;
                 }
             }
