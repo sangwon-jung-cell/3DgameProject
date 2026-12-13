@@ -8,11 +8,13 @@ namespace Allike.Core
         Legs
     }
 
-    /// <summary>공격 방식. 처치 보상은 근접이면 부위와 상관없이 1개다.</summary>
+    /// <summary>공격 방식. 처치 보상은 근접·폭발이면 부위와 상관없이 몸통과 같다.</summary>
     public enum DamageKind
     {
         Gun,
-        Melee
+        Melee,
+        /// <summary>지뢰 폭발. 부위를 가리지 않는다.</summary>
+        Explosion
     }
 
     /// <summary>
@@ -37,8 +39,8 @@ namespace Allike.Core
             Kind = kind;
         }
 
-        /// <summary>어떻게 맞았는지 한 단어로: Head / Body / Legs / Melee. 로그·연출용 (데미지량은 넣지 않는다).</summary>
-        public string HitLabel => Kind == DamageKind.Melee ? nameof(DamageKind.Melee) : Part.ToString();
+        /// <summary>어떻게 맞았는지 한 단어로: Head / Body / Legs / Melee / Explosion. 로그·연출용 (데미지량은 넣지 않는다).</summary>
+        public string HitLabel => Kind == DamageKind.Gun ? Part.ToString() : Kind.ToString();
 
         public override string ToString() => HitLabel;
     }

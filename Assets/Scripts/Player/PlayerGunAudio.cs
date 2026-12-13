@@ -192,7 +192,7 @@ namespace Allike.Player
             if (gun == null) { return; }
 
             float variation = gun.FirePitchVariation;
-            float pitch = 1f + Random.Range(-variation, variation);
+            float pitch = gun.FirePitch * (1f + Random.Range(-variation, variation));
 
             AudioClip shot = PickClip(gun.FireSounds, ref lastShotIndex);
             if (shot != null)

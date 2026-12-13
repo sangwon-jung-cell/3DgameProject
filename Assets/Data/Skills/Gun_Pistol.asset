@@ -18,11 +18,19 @@ MonoBehaviour:
   viewModelPrefab: {fileID: 8815599169286305105, guid: 6dd75a206a38a4d8f84731f1591590ed, type: 3}
   equipDuration: 0.75
   price: 0
+  ammoPackSize: 12
+  ammoPackPrice: 5
+  maxReserveAmmo: 60
   damage: 26
   headDamage: 78
   legDamage: 22
   cooldown: 0.14814815
   isAutomatic: 0
+  pelletsPerShot: 1
+  pelletSpreadAngle: 0
+  zoomFieldOfView: 0
+  zoomLookSensitivity: 0.35
+  unzoomedExtraSpread: 0
   hitMask:
     serializedVersion: 2
     m_Bits: 257
@@ -55,6 +63,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: cfbfd56219291e849a6a163cb5fc3004, type: 3}
   - {fileID: 8300000, guid: d22916c763b7929458cfdf209d67f0be, type: 3}
   fireTailVolume: 0.8
+  firePitch: 1
   firePitchVariation: 0.03
   reloadSounds:
   - clip: {fileID: 8300000, guid: 6e95c1f9872c66348afdabf419de6f7a, type: 3}

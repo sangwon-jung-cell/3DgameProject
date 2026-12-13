@@ -583,6 +583,7 @@ GameObject:
   - component: {fileID: 3863861423934207023}
   - component: {fileID: 7389855159095299774}
   - component: {fileID: 3856920063956524278}
+  - component: {fileID: 3261772489347704206}
   m_Layer: 9
   m_Name: Player
   m_TagString: Player
@@ -726,6 +727,7 @@ MonoBehaviour:
   - {fileID: 7420629425608880786}
   - {fileID: 2880301204329414183}
   - {fileID: 5294886163172454735}
+  inputReader: {fileID: 1026319851922015687}
 --- !u!114 &7389855159095299774
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -765,6 +767,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9358fa2c8ee9244aebb740bb3fa60276, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Player.PlayerGunAudio
+--- !u!114 &3261772489347704206
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3427220560855904790}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f33fe83ac2154f2689bf9aab553fb78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Player.PlayerDeployer
+  inputReader: {fileID: 1026319851922015687}
+  minePrefab: {fileID: 3442114467640446644, guid: 27bdb4b9e49724c8d869bacec83f2164, type: 3}
+  turretPrefab: {fileID: 1209499305127598118, guid: 438909f50c45c477588286f9955293e1, type: 3}
+  mineData: {fileID: 11400000, guid: 20580ea28829642f9ad22f3e6be4559a, type: 2}
+  turretData: {fileID: 11400000, guid: 6964c3cf97818430ab86c3237b7ef7df, type: 2}
+  placeRange: 5
+  placementMask:
+    serializedVersion: 2
+    m_Bits: 1
 --- !u!1 &6131797016154227736
 GameObject:
   m_ObjectHideFlags: 0

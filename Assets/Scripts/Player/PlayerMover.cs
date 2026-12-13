@@ -76,6 +76,7 @@ namespace Allike.Player
         /// 이동 코드는 총을 모르고 이 숫자만 안다.
         /// </summary>
         private float speedMultiplier = 1f;
+        private float lookSensitivityMultiplier = 1f;
 
         /// <summary>PlayerStats가 없을 때 쓸 원래 NavMeshAgent 속도. 배율을 곱한 값을 agent.speed에 다시 넣으므로 처음 값을 따로 둔다.</summary>
         private float fallbackAgentSpeed;
@@ -523,16 +524,23 @@ namespace Allike.Player
         /// <summary>마우스 좌우 이동량만큼 몸을 돌리고, 위아래 이동량만큼 고개를 든다 (몸은 기울이지 않는다).</summary>
         private void TurnWithMouse(Vector2 lookDelta)
         {
-            float yaw = lookDelta.x * LookSensitivity;
+            float sensitivity = LookSensitivity * lookSensitivityMultiplier;
+            float yaw = lookDelta.x * sensitivity;
             if (Mathf.Abs(yaw) > Mathf.Epsilon) { transform.Rotate(0f, yaw, 0f, Space.World); }
 
-            lookPitch = Mathf.Clamp(lookPitch + lookDelta.y * LookSensitivity, -MaxLookPitch, MaxLookPitch);
+            lookPitch = Mathf.Clamp(lookPitch + lookDelta.y * sensitivity, -MaxLookPitch, MaxLookPitch);
         }
 
         /// <summary>
         /// 들고 있는 총에 맞춰 이동 속도 배율을 바꾼다 (PlayerGunner가 부름). 지금 속도는 그대로 두고 최고 속도만 바뀐다
         /// → 더 느린 총으로 바꾸면 감속도로 새 최고 속도까지 자연스럽게 줄어든다.
         /// </summary>
+        /// <summary>마우스 감도 배율 (1 = 평소). 저격총 조준 중엔 화면이 확대되는 만큼 낮춘다 (PlayerGunner가 넣음).</summary>
+        public void SetLookSensitivityMultiplier(float multiplier)
+        {
+            lookSensitivityMultiplier = Mathf.Clamp(multiplier, 0.05f, 1f);
+        }
+
         public void SetSpeedMultiplier(float multiplier)
         {
             speedMultiplier = Mathf.Max(0.01f, multiplier);

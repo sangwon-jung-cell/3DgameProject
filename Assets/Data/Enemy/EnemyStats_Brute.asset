@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd210e6f7bde24c1892902233ea5f339, type: 3}
+  m_Name: EnemyStats_Brute
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Enemy.EnemyStats
+  maxHealth: 800
+  moveSpeed: 2.8
+  angularSpeed: 720
+  acceleration: 12
+  patrolSpeed: 1.6
+  patrolLegDuration: 2
+  patrolLeashRadius: 6
+  detectionRange: 20
+  viewAngle: 135
+  sightMask:
+    serializedVersion: 2
+    m_Bits: 513
+  loseTargetRange: 25
+  attackRange: 2.6
+  shootRange: 10
+  fireRange: 12
+  playerAggroRange: 5
+  repathInterval: 0.2
+  despawnDelay: 0.6

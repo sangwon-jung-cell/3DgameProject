@@ -11,6 +11,8 @@
 /[Oo]bj/
 /[Bb]uild/
 /[Bb]uilds/
+# WebGL 빌드 때 Burst가 프로젝트 루트에 남기는 파일 (Assets/Data와 다름)
+/Data/
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 *.log

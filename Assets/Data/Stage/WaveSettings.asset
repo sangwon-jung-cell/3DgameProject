@@ -13,16 +13,25 @@ MonoBehaviour:
   m_Name: WaveSettings
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Stage.WaveSettings
   waveCount: 10
-  firstWaveEnemies: 4
-  enemiesAddedPerWave: 2
-  maxAliveEnemies: 8
-  spawnInterval: 1.5
+  spawnGroups:
+  - prefab: {fileID: 6484043931722090810, guid: d9621917728f24404be6d40f15d10a77, type: 3}
+    firstWave: 1
+    baseCount: 5
+    addedPerWave: 2
+  - prefab: {fileID: 2579722674291641850, guid: 848a5dcdd64844a4eb2cfb1c588664ef, type: 3}
+    firstWave: 3
+    baseCount: 1
+    addedPerWave: 1
+  - prefab: {fileID: 1845032730692249563, guid: 5991bcd72832748e292b8915165fd79f, type: 3}
+    firstWave: 5
+    baseCount: 1
+    addedPerWave: 0.5
+  maxAliveEnemies: 10
+  spawnInterval: 1.2
   houseMaxHealth: 1500
-  firstWaveDelay: 3
-  breakDuration: 8
-  victoryReturnDelay: 4
-  deathReturnDelay: 3
-  enemyPrefab: {fileID: 6484043931722090810, guid: d9621917728f24404be6d40f15d10a77, type: 3}
+  startCountdown: 3
+  victoryReturnDelay: 6
+  deathReturnDelay: 5
   mapHalfSize: 50
   edgeInsetMin: 1.5
   edgeInsetMax: 6

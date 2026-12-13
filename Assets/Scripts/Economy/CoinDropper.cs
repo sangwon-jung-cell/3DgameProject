@@ -5,7 +5,7 @@ using UnityEngine.AI;
 namespace Allike.Economy
 {
     /// <summary>
-    /// 이 몸이 죽으면 막타 부위(Health.LastHit)에 따라 동전을 떨어뜨린다. 머리 = 2개, 몸통·다리·근접 = 1개 (CoinSettings).
+    /// 이 몸이 죽으면 막타 부위(Health.LastHit)에 따라 동전을 떨어뜨린다. 개수는 CoinSettings(머리 / 그 외) × rewardMultiplier(좀비 종류별).
     /// 동전은 죽은 자리 둘레의 NavMesh 위로 흩어진다 → 벽 속이나 갈 수 없는 곳에 떨어지지 않는다.
     /// Health.OnDied를 OnEnable에서 구독하므로, 적을 만든 직후에 구독하는 WaveDirector보다 먼저 불린다
     /// → 마지막 적의 동전도 웨이브 클리어 때 거둘 목록에 들어 있다.
@@ -20,6 +20,10 @@ namespace Allike.Economy
         private const float NavMeshSearchDistance = 2f;
 
         [SerializeField] private CoinSettings settings;
+
+        [Tooltip("막타 부위로 정한 동전 수에 곱하는 배수. 잡기 힘든 좀비(덩치)일수록 크게")]
+        [Min(1)]
+        [SerializeField] private int rewardMultiplier = 1;
 
         private Health health;
         private float bodyHeightAboveFloor;
@@ -51,7 +55,7 @@ namespace Allike.Economy
 
         private void HandleDied()
         {
-            int count = settings.GetCoinCount(health.LastHit);
+            int count = settings.GetCoinCount(health.LastHit) * rewardMultiplier;
             if (count <= 0) { return; }
 
             GameObject playerObject = GameObject.FindGameObjectWithTag(PlayerTag);

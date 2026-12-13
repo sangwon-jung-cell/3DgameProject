@@ -15,7 +15,7 @@ namespace Allike.Combat
         [SerializeField] private string displayName = "Pistol";
 
         [Header("식별·장착")]
-        [Tooltip("저장 파일에 쓰는 고정 ID (예: rifle). 한 번 정하면 바꾸지 않는다 — 바꾸면 저장된 구매·장착 기록과 안 맞는다")]
+        [Tooltip("총의 고정 ID (예: rifle). 로그·시험 코드에서 총을 찾을 때 쓴다. 겹치지 않게")]
         [SerializeField] private string gunId = string.Empty;
 
         [Tooltip("들어가는 칸. 1번 = 주무기(소총 등), 2번 = 보조무기(권총류)")]
@@ -28,10 +28,22 @@ namespace Allike.Combat
         [Min(0f)]
         [SerializeField] private float equipDuration = 0.75f;
 
-        [Header("상점")]
-        [Tooltip("타이틀 화면 상점에서 살 때 드는 동전 수. 시작 권총은 처음부터 가져서 쓰이지 않는다. 한 바퀴에 버는 동전은 32(전부 몸통)~64(전부 머리)개")]
+        [Header("상점 (웨이브 사이)")]
+        [Tooltip("웨이브 사이 상점에서 살 때 드는 동전. 시작 권총은 처음부터 들고 있어 쓰이지 않는다")]
         [Min(0)]
         [SerializeField] private int price;
+
+        [Tooltip("탄약 한 묶음에 드는 탄 수 (보통 탄창 1개분). 상점에서 예비 탄으로 들어간다")]
+        [Min(1)]
+        [SerializeField] private int ammoPackSize = 12;
+
+        [Tooltip("탄약 한 묶음의 가격 (동전)")]
+        [Min(0)]
+        [SerializeField] private int ammoPackPrice = 10;
+
+        [Tooltip("예비 탄(탄창 밖)의 최대치. 상점에서 이보다 많이 살 수 없다")]
+        [Min(0)]
+        [SerializeField] private int maxReserveAmmo = 60;
 
         [Header("위력")]
         [Tooltip("몸통에 맞았을 때 데미지. 부위를 나누지 않은 대상(플레이어 캡슐)도 이 값을 받는다")]
@@ -53,6 +65,26 @@ namespace Allike.Combat
 
         [Tooltip("켜면 누르고 있는 동안 발사 간격마다 계속 쏜다 (자동 소총). 끄면 누를 때마다 한 발")]
         [SerializeField] private bool isAutomatic;
+
+        [Tooltip("한 번 쏠 때 나가는 탄알 수 (산탄총은 여러 개, 나머지는 1). 탄은 한 발만 줄고 데미지는 탄알마다 들어간다")]
+        [Min(1)]
+        [SerializeField] private int pelletsPerShot = 1;
+
+        [Tooltip("탄알이 여러 개일 때 퍼지는 원뿔 반지름 (도). 이동·연사 퍼짐 위에 탄알마다 더해진다")]
+        [Range(0f, 30f)]
+        [SerializeField] private float pelletSpreadAngle = 0f;
+
+        [Tooltip("우클릭 조준 때의 시야각 (도). 0이면 조준 없음 (저격총만 씀). 기본 시야각은 MainCamera 75")]
+        [Range(0f, 75f)]
+        [SerializeField] private float zoomFieldOfView = 0f;
+
+        [Tooltip("조준 중 마우스 감도 배율. 확대한 만큼 낮춰야 조준이 덜 튄다 (시야각 25 / 75 ≈ 0.35)")]
+        [Range(0.05f, 1f)]
+        [SerializeField] private float zoomLookSensitivity = 0.35f;
+
+        [Tooltip("조준하지 않고 쏠 때 정지 퍼짐에 더하는 각도 (도). 저격총을 조준 없이 쏘면 부정확하게")]
+        [Range(0f, 20f)]
+        [SerializeField] private float unzoomedExtraSpread = 0f;
 
         [Tooltip("탄이 맞을 수 있는 레이어. 벽·장애물도 포함해야 탄이 막힌다")]
         [SerializeField] private LayerMask hitMask = ~0;
@@ -154,6 +186,10 @@ namespace Allike.Combat
         [Range(0f, 1f)]
         [SerializeField] private float fireTailVolume = 0.8f;
 
+        [Tooltip("총소리·꼬리의 기본 음높이 (1 = 원래). 같은 소리 파일을 다른 총에 쓸 때 낮추면 묵직하게(저격총), 높이면 가볍게(기관단총)")]
+        [Range(0.5f, 2f)]
+        [SerializeField] private float firePitch = 1f;
+
         [Tooltip("쏠 때마다 음높이를 이 비율 안에서 무작위로 흔든다 (0.05 = ±5%). 연사가 기계처럼 똑같이 들리지 않게")]
         [Range(0f, 0.3f)]
         [SerializeField] private float firePitchVariation = 0.05f;
@@ -210,6 +246,15 @@ namespace Allike.Combat
         public float MoveSpeedMultiplier => moveSpeedMultiplier;
         public float Cooldown => cooldown;
         public bool IsAutomatic => isAutomatic;
+        public int PelletsPerShot => Mathf.Max(1, pelletsPerShot);
+        public float PelletSpreadAngle => pelletSpreadAngle;
+        public bool CanZoom => zoomFieldOfView > 0f;
+        public float ZoomFieldOfView => zoomFieldOfView;
+        public float UnzoomedExtraSpread => unzoomedExtraSpread;
+        public float ZoomLookSensitivity => zoomLookSensitivity;
+        public int AmmoPackSize => ammoPackSize;
+        public int AmmoPackPrice => ammoPackPrice;
+        public int MaxReserveAmmo => maxReserveAmmo;
         public float SprayMaxExtraAngle => sprayMaxExtraAngle;
         public float RecoilRecoverySpeed => recoilRecoverySpeed;
         public float RecoilSmoothTime => recoilSmoothTime;
@@ -218,6 +263,7 @@ namespace Allike.Combat
         public IReadOnlyList<AudioClip> FireTailSounds => fireTailSounds;
         public float FireTailVolume => fireTailVolume;
         public float FirePitchVariation => firePitchVariation;
+        public float FirePitch => firePitch;
         public IReadOnlyList<TimedSound> ReloadSounds => reloadSounds;
         public float ReloadVolume => reloadVolume;
         public IReadOnlyList<AudioClip> EquipSounds => equipSounds;

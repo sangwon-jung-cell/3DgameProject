@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41e99fec551dc43ae8ba715a86c7bac5, type: 3}
+  m_Name: Gun_Sniper
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Combat.GunData
+  displayName: Sniper
+  gunId: sniper
+  slot: 0
+  viewModelPrefab: {fileID: 5859720278069087531, guid: d8e5c8e2789c340e0a2aca4542728235, type: 3}
+  equipDuration: 1.2
+  price: 160
+  ammoPackSize: 5
+  ammoPackPrice: 15
+  maxReserveAmmo: 25
+  damage: 120
+  headDamage: 300
+  legDamage: 100
+  cooldown: 1.3
+  isAutomatic: 0
+  pelletsPerShot: 1
+  pelletSpreadAngle: 0
+  zoomFieldOfView: 25
+  zoomLookSensitivity: 0.35
+  unzoomedExtraSpread: 6
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 257
+  moveSpeedMultiplier: 0.75
+  stationarySpreadAngle: 0
+  walkingSpreadAngle: 2
+  movingSpreadAngle: 8
+  accurateSpeedRatio: 0.275
+  walkSpeedRatio: 0.65
+  airborneSpreadAngle: 15
+  landingSpreadAngle: 7
+  landingSpreadDuration: 0.225
+  sprayAccurateShots: 1
+  sprayGrowthPerShot: 0
+  sprayMaxExtraAngle: 0
+  sprayRecoveryTime: 0.4
+  recoilPattern:
+  - {x: 0, y: 3.5}
+  recoilSmoothTime: 0.06
+  recoilRecoverySpeed: 10
+  magazineSize: 5
+  startingTotalAmmo: 20
+  reloadDuration: 3
+  fireSounds:
+  - {fileID: 8300000, guid: 7a1788b10a259394b9019d21bef463ae, type: 3}
+  - {fileID: 8300000, guid: 4ae73664f9fa52f41b51a2e050901696, type: 3}
+  - {fileID: 8300000, guid: ada2ae050ed4f114eba3fab31db4313e, type: 3}
+  fireVolume: 0.95
+  fireTailSounds:
+  - {fileID: 8300000, guid: a9195d3b8dbaef940af4175ce12d10e3, type: 3}
+  - {fileID: 8300000, guid: 699f3c622cf808749ad5090e05beb115, type: 3}
+  fireTailVolume: 1
+  firePitch: 0.72
+  firePitchVariation: 0.02
+  reloadSounds:
+  - clip: {fileID: 8300000, guid: 08edb2bef8ffb1f4a8de1858af2f36fb, type: 3}
+    at: 0.06
+  - clip: {fileID: 8300000, guid: ab3d477e689b7c640a37efec61f5a150, type: 3}
+    at: 0.34
+  - clip: {fileID: 8300000, guid: 84b8dc5699eea984d91a0a8e96178771, type: 3}
+    at: 0.56
+  - clip: {fileID: 8300000, guid: d80439cbec359c2429722491566cc218, type: 3}
+    at: 0.8
+  reloadVolume: 0.6
+  equipSounds:
+  - {fileID: 8300000, guid: 43c1734fa36d1674caeee38cab0f249e, type: 3}
+  - {fileID: 8300000, guid: d0b14abf562284a408a90d207c988ce6, type: 3}
+  equipVolume: 1
+  dryFireSound: {fileID: 8300000, guid: 317636fa831a04999b22c6df7c3de409, type: 3}
+  dryFireVolume: 0.95
+  muzzleHeightOffset: 0
+  muzzleForward: 0.6

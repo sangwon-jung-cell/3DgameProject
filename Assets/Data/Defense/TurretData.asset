@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 353dc0addfa054d00ad1f375ac41d375, type: 3}
+  m_Name: TurretData
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Defense.TurretData
+  maxCarried: 2
+  maxActive: 4
+  minSpacing: 1.5
+  gun: {fileID: 11400000, guid: 4c51c7f4acdd44a93a90739762ea9b38, type: 2}
+  range: 24
+  retargetInterval: 0.25
+  turnSpeed: 300
+  fireAngle: 6
+  aimHeightOffset: 0.2
+  targetMask:
+    serializedVersion: 2
+    m_Bits: 256
+  sightBlockMask:
+    serializedVersion: 2
+    m_Bits: 1

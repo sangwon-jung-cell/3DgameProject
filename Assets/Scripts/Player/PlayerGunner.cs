@@ -1,17 +1,18 @@
 using System;
 using Allike.Combat;
 using Allike.Core;
-using Allike.Economy;
 using UnityEngine;
 
 namespace Allike.Player
 {
     /// <summary>
     /// 두 칸(1 주무기 / 2 권총)의 총을 들고, 눈에서 시선 방향(고개 위아래·반동 포함 = 화면 중앙)으로 히트스캔 사격을 한다.
-    /// - 들고 나갈 총은 저장 파일의 장착 정보(Loadout)로 정한다. 1번이 비어 있으면 권총만 든다
+    /// - 판 시작엔 시작 권총(GunCatalog.StartingSecondary)만 든다. 1번 칸(주무기)은 웨이브 사이 상점에서 사면 채워진다 (EquipPrimary)
+    /// - 탄은 저절로 채워지지 않는다. 상점에서 예비 탄을 산다 (AddReserveAmmo)
     /// - 숫자키 1·2로 바꿔 든다. 칸마다 탄약을 따로 기억하고, 꺼내는 동안(GunData.EquipDuration)은 쏘거나 재장전할 수 없다.
     ///   바꾸면 하던 재장전은 취소되고 연사 퍼짐은 처음으로 돌아간다
     /// - 자동 소총(GunData.IsAutomatic)이면 누르고 있는 동안 연사하고, 연속으로 쏠수록 퍼짐이 커진다 (연사 퍼짐)
+    /// - 산탄총은 한 발에 탄알 여러 개(GunData.PelletsPerShot), 저격총은 우클릭으로 조준(확대)한다
     /// 벽·장애물에는 막힌다. 예광선은 손에 든 총 모델의 총구(WeaponHolder.Muzzle)에서 그린다.
     /// </summary>
     [DisallowMultipleComponent]
@@ -36,7 +37,7 @@ namespace Allike.Player
             public int Reserve;
         }
 
-        [Tooltip("플레이어용 총 목록. 저장 파일의 장착 ID를 총으로 바꿀 때 쓴다")]
+        [Tooltip("플레이어용 총 목록. 시작 권총(Starting Secondary)을 여기서 읽는다")]
         [SerializeField] private GunCatalog catalog;
 
         [SerializeField] private PlayerInputReader inputReader;
@@ -59,6 +60,8 @@ namespace Allike.Player
 
         /// <summary>이번에 방아쇠를 당긴 동안 이미 딸깍했는지. 놓으면 풀린다.</summary>
         private bool dryFireLatched;
+
+        private bool isZoomed;
 
         /// <summary>이번 연사에서 쏜 발수. 쉬는 동안 줄어든다 (소수면 부분 회복 중).</summary>
         private float shotsInSpray;
@@ -99,6 +102,25 @@ namespace Allike.Player
 
         public bool IsReady => cooldownRemaining <= 0f && !IsReloading && !IsEquipping && AmmoInMagazine > 0;
 
+        /// <summary>조준경으로 확대 중인지 (저격총 + 우클릭, 재장전·꺼내기 중엔 풀림).</summary>
+        public bool IsZoomed => isZoomed;
+
+        /// <summary>그 칸 총의 탄창에 남은 탄. 비어 있는 칸이면 0.</summary>
+        public int GetMagazine(WeaponSlot slot) => slots[(int)slot] != null ? slots[(int)slot].Magazine : 0;
+
+        /// <summary>그 칸 총의 예비 탄. 비어 있는 칸이면 0.</summary>
+        public int GetReserve(WeaponSlot slot) => slots[(int)slot] != null ? slots[(int)slot].Reserve : 0;
+
+        /// <summary>그 칸 총의 예비 탄이 최대치라 더 살 수 없는지. 빈 칸이면 true.</summary>
+        public bool IsReserveFull(WeaponSlot slot)
+        {
+            SlotState state = slots[(int)slot];
+            return state == null || state.Reserve >= state.Gun.MaxReserveAmmo;
+        }
+
+        /// <summary>조준 상태가 바뀌었다. 인자 = 지금 조준 중인지. 카메라 확대·총 모델 숨기기가 구독한다.</summary>
+        public event Action<bool> OnZoomChanged;
+
         /// <summary>탄약 수나 재장전 상태가 바뀔 때마다 발행 (바꿔 들 때도). UI가 매 프레임 폴링하지 않도록 한다.</summary>
         public event Action OnAmmoChanged;
 
@@ -131,7 +153,7 @@ namespace Allike.Player
                 return;
             }
 
-            LoadEquippedGuns();
+            LoadStartingGuns();
 
             if (CurrentGun == null)
             {
@@ -151,43 +173,59 @@ namespace Allike.Player
         }
 
         /// <summary>
-        /// 든 총 모두의 탄을 처음처럼 가득 채운다 (탄창 + 예비). 웨이브 사이 쉬는 시간에 WaveDirector가 부른다.
-        /// 재장전 중이었으면 취소한다 (이미 가득 찼으니). 죽었으면 아무것도 하지 않는다.
+        /// 상점에서 산 주무기를 1번 칸에 넣고 바로 든다. 원래 주무기는 버린다 (한 칸에 하나).
+        /// 새 총은 처음 탄약(GunData.StartingTotalAmmo)을 가득 들고 온다. 죽었으면 아무것도 하지 않는다.
         /// </summary>
-        public void RefillAllAmmo()
+        public bool EquipPrimary(GunData gun)
         {
-            if (health != null && !health.IsAlive) { return; }
+            if (gun == null || gun.Slot != WeaponSlot.Primary) { return false; }
+            if (health != null && !health.IsAlive) { return false; }
 
-            foreach (SlotState state in slots)
+            slots[(int)WeaponSlot.Primary] = CreateFullSlot(gun);
+
+            if (currentSlot == WeaponSlot.Primary)
             {
-                if (state == null) { continue; }
-
-                state.Magazine = Mathf.Min(state.Gun.MagazineSize, state.Gun.StartingTotalAmmo);
-                state.Reserve = state.Gun.StartingTotalAmmo - state.Magazine;
+                // 같은 칸이라 TrySwitchTo가 무시한다 → 새 총을 꺼내는 동작을 직접 한다.
+                CancelReload();
+                BeginEquip();
+                return true;
             }
 
-            CancelReload();
-            OnAmmoChanged?.Invoke();
+            return TrySwitchTo(WeaponSlot.Primary);
         }
 
-        /// <summary>저장 파일에 장착된 총을 칸마다 가득 장전해 든다. 주무기가 있으면 주무기부터 든다.</summary>
-        private void LoadEquippedGuns()
+        /// <summary>
+        /// 그 칸 총의 예비 탄을 amount만큼 늘린다 (GunData.MaxReserveAmmo를 넘지 않음). 실제로 늘어난 수를 돌려준다.
+        /// 상점의 탄약 묶음이 쓴다. 빈 칸이면 0.
+        /// </summary>
+        public int AddReserveAmmo(WeaponSlot slot, int amount)
         {
-            foreach (WeaponSlot slot in AllSlots)
-            {
-                GunData gun = Loadout.GetEquipped(catalog, slot);
-                if (gun == null) { continue; }
+            SlotState state = slots[(int)slot];
+            if (state == null || amount <= 0) { return 0; }
 
-                // 보유 탄약 중 한 탄창분을 먼저 장전한다. 75발 / 탄창 25발이면 25 + 예비 50.
-                int loaded = Mathf.Min(gun.MagazineSize, gun.StartingTotalAmmo);
-                slots[(int)slot] = new SlotState { Gun = gun, Magazine = loaded, Reserve = gun.StartingTotalAmmo - loaded };
-            }
+            int added = Mathf.Min(amount, state.Gun.MaxReserveAmmo - state.Reserve);
+            if (added <= 0) { return 0; }
 
-            currentSlot = slots[(int)WeaponSlot.Primary] != null ? WeaponSlot.Primary : WeaponSlot.Secondary;
+            state.Reserve += added;
+            OnAmmoChanged?.Invoke();
+            return added;
+        }
 
-            string primary = GetGun(WeaponSlot.Primary) != null ? GetGun(WeaponSlot.Primary).DisplayName : "없음";
-            string secondary = GetGun(WeaponSlot.Secondary) != null ? GetGun(WeaponSlot.Secondary).DisplayName : "없음";
-            Debug.Log($"[{nameof(PlayerGunner)}] 장착: 1번 {primary} / 2번 {secondary}", this);
+        /// <summary>처음 탄약을 가득 넣은 칸. 75발 / 탄창 25발이면 25 장전 + 예비 50.</summary>
+        private static SlotState CreateFullSlot(GunData gun)
+        {
+            int loaded = Mathf.Min(gun.MagazineSize, gun.StartingTotalAmmo);
+            return new SlotState { Gun = gun, Magazine = loaded, Reserve = gun.StartingTotalAmmo - loaded };
+        }
+
+        /// <summary>판 시작: 시작 권총만 가득 장전해 든다. 1번 칸은 비어 있다.</summary>
+        private void LoadStartingGuns()
+        {
+            GunData pistol = catalog.StartingSecondary;
+            if (pistol == null) { return; }
+
+            slots[(int)WeaponSlot.Secondary] = CreateFullSlot(pistol);
+            currentSlot = WeaponSlot.Secondary;
         }
 
         private void OnEnable()
@@ -220,7 +258,25 @@ namespace Allike.Player
             bool pressedThisFrame = inputReader.WasFireGunPressedThisFrame;
             bool wantsToFire = pressedThisFrame || (CurrentGun.IsAutomatic && inputReader.IsFireGunHeld);
 
+            // 조준을 먼저 정해야 같은 프레임에 쏜 탄이 조준 퍼짐을 쓴다.
+            UpdateZoom();
             HandleTrigger(wantsToFire, pressedThisFrame);
+        }
+
+        /// <summary>조준경이 있는 총이면 우클릭하는 동안 확대한다. 재장전·꺼내기 중엔 풀린다.</summary>
+        private void UpdateZoom()
+        {
+            bool zoom = CurrentGun.CanZoom && inputReader.IsAimHeld && !IsReloading && !IsEquipping;
+            SetZoom(zoom);
+        }
+
+        private void SetZoom(bool zoom)
+        {
+            if (zoom == isZoomed) { return; }
+
+            isZoomed = zoom;
+            mover.SetLookSensitivityMultiplier(zoom ? CurrentGun.ZoomLookSensitivity : 1f);
+            OnZoomChanged?.Invoke(zoom);
         }
 
         /// <summary>
@@ -234,8 +290,16 @@ namespace Allike.Player
 
             CancelReload();
             currentSlot = slot;
+            BeginEquip();
+            return true;
+        }
+
+        /// <summary>지금 칸의 총을 꺼내기 시작한다 (꺼내는 동안 쏘기·재장전 불가, 연사·조준은 처음부터).</summary>
+        private void BeginEquip()
+        {
             cooldownRemaining = 0f;
             equipRemaining = CurrentGun.EquipDuration;
+            SetZoom(false);
 
             // 다른 총이니 연사는 처음부터. 쌓인 화면 반동은 TickSprayRecovery가 평소처럼 되돌린다.
             shotsInSpray = 0f;
@@ -243,10 +307,9 @@ namespace Allike.Player
 
             ApplyGunHandlingToMover();
 
-            Debug.Log($"[{nameof(PlayerGunner)}] {(int)slot + 1}번 {CurrentGun.DisplayName}으로 교체 ({CurrentGun.EquipDuration}초 꺼내기)", this);
+            Debug.Log($"[{nameof(PlayerGunner)}] {(int)currentSlot + 1}번 {CurrentGun.DisplayName} 꺼내기 ({CurrentGun.EquipDuration}초)", this);
             OnWeaponChanged?.Invoke(CurrentGun);
             OnAmmoChanged?.Invoke();
-            return true;
         }
 
         /// <summary>쏘고 싶다는 입력을 받아 실제로 쏠 수 있으면 한 발 쏜다. 연사는 매 프레임 이게 불리면서 쿨다운마다 쏜다.</summary>
@@ -390,7 +453,27 @@ namespace Allike.Player
             // 움직이면서 쏘면 조준 방향 둘레로 위아래·좌우로 흔들린다 (몬스터와 같은 HitscanShooter 규칙). 연사 퍼짐은 그 위에 더해진다.
             // 공중이거나 막 착지했으면 점프 퍼짐이 이동 퍼짐을 대신한다 (더 큰 쪽).
             float movementSpread = gun.GetSpreadAngle(mover.NormalizedSpeed, mover.IsAirborne, mover.TimeSinceLanded);
-            HitscanShooter.Fire(gun, origin, aimDirection, movementSpread, sprayAngle, tracer, tracerStart, out RaycastHit hit);
+
+            // 조준경이 있는 총(저격총)은 조준하지 않고 쏘면 더 부정확하다.
+            if (gun.CanZoom && !isZoomed) { movementSpread += gun.UnzoomedExtraSpread; }
+
+            RaycastHit hit;
+            if (gun.PelletsPerShot <= 1)
+            {
+                HitscanShooter.Fire(gun, origin, aimDirection, movementSpread, sprayAngle, tracer, tracerStart, out hit);
+            }
+            else
+            {
+                // 산탄: 이동·연사 퍼짐으로 가운데 방향을 한 번 정하고, 탄알마다 그 둘레로 따로 퍼진다.
+                Vector3 center = HitscanShooter.ApplySpread(aimDirection, movementSpread + sprayAngle);
+                hit = default;
+                for (int i = 0; i < gun.PelletsPerShot; i++)
+                {
+                    Vector3 pellet = HitscanShooter.ApplySpread(center, gun.PelletSpreadAngle);
+                    HitscanShooter.Fire(gun, origin, pellet, 0f, 0f, tracer, tracerStart, out RaycastHit pelletHit);
+                    if (hit.collider == null) { hit = pelletHit; }
+                }
+            }
 
             // 쏜 직후 시선이 패턴대로 튄다 (몇 프레임에 걸쳐 부드럽게 올라감). 다음 발은 그때의 시선(= 화면 중앙)으로 나간다.
             mover.AddRecoil(gun.GetRecoilKick(shotIndex));
@@ -405,6 +488,7 @@ namespace Allike.Player
         private void HandleDied()
         {
             CancelReload();
+            SetZoom(false);
             enabled = false;
         }
 

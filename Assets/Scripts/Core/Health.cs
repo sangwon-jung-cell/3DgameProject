@@ -38,6 +38,9 @@ namespace Allike.Core
         /// <summary>HP가 0이 됐을 때 한 번만 발행. 막타는 LastHit에서 읽는다.</summary>
         public event Action OnDied;
 
+        /// <summary>회복(Heal)이 실제로 적용됐을 때 발행. 인자는 실제로 오른 HP (최대를 넘지 않도록 깎인 값).</summary>
+        public event Action<float> OnHealed;
+
         private void Awake()
         {
             // 다른 컴포넌트가 Awake에서 먼저 Initialize 했다면 그 값을 유지한다.
@@ -85,6 +88,25 @@ namespace Allike.Core
                 OnDied?.Invoke();
             }
         }
+
+        /// <summary>
+        /// 살아 있으면 amount만큼 HP를 올린다 (최대 HP를 넘지 않음). 실제로 오른 양을 돌려준다.
+        /// 죽은 대상은 살리지 않는다. 상점의 HP 회복·집 수리가 쓴다.
+        /// </summary>
+        public float Heal(float amount)
+        {
+            if (!IsAlive || amount <= MinHealth) { return MinHealth; }
+
+            float applied = Mathf.Min(amount, MaxHealth - CurrentHealth);
+            if (applied <= MinHealth) { return MinHealth; }
+
+            CurrentHealth += applied;
+            OnHealed?.Invoke(applied);
+            return applied;
+        }
+
+        /// <summary>가득 차 있는지. 회복을 팔 수 있는지 볼 때 쓴다.</summary>
+        public bool IsFull => CurrentHealth >= MaxHealth;
 
         private void OnValidate()
         {

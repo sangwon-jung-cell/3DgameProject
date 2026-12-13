@@ -13,6 +13,9 @@ MonoBehaviour:
   m_Name: GunCatalog
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Combat.GunCatalog
   guns:
+  - {fileID: 11400000, guid: 33ac16b1a5a5543119495459d388782f, type: 2}
+  - {fileID: 11400000, guid: 55ced9701ca57437fbe66f8a29d6dd30, type: 2}
   - {fileID: 11400000, guid: eae2724ce7bd64d84ae513e91056e8e4, type: 2}
+  - {fileID: 11400000, guid: b29066b8cbfd644b588e257b79884ee3, type: 2}
   - {fileID: 11400000, guid: 26a6442b061d446f384f1c36d4da0fb0, type: 2}
   startingSecondary: {fileID: 11400000, guid: 26a6442b061d446f384f1c36d4da0fb0, type: 2}

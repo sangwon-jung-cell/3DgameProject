@@ -17,11 +17,11 @@ namespace Allike.Economy
         [Min(0)]
         [SerializeField] private int headKillCoins = 2;
 
-        [Tooltip("몸통·다리·근접으로 처치했을 때 떨어지는 동전 수")]
+        [Tooltip("몸통·다리·근접·지뢰로 처치했을 때 떨어지는 동전 수")]
         [Min(0)]
         [SerializeField] private int otherKillCoins = 1;
 
-        [Tooltip("동전 1개의 값")]
+        [Tooltip("동전 1개의 값 (지갑에 더해지는 수). 상점 가격은 이 값 기준")]
         [Min(1)]
         [SerializeField] private int valuePerCoin = 1;
 
@@ -102,7 +102,7 @@ namespace Allike.Economy
         public float CollectTargetHeight => collectTargetHeight;
         public float CollectDistance => collectDistance;
 
-        /// <summary>막타로 떨어질 동전 수. 근접은 부위와 상관없이 '그 외'다.</summary>
+        /// <summary>막타로 떨어질 동전 수. 근접·폭발은 부위와 상관없이 '그 외'다.</summary>
         public int GetCoinCount(DamageInfo killingBlow)
         {
             if (killingBlow.Kind == DamageKind.Gun && killingBlow.Part == BodyPart.Head) { return headKillCoins; }

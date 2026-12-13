@@ -8,6 +8,7 @@ namespace Allike.CameraSystem
     /// 사격도 같은 눈 위치·시선으로 나가므로 화면 중앙 = 실제 탄 방향이다.
     /// 시야각·근평면·cullingMask(Weapon 레이어 제외)는 MainCamera 프리팹의 Camera에 직접 들어 있고,
     /// 손에 든 총은 자식 무기 카메라(URP Overlay)가 맨 위에 덧그린다 → 벽에 붙어도 총이 파묻히지 않는다.
+    /// 저격총을 조준하면(PlayerGunner.IsZoomed) 시야각을 그 총의 조준 시야각으로 빠르게 좁힌다.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]
@@ -18,8 +19,21 @@ namespace Allike.CameraSystem
         [Tooltip("비워두면 Awake에서 Player 태그 오브젝트의 PlayerMover를 찾는다. 프리팹에는 씬 참조를 저장할 수 없어 보통 비워둔다")]
         [SerializeField] private PlayerMover mover;
 
+        [Tooltip("조준할 때·풀 때 시야각이 바뀌는 빠르기 (클수록 빠름). 12면 약 0.1초에 70%")]
+        [Min(1f)]
+        [SerializeField] private float zoomSharpness = 12f;
+
+        private Camera viewCamera;
+        private PlayerGunner gunner;
+
+        /// <summary>프리팹에 들어 있는 평소 시야각 (75).</summary>
+        private float baseFieldOfView;
+
         private void Awake()
         {
+            viewCamera = GetComponent<Camera>();
+            baseFieldOfView = viewCamera.fieldOfView;
+
             if (mover == null)
             {
                 GameObject player = GameObject.FindGameObjectWithTag(PlayerTag);
@@ -33,6 +47,7 @@ namespace Allike.CameraSystem
                 return;
             }
 
+            gunner = mover.GetComponent<PlayerGunner>();
             SnapToEye();
         }
 
@@ -40,11 +55,23 @@ namespace Allike.CameraSystem
         {
             // 플레이어가 Update에서 돈 뒤에 따라붙어야 한 프레임 늦는 흔들림이 없다.
             SnapToEye();
+            TickZoom(Time.deltaTime);
         }
 
         private void SnapToEye()
         {
             transform.SetPositionAndRotation(mover.EyePosition, mover.LookRotation);
+        }
+
+        private void TickZoom(float deltaTime)
+        {
+            float target = baseFieldOfView;
+            if (gunner != null && gunner.IsZoomed && gunner.CurrentGun != null) { target = gunner.CurrentGun.ZoomFieldOfView; }
+
+            if (Mathf.Abs(viewCamera.fieldOfView - target) < 0.01f) { return; }
+
+            float t = 1f - Mathf.Exp(-zoomSharpness * deltaTime);
+            viewCamera.fieldOfView = Mathf.Lerp(viewCamera.fieldOfView, target, t);
         }
     }
 }

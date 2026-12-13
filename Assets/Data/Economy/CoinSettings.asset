@@ -15,7 +15,7 @@ MonoBehaviour:
   coinPrefab: {fileID: 2345627144147869483, guid: 0f15832ab08534165beed202cc8e758d, type: 3}
   headKillCoins: 2
   otherKillCoins: 1
-  valuePerCoin: 1
+  valuePerCoin: 5
   scatterRadius: 0.7
   popStartHeight: 0.2
   popDuration: 0.45

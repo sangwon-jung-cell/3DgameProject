@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Allike.Combat
 {
     /// <summary>
-    /// 플레이어가 가질 수 있는 총 전체와 시작 권총. 저장 파일의 총 ID를 GunData로 바꿀 때 여기서 찾는다.
-    /// 상점(커밋 33)도 이 목록을 판다. 몬스터 총은 넣지 않는다.
+    /// 플레이어가 가질 수 있는 총 전체와 시작 권총. 웨이브 사이 상점이 이 목록 순서대로 판다 (시작 권총은 팔지 않음).
+    /// 몬스터·포탑 총은 넣지 않는다.
     /// </summary>
     [CreateAssetMenu(fileName = "GunCatalog", menuName = "Allike/Gun Catalog")]
     public class GunCatalog : ScriptableObject
@@ -19,7 +19,7 @@ namespace Allike.Combat
         public IReadOnlyList<GunData> Guns => guns;
         public GunData StartingSecondary => startingSecondary;
 
-        /// <summary>ID로 총을 찾는다. 없으면 null (저장 파일에 지금은 없는 총 ID가 남아 있을 수 있다).</summary>
+        /// <summary>ID로 총을 찾는다. 없으면 null.</summary>
         public GunData Find(string gunId)
         {
             if (string.IsNullOrEmpty(gunId)) { return null; }
@@ -41,7 +41,7 @@ namespace Allike.Combat
 
                 if (string.IsNullOrEmpty(gun.GunId))
                 {
-                    Debug.LogWarning($"[{nameof(GunCatalog)}] {gun.name}의 Gun Id가 비어 있어 저장할 수 없습니다.", gun);
+                    Debug.LogWarning($"[{nameof(GunCatalog)}] {gun.name}의 Gun Id가 비어 있습니다.", gun);
                 }
                 else if (!seen.Add(gun.GunId))
                 {

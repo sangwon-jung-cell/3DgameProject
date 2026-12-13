@@ -32,7 +32,7 @@ namespace Allike.UI
 
             if (gunner == null)
             {
-                gunner = FindFirstObjectByType<PlayerGunner>();
+                gunner = FindAnyObjectByType<PlayerGunner>();
             }
 
             if (gunner == null || label == null)

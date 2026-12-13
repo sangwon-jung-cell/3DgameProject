@@ -101,6 +101,7 @@ namespace Allike.Player
 
             gunner.OnFired += HandleFired;
             gunner.OnWeaponChanged += HandleWeaponChanged;
+            gunner.OnZoomChanged += HandleZoomChanged;
         }
 
         private void OnDisable()
@@ -109,6 +110,13 @@ namespace Allike.Player
 
             gunner.OnFired -= HandleFired;
             gunner.OnWeaponChanged -= HandleWeaponChanged;
+            gunner.OnZoomChanged -= HandleZoomChanged;
+        }
+
+        /// <summary>조준경으로 볼 때는 손에 든 총을 숨긴다 (화면을 가리지 않게).</summary>
+        private void HandleZoomChanged(bool zoomed)
+        {
+            mount.gameObject.SetActive(!zoomed);
         }
 
         /// <summary>처음 든 총은 꺼내는 모션 없이 바로 보여준다 (스테이지 시작부터 들고 있던 것으로).</summary>

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: EnemyStats_Grunt
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Enemy.EnemyStats
   maxHealth: 150
-  moveSpeed: 4.3
+  moveSpeed: 4
   angularSpeed: 720
   acceleration: 20
   patrolSpeed: 1.6

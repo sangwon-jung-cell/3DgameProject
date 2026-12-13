@@ -17,8 +17,13 @@ namespace Allike.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Apply()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // 웹에선 브라우저가 화면 주사율에 맞춰 프레임을 준다 (-1 = 브라우저에 맡김). 숫자를 넣으면 오히려 끊긴다.
+            Application.targetFrameRate = -1;
+#else
             // 품질 설정의 VSync가 켜져 있으면 그쪽이 우선한다. 그 경우에도 화면 주사율로 제한되므로 문제없다.
             Application.targetFrameRate = TargetFrameRate;
+#endif
         }
     }
 }

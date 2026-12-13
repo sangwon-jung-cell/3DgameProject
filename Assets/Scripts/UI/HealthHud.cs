@@ -81,6 +81,7 @@ namespace Allike.UI
             if (health == null) { return; }
 
             health.OnDamaged += HandleDamaged;
+            health.OnHealed += HandleDamaged;
             health.OnDied += Refresh;
         }
 
@@ -89,6 +90,7 @@ namespace Allike.UI
             if (health == null) { return; }
 
             health.OnDamaged -= HandleDamaged;
+            health.OnHealed -= HandleDamaged;
             health.OnDied -= Refresh;
         }
 
@@ -101,6 +103,7 @@ namespace Allike.UI
             Refresh();
         }
 
+        /// <summary>맞거나 회복했을 때. 양은 쓰지 않고 지금 HP로 다시 그린다.</summary>
         private void HandleDamaged(float amount) => Refresh();
 
         private void Refresh()
