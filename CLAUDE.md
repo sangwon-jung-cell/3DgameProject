@@ -60,7 +60,7 @@
 - 판을 넘는 저장 (동전·총 모두 매 판 처음부터 — 2026-12-13 타이틀 상점·저장 파일 삭제. 예전 `save.json`은 이 Mac의 `~/Library/Application Support/DefaultCompany/allike/`에 남아 있지만 아무도 안 읽음)
 - 탄약·HP·집의 자동 회복 (전부 상점에서 삼)
 - **1인칭 팔·손** (2026-12-13): 도형으로 총을 쥔 팔을 만들어 봤지만(상자 + 갈색 장갑 → 둥근 캡슐 손가락 + 맨손) "너무 이상하다"고 해서 지웠다. 총만 떠 있는 지금 모습 그대로 둔다
-- 애니메이터·애니메이션 클립 (프리미티브 도형으로 진행. 움직임은 코드로 짧게 — 총 킥 `WeaponHolder`, 좀비 공격 숙이기 `EnemyAttackMotion`, 폭발 `ExplosionEffect`), 파티클 VFX
+- 애니메이터·애니메이션 클립 (프리미티브 도형으로 진행. 움직임은 코드로 짧게 — 총 킥 `WeaponHolder`, 권총 재장전 `ViewModelReloadMotion`, 좀비 공격 숙이기 `EnemyAttackMotion`, 폭발 `ExplosionEffect`), 파티클 VFX
 - 소리는 **플레이어 총소리·재장전·꺼내기·빈 탄창 딸깍 + 포탑 총소리 + 지뢰 폭발음**만 있다. 발소리·좀비·배경음 없음
 - 게임 매니저 싱글톤, 오브젝트 풀링 (웨이브 적은 `WaveDirector`가 그때그때 Instantiate하고 죽으면 Destroy. 동시에 최대 10마리)
 - 앉기, 중간에 나가기(일시정지 메뉴)
@@ -108,6 +108,7 @@ Assets/
 │   ├── Core/       Health(HP + 회복 Heal), IDamageable, DamageInfo(데미지량 + 부위 + 총/근접/폭발, BodyPart·DamageKind enum), FrameRateLimiter(static, 60fps 상한·웹은 브라우저), GameMessage(static, 화면 아래 짧은 알림), MovementSlow(맞으면 잠깐 느려지는 감속, 일반 C# 클래스)
 │   ├── Player/     PlayerInputReader(입력 + 막기), PlayerMover, PlayerSkillCaster,
 │   │               PlayerGunner, PlayerStats(SO), PlayerFirstPersonView(커서·몸 숨기기·상점 화면 모드), WeaponHolder, PlayerGunAudio(총소리·재장전·꺼내기·딸깍 소리),
+│   │               ViewModelReloadMotion(총 모델에 붙는 재장전 모션) + ReloadMotionTimeline(재장전 진행도 → 자세 계산, 일반 C# 클래스),
 │   │               PlayerDeployer(지뢰·포탑 들고 다니기·놓기)
 │   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), GunCatalog(SO), WeaponSlot(enum), TimedSound(재장전 소리 하나 = 소리 + 시점), HitscanShooter(static), HitscanTracer, HitZone(콜라이더의 부위 표시)
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyAttackMotion(공격 때 윗몸 숙이기), EnemyGunner(지금 Enemy_Grunt에선 꺼 둠), SightCone(static)
@@ -124,7 +125,7 @@ Assets/
 │                   Forest/: 숲 프리팹 Tree_Pine·Tree_Broadleaf·Bush·Rock_Low·Rock_Tall·Log + Meshes/Mesh_Cone(침엽수 잎용 10각 원뿔, 밑면 반지름 1·높이 1)·Mesh_GableRoof(집 박공 지붕 삼각기둥, 1×1×1, 아랫면 = 천장)
 │                   Player·Enemy_Grunt는 자식 `Tracer`(LineRenderer + HitscanTracer)에 예광선을 둔다 (Enemy_Grunt 것은 총과 함께 꺼 둠)
 │                   Player는 자식 `Weapon`(기준점) > `Mount`(받침, 실행 중 총 모델이 여기 생김)
-│                   Weapons/VM_SMG·VM_Shotgun·VM_Rifle·VM_Sniper·VM_Pistol: 1인칭 총 모델 (Weapon 레이어, 콜라이더·그림자 없음, 자식 `Muzzle` = 총구 끝)
+│                   Weapons/VM_SMG·VM_Shotgun·VM_Rifle·VM_Sniper·VM_Pistol: 1인칭 총 모델 (Weapon 레이어, 콜라이더·그림자 없음, 자식 `Muzzle` = 총구 끝). VM_Pistol만 재장전 모션용 `Magazine`(Body·BasePlate, 손잡이 안에 숨음)·`SlideAssembly`(Slide·Sight) + 루트 `ViewModelReloadMotion`
 │                   Enemy_Grunt·Player 몸은 루트에 메시·콜라이더 없이 자식 Head(구)·Body(상자)·Leg_L/R(상자), 각각 HitZone. 적만 판정 없는 Eye_L/R
 │                   Enemy_Grunt는 Head·Body·Eye_L/R·Arm_L/R(앞으로 뻗은 팔, 판정 없음)가 허리 축 `UpperBody`(루트 -0.15 = 바닥 0.85m, 다리 꼭대기) 아래에 있다 (공격 모션용)
 ├── Scenes/         Title(빌드 0번), Forest(빌드 1번, 숲 맵. `Forest/NavMesh-Level.asset`)
@@ -133,7 +134,7 @@ Assets/
 ├── Input/          InputSystem_Actions.inputactions
 ├── Audio/          팩에서 잘라 만든 효과음: SFX_DryFire_Pistol(0.10초, `hgn_reload_01_slideLock`의 0.138~0.235초) · SFX_DryFire_Rifle(0.055초, `hgn_reload_05_charge`의 0.170~0.225초). 스테레오, PCM
 ├── FreeWeaponSFX_v1.1/   Asset Store 무료 팩 "Free Weapon Sound Effects"(SoundLab1, Standard Asset Store EULA) 그대로. AssaultRifle·Handgun·Shotgun·GrenadeLauncher 폴더마다 Gunshots(총소리 3 + 꼬리 2)·Reload·Foley(꺼내기·조준). 스테레오 44.1kHz. 직접 고치지 말고 쓸 파일의 가져오기 설정만 바꿈
-├── Materials/      구분용 단색 머티리얼 (M_Tracer·M_TracerEnemy·M_EnemyEye·M_MineLight는 URP Unlit, M_Explosion은 Unlit 투명, 적 예광선은 붉은색, 적 눈은 노랑, M_Gun은 어두운 회색 Lit, M_GunWood 나무, M_Coin은 금색 Lit + 발광. 숲: M_Grass·M_Dirt·M_Bark·M_PineNeedles·M_Leaves·M_Bush·M_Rock, 집: M_HouseWall·M_HouseRoof·M_HouseFloor, 좀비: M_ZombieSkin·M_ZombieShirt·M_ZombiePants·M_RunnerShirt·M_BruteShirt·M_BruteSkin, 설치물: M_MineBody·M_TurretMetal, 모두 Lit 거의 무광)
+├── Materials/      구분용 단색 머티리얼 (M_Tracer·M_TracerEnemy·M_EnemyEye·M_MineLight는 URP Unlit, M_Explosion은 Unlit 투명, 적 예광선은 붉은색, 적 눈은 노랑, M_Gun은 어두운 회색 Lit, M_GunWood 나무, M_Coin은 금색 Lit + 발광. 숲: M_Grass·M_Dirt·M_Bark·M_PineNeedles·M_Leaves·M_Bush·M_Rock, 집: M_HouseWall·M_HouseRoof·M_HouseFloor, 좀비: M_ZombieSkin·M_ZombieShirt·M_ZombiePants·M_RunnerShirt·M_BruteShirt·M_BruteSkin, 설치물: M_MineBody·M_TurretMetal, 권총 탄창: M_GunMagazine(M_Gun보다 밝은 회색 = 포탑 금속 색), 모두 Lit 거의 무광)
 ├── TextMesh Pro/   TMP Essentials (자동 생성, 직접 편집 금지)
 ├── Editor/TemporaryGeneratedScripts/   임시 에디터 스크립트 전용
 └── Plugins/        MCP 플러그인
@@ -199,6 +200,7 @@ Assets/
   - 소총(2.5초): 탄창 빼기 6% (0.15초) → 새 탄창 꺼내기 34% (0.85초) → 넣기 56% (1.40초) → 장전 손잡이 80% (2.00초)
   - 권총(1.75초): 탄창 빼기 5% (0.09초) → 꺼내기 32% (0.56초) → 넣기 56% (0.98초) → 슬라이드 72% (1.26초, 가장 큰 소리는 1.66초). 팩의 `hgn_reload_01_slideLock`은 안 씀
   - 탄이 남은 채 재장전해도 같은 소리 (장전 소리 포함). 소리 파일 8개는 Vorbis 70% · 불러올 때 풀어 둠
+  - 권총은 1인칭 재장전 모션이 이 소리들의 실제 소리 나는 순간에 맞춰져 있다 (아래 '재장전 모션')
 - **꺼내기 소리** (커밋 40.6): `GunData.equipSounds`(여러 개, 무작위, 같은 총에서 같은 소리 연달아 안 냄 — 총별로 지난번 것을 기억) · `equipVolume`(1.0, 팩의 꺼내기 소리가 원래 작음: 소총 약 -27dB · 권총 약 -18dB). `PlayerGunner.OnWeaponChanged`(1·2번으로 바꿔 들 때)에 칸 하나로 낸다. 빨리 연달아 바꾸면 앞 소리는 끊김. 판 시작 때 처음 든 총은 소리 없음 (모델도 올라오는 동작 없이 바로 보임). 소총 `AssaultRifle/Foley/..._equip_01·02`, 권총 `Handgun/Foley/..._equip_01·02`
 - **빈 탄창 딸깍** (커밋 40.7): 팩에 따로 없어서 권총 소리 중 홀로 떨어진 딸깍 하나씩을 잘라 `Assets/Audio`에 만듦 (권총용·소총용 각 1). `GunData.dryFireSound` · `dryFireVolume`(0.8)
   - `PlayerGunner.HandleTrigger(쏘고 싶음, 이번 프레임에 눌렀음)`에서 탄창이 비었으면 `HandleEmptyTrigger` → `OnDryFire` 발행 + 알아서 재장전 시작 (예비 탄이 없으면 딸깍만)
@@ -258,6 +260,12 @@ Assets/
 - `FirstPersonCameraFollow`(MainCamera)가 `EyePosition`·`LookRotation`에 붙는다. FOV 75°·근평면 0.1m는 MainCamera 프리팹의 Camera에 직접 들어 있음
 - 카메라와 `PlayerGunner`가 같은 눈 위치·시선을 읽으므로 화면 중앙 = 탄 방향. UI 프리팹의 `Crosshair`가 항상 중앙 조준점 표시. 판정은 눈, 예광선은 손에 든 총의 `Muzzle`에서 그린다 (`PlayerGunner.muzzle`)
 - **들고 있는 총**: `WeaponHolder`(Player)가 LateUpdate마다 `Weapon` 기준점을 눈 위치·`LookRotation`(고개·반동 포함)에 맞춘다. 총은 눈 기준 (0.15, -0.19, 0.42)m, 총구가 화면 중앙 쪽으로 살짝 향하게 (-2°, -3°) 기울임. 보여주기 전용
+- **재장전 모션** (2026-12-16 사용자 요청 "총 장전모션, 일단 권총만"): 총 모델 프리팹 루트의 `ViewModelReloadMotion`이 있는 총만 움직인다 (지금 권총만, 다른 총은 예전처럼 그대로). `WeaponHolder.LateUpdate`가 재장전 중이면 `PlayerGunner.ReloadProgress`(0~1)를 넘기고, 아니면 `ResetToRest`. 계산은 `ReloadMotionTimeline`(일반 C# 클래스, `[Serializable]`, 값은 VM_Pistol Inspector의 Timeline). 받침(`Mount`)이 아니라 **모델 루트·탄창·슬라이드만** 옮겨서 킥·꺼내기 모션과 안 겹친다
+  - 권총 순서 (1.75초, 시점은 재장전 시간에 대한 비율 = 재장전 소리 `at`과 같은 자): 0~12% 총을 들어 올려 옆면이 보이게 돌림(받침 기준 (-0.015, +0.12, +0.025)m, 총 축 (-6°, -26°, -15°) = 총구 살짝 위·왼쪽, 시계 방향 기울임) → 9.5~14% 탄창이 축을 따라 4cm 미끄러져 나옴 → 14~30% 화면 아래로 떨어짐(35cm) → 40~58% 새 탄창이 아래에서 입구(4.5cm 덜 들어감)까지 올라옴 → 60~63.4% 밀어 넣음 + 총이 툭 들림 → 75~84% 슬라이드 2.8cm 당김 → 92.5~94.3% 놓아 철컥 + 총이 툭 → 80~100% 쏘는 자세로
+  - 소리 파일 안에서 실제로 크게 나는 순간을 재서 맞춤: 탄창 빠짐 0.17초 · 탄창 꽂힘 1.11초 · 슬라이드 당김 1.31초 · 슬라이드 놓음 1.65초
+  - 빠진 탄창은 '화면 아래'(모델 회전을 거꾸로 돌린 받침의 아래)로 떨어진다. 같은 탄창 오브젝트가 떨어졌다가 다시 아래에서 올라온다 (화면 밖이라 바뀌는 게 안 보임)
+  - 재장전이 취소되면(총 바꾸기·사망) 바로 쉬는 자세. 모델이 꺼질 때(`OnDisable`)도 제자리로 돌려놓는다
+  - 쉬는 자세에선 권총 손잡이 밑이 화면 밖이라, 재장전 자세는 총을 크게 들어 올려야 탄창이 보인다 (처음엔 총을 가운데로 옮겼더니 뒷면만 보여 막대 같았음 → 총구를 왼쪽으로 돌려 옆면이 보이게)
 - **쏠 때 총이 튀는 모션**: `PlayerGunner.OnFired`(한 발마다)를 `WeaponHolder`가 받아 총 모델에 킥을 더한다. 한 발에 뒤로 3.5cm·위로 0.6cm, 총구 2.5° 들림, 좌우 ±0.8°·기울기 ±2° 무작위. 연사로 쌓여도 최대 8cm·8°. 목표 킥이 빠르기 12로 0을 향해 줄고 실제 자세는 빠르기 30으로 목표를 따라감 → 탁 튀었다 스르르 복귀. 모델만 움직이고 탄 방향·화면 반동과는 무관. 값은 Player 프리팹 WeaponHolder Inspector
 - **무기 카메라**: MainCamera 자식 `WeaponCamera`(URP Overlay, cullingMask = Weapon, 근평면 0.01m, 그림자 끔, FOV 75°)가 MainCamera의 Camera Stack에 들어 있다. MainCamera cullingMask엔 Weapon이 빠져 있어 총은 무기 카메라만 맨 위에 덧그림 → 벽에 붙어도 총이 파묻히지 않음. 프리팹 고정값이고 코드로 바꾸지 않음
 - 총 모델은 총마다 `GunData.viewModelPrefab`. 위의 오프셋 (0.15, -0.19, 0.42)은 받침(`Mount`) 위치이고, 소총 기울기 (-2°, -3°)와 권총 자세(받침에서 (-0.02, 0.03, -0.06), 기울기 (-2°, -4°))는 각 프리팹 루트에 있다
@@ -368,6 +376,7 @@ Assets/
 |---|---|---|
 | 41 | feat: 웹 FPS 디펜스 한 판 완성 (웨이브 시작 준비 투표, 웨이브 사이 상점: 총 4종·탄약·HP·집 수리·지뢰·포탑, 탄약 자동 보충 없앰, 좀비 3종·좀비 겉모습, 저격 조준·산탄, 타이틀 상점·저장 삭제, WebGL 빌드) | [x] |
 | 41.5 | fix: 산탄총·저격총 반동 (올라가자마자 천천히 내려옴, 산탄 3° · 저격 1.8°) + 저격 조준을 우클릭 한 번으로 켜고 끄기 + 총에 맞은 좀비 감속 (발로란트 태깅) | [x] |
+| 41.6 | feat: 권총 재장전 모션 (총 들어 기울이기 → 탄창 빠져 떨어짐 → 새 탄창 꽂기 → 슬라이드 당겼다 놓기, 재장전 소리에 맞춤) | [ ] 작업 완료, 사용자 Play 확인 대기 |
 | 42 | 웨이브 밸런스 (적 수·HP·가격·집 HP) | [ ] 체감 피드백 뒤 |
 | — | 멀티플레이 1~3명 | [ ] 보류 (접속 방식부터 정해야 함) |
 
@@ -379,6 +388,7 @@ Assets/
 - 지뢰·포탑을 놓기 전 미리보기(놓일 자리 표시)가 없다. 놓을 수 없으면 알림만 뜸
 - 좀비는 포탑을 노리지 않고, 포탑은 부서지지 않는다. 포탑이 너무 세면 탄약·내구도 검토
 - 저격총 조준 화면 테두리(스코프 그림) 없음 — 시야만 좁아짐
+- 재장전 모션은 권총만 있다. 다른 총(기관단총·소총·저격총은 탄창 + 장전 손잡이, 산탄총은 한 발씩 넣기)은 체감 뒤에. 권총 손잡이는 통짜 상자라 탄창이 빠져도 구멍이 안 보임
 - 피격 방향 표시, 집이 맞고 있다는 알림, 근접을 원형 → 부채꼴로 (1인칭에서 뒤까지 맞는 게 어색함)
 - 점프 체감: 공중 가속 5m/s²·공중 퍼짐은 발로란트 수치가 공개되지 않아 근사
 - 좀비는 통나무를 못 넘고 돌아간다 (NavMesh). 플레이어만 넘을 수 있어 통나무를 끼고 도망치기 쉬움 — 체감 대기
@@ -398,6 +408,7 @@ Assets/
 - 이 에디터는 Play를 누르면 타이틀 씬에서 시작할 때가 있다. 숲 시험은 Play 후 `SceneManager.LoadScene(1)`로 불러온다
 - 마우스 버튼 입력(저격 조준 우클릭 등)은 리플렉션으로 상태를 바꾸면 다음 프레임 Update가 입력대로 되돌린다. `InputSystem.QueueStateEvent(Mouse.current, new MouseState().WithButton(MouseButton.Right))`처럼 장치 상태를 넣어 흉내 낸다. 한 번 누르기는 눌린 상태 → 0.1초 뒤 뗀 상태를 차례로 넣는다 (2026-12-13 저격 조준 시험)
 - 웹 빌드는 에디터의 빌드 대상을 WebGL로 바꾼다. MCP에서 부를 땐 `csharp-exec`(timeout 280)에서 `Allike.EditorTools.WebBuildMenu.BuildWebGL()`을 바로 부른다 (처음 약 4분, 다시 빌드하면 약 35초). `EditorApplication.delayCall`로 예약하면 Unity 창이 뒤에 있을 때 영영 안 돈다 (2026-12-13). 결과는 `Logs/Editor.log`(프로젝트 안)의 `[WebBuild]` 줄
+- **Play 중엔 `.cs`를 고치지 않는다** (2026-12-16): Play 중에 스크립트를 고치면 Unity가 실행 중에 다시 컴파일하는데, 그때 Input System 내부 상태가 깨진다. 이 프로젝트는 Enter Play Mode Options로 Play 시작 때 도메인 리로드를 건너뛰어서(`EditorSettings` m_EnterPlayModeOptions 3) 깨진 상태가 다음 Play에도 남아, 마우스를 움직일 때마다 `InputActionState+BindingState.get_actionIndex` NullReferenceException · `Map/Control/Binding index out of range`가 쏟아진다. 총 칸 같은 실행 중 상태도 날아간다. 났으면 Play를 끄고 편집 모드에서 `EditorUtility.RequestScriptReload()`(또는 Unity 재시작)로 스크립트를 새로 불러오면 없어진다
 - `.cs`를 Edit/Write로 고친 뒤엔 `editor | call RefreshAssets()`로 컴파일을 시켜야 한다. 안 하면 Play에서 옛 코드가 돈다 (2026-12-09 StageDirector 수정이 안 먹었던 전례)
 - 화면 확인: MCP `screenshot-game-view`(Game 창 그대로, HUD 포함)와 `screenshot-scene-view`를 켜 둠. UI·연출 변경은 Play 모드에서 캡처해 눈으로 확인한다. 편집 모드 Game 뷰의 HUD는 프리팹의 자리표시 문구(STAGE 1 / 1 등)라 실제 값은 Play에서 봐야 함. `screenshot-camera`는 꺼져 있고, 켜도 Screen Space Overlay UI는 안 찍힘. 도구가 안 보이면 Window → AI Game Dev → Tools에서 켜져 있는지 확인
 - Inspector에서 사용자가 바꾼 에셋 값은 저장(⌘S) 전까지 디스크에 안 써진다. 커밋 명령어 주기 전에 `EditorUtility.IsDirty` 확인, 필요하면 `AssetDatabase.SaveAssetIfDirty`

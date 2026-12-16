@@ -103,6 +103,17 @@ namespace Allike.Player
 
         public bool IsReloading => reloadRemaining > 0f;
 
+        /// <summary>재장전이 얼마나 진행됐는지 (0 = 막 시작, 1 = 끝). 재장전 중이 아니면 0. 1인칭 재장전 모션이 소리와 같은 자로 쓴다.</summary>
+        public float ReloadProgress
+        {
+            get
+            {
+                if (!IsReloading || CurrentGun == null || CurrentGun.ReloadDuration <= 0f) { return 0f; }
+
+                return 1f - reloadRemaining / CurrentGun.ReloadDuration;
+            }
+        }
+
         /// <summary>총을 꺼내는 중이라 아직 쏠 수 없다.</summary>
         public bool IsEquipping => equipRemaining > 0f;
 

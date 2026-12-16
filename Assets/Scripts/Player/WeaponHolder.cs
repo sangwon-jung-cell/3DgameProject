@@ -9,7 +9,8 @@ namespace Allike.Player
     /// - 총 모델은 GunData.ViewModelPrefab을 처음 들 때 받침(mount) 아래에 만들어 두고, 바꿔 들면 켜고 끈다
     /// - 바꿔 들면 총이 아래로 숙인 자세에서 올라온다 (꺼내는 시간 GunData.EquipDuration의 일부 동안)
     /// - 쏠 때마다 총이 뒤로 밀리고 총구가 들리는 모션(킥)을 더한다. 연사하면 킥이 쌓였다가 놓으면 제자리로 돌아온다
-    /// 킥·꺼내기 모션은 받침만 움직이며 탄 방향·화면 반동(PlayerMover)과는 따로다.
+    /// - 재장전 중이면 모델의 ViewModelReloadMotion(있는 총만)에 진행도를 넘겨 재장전 모션을 보여 준다
+    /// 킥·꺼내기 모션은 받침만 움직이며 탄 방향·화면 반동(PlayerMover)과는 따로다. 재장전 모션은 받침 아래의 모델만 움직인다.
     /// 예광선은 PlayerGunner가 지금 모델의 총구(Muzzle)에서 그린다. 명중 판정은 그대로 눈에서 한다.
     /// </summary>
     [DisallowMultipleComponent]
@@ -70,6 +71,7 @@ namespace Allike.Player
         private PlayerGunner gunner;
         private readonly Dictionary<GunData, GameObject> models = new Dictionary<GunData, GameObject>();
         private GameObject currentModel;
+        private ViewModelReloadMotion currentReloadMotion;
 
         /// <summary>쏠 때마다 쌓이고 서서히 0으로 줄어드는 목표 킥. 현재 킥은 이걸 빠르게 따라간다.</summary>
         private Vector3 targetKickPosition;
@@ -140,6 +142,17 @@ namespace Allike.Player
             mount.localPosition = firstPersonOffset + kickPosition + Vector3.down * (raiseDropDistance * lowered);
             // 로컬 x축 양수 회전 = 총구가 아래로 숙여진다.
             mount.localRotation = Quaternion.Euler(kickEuler) * Quaternion.Euler(raisePitch * lowered, 0f, 0f);
+
+            TickReloadMotion();
+        }
+
+        /// <summary>재장전 중이면 진행도대로 모델을 움직이고, 아니면 쉬는 자세로 둔다 (취소되면 바로 제자리).</summary>
+        private void TickReloadMotion()
+        {
+            if (currentReloadMotion == null) { return; }
+
+            if (gunner != null && gunner.IsReloading) { currentReloadMotion.Apply(gunner.ReloadProgress); }
+            else { currentReloadMotion.ResetToRest(); }
         }
 
         private void HandleWeaponChanged(GunData gun)
@@ -157,6 +170,7 @@ namespace Allike.Player
         {
             if (currentModel != null) { currentModel.SetActive(false); }
             currentModel = null;
+            currentReloadMotion = null;
             Muzzle = null;
 
             if (gun == null || gun.ViewModelPrefab == null)
@@ -174,6 +188,7 @@ namespace Allike.Player
 
             model.SetActive(true);
             currentModel = model;
+            currentReloadMotion = model.GetComponent<ViewModelReloadMotion>();
             Muzzle = FindDeep(model.transform, MuzzleName);
         }
 
