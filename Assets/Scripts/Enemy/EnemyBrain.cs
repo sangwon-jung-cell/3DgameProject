@@ -51,7 +51,7 @@ namespace Allike.Enemy
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NavMeshAgent))]
     [RequireComponent(typeof(Health))]
-    public class EnemyBrain : MonoBehaviour
+    public class EnemyBrain : MonoBehaviour, IFootstepMotion
     {
         private const string PlayerTag = "Player";
 
@@ -167,6 +167,22 @@ namespace Allike.Enemy
         /// 탄 퍼짐 규칙을 그대로 공유한다. 순찰 속도가 바뀌어도 기준이 흔들리지 않게 스탯의 이동 속도로 나눈다.
         /// </summary>
         public float TagSpeedMultiplier => tagSlow.SpeedMultiplier;
+
+        /// <summary>살아서 NavMesh 위를 걷고 있는지 (발자국 소리용). 좀비는 뛰지 않으니 죽기 전까진 늘 땅 위.</summary>
+        public bool IsGrounded => State != EnemyState.Dead && agent != null && agent.enabled && agent.isOnNavMesh;
+
+        /// <summary>수평 속력 (m/s). 발자국 소리가 걸음 간격을 정할 때 쓴다.</summary>
+        public float GroundSpeed
+        {
+            get
+            {
+                if (agent == null || !agent.enabled) { return 0f; }
+
+                Vector3 flat = agent.velocity;
+                flat.y = 0f;
+                return flat.magnitude;
+            }
+        }
 
         public float NormalizedSpeed
         {

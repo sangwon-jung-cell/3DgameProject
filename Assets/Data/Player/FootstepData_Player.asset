@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32d230227de7d4228b9f18da1bf45482, type: 3}
+  m_Name: FootstepData_Player
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Core.FootstepData
+  stepSounds:
+  - {fileID: 8300000, guid: 37573fc9253004192a54bdf043548ef3, type: 3}
+  - {fileID: 8300000, guid: 1ea7fcf49d78949b2981df53186afb41, type: 3}
+  - {fileID: 8300000, guid: 5f561878100064473a35005b2d0cdd36, type: 3}
+  - {fileID: 8300000, guid: 10a211b29b6934f1791a596e90219ffc, type: 3}
+  - {fileID: 8300000, guid: 389216b1b1d4b4bb083d670c093ae152, type: 3}
+  strideLength: 1.9
+  minNormalizedSpeed: 0.75
+  landSounds:
+  - {fileID: 8300000, guid: 37573fc9253004192a54bdf043548ef3, type: 3}
+  - {fileID: 8300000, guid: 1ea7fcf49d78949b2981df53186afb41, type: 3}
+  - {fileID: 8300000, guid: 5f561878100064473a35005b2d0cdd36, type: 3}
+  - {fileID: 8300000, guid: 10a211b29b6934f1791a596e90219ffc, type: 3}
+  - {fileID: 8300000, guid: 389216b1b1d4b4bb083d670c093ae152, type: 3}
+  landVolume: 0.55
+  landPitch: 0.85
+  volume: 0.35
+  volumeVariation: 0.15
+  pitch: 1
+  pitchVariation: 0.06
+  spatialBlend: 0
+  minDistance: 1.5
+  maxDistance: 30
+  priority: 96

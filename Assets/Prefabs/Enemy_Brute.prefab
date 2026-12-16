@@ -92,6 +92,10 @@ PrefabInstance:
       propertyPath: attackSkill
       value: 
       objectReference: {fileID: 11400000, guid: fcb9766bdbc4943a2bcc510d867939ef, type: 2}
+    - target: {fileID: 7708250065248974688, guid: d9621917728f24404be6d40f15d10a77, type: 3}
+      propertyPath: data
+      value: 
+      objectReference: {fileID: 11400000, guid: 8f876ce7a50b849938148bd26b10e3a5, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

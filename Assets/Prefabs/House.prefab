@@ -4129,6 +4129,7 @@ Transform:
   - {fileID: 5409937085071650733}
   - {fileID: 1622817296037454612}
   - {fileID: 1472670057622817652}
+  - {fileID: 8491529076861209547}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &6256826057696624581
@@ -4145,6 +4146,58 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Stage.DefenseBase
   health: {fileID: 6806384781714762302}
   attackSpotsRoot: {fileID: 1472670057622817652}
+--- !u!1 &7668471905774473666
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8491529076861209547}
+  - component: {fileID: 2881332302428489546}
+  m_Layer: 0
+  m_Name: WoodFloorSteps
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8491529076861209547
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7668471905774473666}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.2, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8487697911621135}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2881332302428489546
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7668471905774473666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4488033dbcdd47d18feb61f563f3a19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Core.FootstepSurfaceArea
+  stepSounds:
+  - {fileID: 8300000, guid: c09e5799256cf423f9b700260cf6a386, type: 3}
+  - {fileID: 8300000, guid: 92e44759c0f4e4029a955c5cfb8d2ed6, type: 3}
+  - {fileID: 8300000, guid: 06d6a1162cae040149f6ecbb92f5fbfc, type: 3}
+  - {fileID: 8300000, guid: 1825a9139782c4e81815b48a9afeb433, type: 3}
+  - {fileID: 8300000, guid: 46f0c03255c21474dbc5321a2ff149f4, type: 3}
+  volumeScale: 0.45
+  size: {x: 7.5, y: 2.4, z: 7.5}
 --- !u!1 &7832529578044120840
 GameObject:
   m_ObjectHideFlags: 0

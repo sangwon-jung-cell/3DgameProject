@@ -18,7 +18,7 @@ namespace Allike.Player
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NavMeshAgent))]
     [RequireComponent(typeof(Health))]
-    public class PlayerMover : MonoBehaviour
+    public class PlayerMover : MonoBehaviour, IFootstepMotion
     {
         /// <summary>이 속도(m/s) 미만이면 멈춘 것으로 본다.</summary>
         private const float MovingSpeedThreshold = 0.05f;
@@ -141,6 +141,9 @@ namespace Allike.Player
 
         /// <summary>들고 있는 총에 따른 이동 속도 배율. 1 = 빈손·칼 속도.</summary>
         public float SpeedMultiplier => speedMultiplier;
+
+        /// <summary>수평 속력 (m/s). 발자국 소리(FootstepEmitter)가 걸음 간격을 정할 때 쓴다.</summary>
+        public float GroundSpeed => new Vector2(velocity.x, velocity.z).magnitude;
 
         /// <summary>현재 속도 ÷ 최고 속도 (0~1). 0이면 멈춤. 벽에 막혀 제자리걸음이면 실제 이동이 없으니 0에 가깝다.</summary>
         public float NormalizedSpeed => MoveSpeed > 0f ? Mathf.Clamp01(velocity.magnitude / MoveSpeed) : 0f;

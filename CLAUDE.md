@@ -61,7 +61,7 @@
 - 탄약·HP·집의 자동 회복 (전부 상점에서 삼)
 - **1인칭 팔·손** (2026-12-13): 도형으로 총을 쥔 팔을 만들어 봤지만(상자 + 갈색 장갑 → 둥근 캡슐 손가락 + 맨손) "너무 이상하다"고 해서 지웠다. 총만 떠 있는 지금 모습 그대로 둔다
 - 애니메이터·애니메이션 클립 (프리미티브 도형으로 진행. 움직임은 코드로 짧게 — 총 킥 `WeaponHolder`, 권총 재장전 `ViewModelReloadMotion`, 좀비 공격 숙이기 `EnemyAttackMotion`, 폭발 `ExplosionEffect`), 파티클 VFX
-- 소리는 **플레이어 총소리·재장전·꺼내기·빈 탄창 딸깍 + 포탑 총소리 + 지뢰 폭발음**만 있다. 발소리·좀비·배경음 없음
+- 소리는 **플레이어 총소리·재장전·꺼내기·빈 탄창 딸깍 + 포탑 총소리 + 지뢰 폭발음 + 플레이어·좀비 발소리**만 있다. 좀비 목소리·맞았을 때 소리·배경음 없음
 - 게임 매니저 싱글톤, 오브젝트 풀링 (웨이브 적은 `WaveDirector`가 그때그때 Instantiate하고 죽으면 Destroy. 동시에 최대 10마리)
 - 앉기, 중간에 나가기(일시정지 메뉴)
 
@@ -105,7 +105,8 @@
 ```
 Assets/
 ├── Scripts/
-│   ├── Core/       Health(HP + 회복 Heal), IDamageable, DamageInfo(데미지량 + 부위 + 총/근접/폭발, BodyPart·DamageKind enum), FrameRateLimiter(static, 60fps 상한·웹은 브라우저), GameMessage(static, 화면 아래 짧은 알림), MovementSlow(맞으면 잠깐 느려지는 감속, 일반 C# 클래스)
+│   ├── Core/       Health(HP + 회복 Heal), IDamageable, DamageInfo(데미지량 + 부위 + 총/근접/폭발, BodyPart·DamageKind enum), FrameRateLimiter(static, 60fps 상한·웹은 브라우저), GameMessage(static, 화면 아래 짧은 알림), MovementSlow(맞으면 잠깐 느려지는 감속, 일반 C# 클래스),
+│   │               발자국: FootstepData(SO), FootstepEmitter, FootstepCadence(걸음 시점, 일반 C# 클래스), IFootstepMotion(PlayerMover·EnemyBrain이 구현), FootstepSurfaceArea(바닥별 소리 영역)
 │   ├── Player/     PlayerInputReader(입력 + 막기), PlayerMover, PlayerSkillCaster,
 │   │               PlayerGunner, PlayerStats(SO), PlayerFirstPersonView(커서·몸 숨기기·상점 화면 모드), WeaponHolder, PlayerGunAudio(총소리·재장전·꺼내기·딸깍 소리),
 │   │               ViewModelReloadMotion(총 모델에 붙는 재장전 모션) + ReloadMotionTimeline(재장전 진행도 → 자세 계산, 일반 C# 클래스),
@@ -119,7 +120,7 @@ Assets/
 │   ├── Shop/       ShopSettings(SO, 회복·수리·지뢰·포탑 가격), ShopItems(ShopItem과 상품 6종, ShopContext)
 │   ├── Editor/     TestCheatsMenu(Allike → Test → Add 500 Coins, Play 중), WebBuildMenu(Allike → Build → WebGL) (에디터 전용, `Allike.EditorTools`)
 │   └── UI/         AmmoHud, WaveHud(웨이브·준비 안내·알림), HealthHud, CoinHud, TitleMenu, BreakShopMenu, ShopItemRow, InventoryHud(지뢰·포탑 수), MessageHud(GameMessage 표시), CursorHintHud(CLICK TO PLAY) (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
-├── Data/           SO 인스턴스(.asset) — Player/, Enemy/(Grunt·Runner·Brute), Skills/(스킬·총·GunCatalog), Economy/(CoinSettings), Stage/(WaveSettings), Defense/(MineData·TurretData), Shop/(ShopSettings)
+├── Data/           SO 인스턴스(.asset) — Player/, Enemy/(Grunt·Runner·Brute, 발소리 FootstepData_* 포함), Skills/(스킬·총·GunCatalog), Economy/(CoinSettings), Stage/(WaveSettings), Defense/(MineData·TurretData), Shop/(ShopSettings)
 ├── Prefabs/        Player, Enemy_Grunt(일반 좀비) + 변형 Enemy_Runner(빠른)·Enemy_Brute(덩치), MainCamera, UI, WaveDirector, House(지킬 집, 아래 '지킬 집'), Coin(루트에 Coin, 자식 Visual = 콜라이더 없는 원기둥 0.3m 동전, 그림자 없음)
 │                   Defense/: Mine(지뢰), Turret(기관총 포탑), Explosion(폭발 연출) — 모두 콜라이더 없음
 │                   Forest/: 숲 프리팹 Tree_Pine·Tree_Broadleaf·Bush·Rock_Low·Rock_Tall·Log + Meshes/Mesh_Cone(침엽수 잎용 10각 원뿔, 밑면 반지름 1·높이 1)·Mesh_GableRoof(집 박공 지붕 삼각기둥, 1×1×1, 아랫면 = 천장)
@@ -133,6 +134,7 @@ Assets/
 ├── WebGLTemplates/ FullWindow (웹 빌드 페이지)
 ├── Input/          InputSystem_Actions.inputactions
 ├── Audio/          팩에서 잘라 만든 효과음: SFX_DryFire_Pistol(0.10초, `hgn_reload_01_slideLock`의 0.138~0.235초) · SFX_DryFire_Rifle(0.055초, `hgn_reload_05_charge`의 0.170~0.225초). 스테레오, PCM
+│                   Footsteps/: Kenney "Impact Sounds"(CC0, kenney.nl)에서 고른 발소리 footstep_grass_000~004(0.6~0.8초) · footstep_wood_000~004(0.25초) + 라이선스 txt. 모노 · Vorbis 70% · 불러올 때 풀어 둠
 ├── FreeWeaponSFX_v1.1/   Asset Store 무료 팩 "Free Weapon Sound Effects"(SoundLab1, Standard Asset Store EULA) 그대로. AssaultRifle·Handgun·Shotgun·GrenadeLauncher 폴더마다 Gunshots(총소리 3 + 꼬리 2)·Reload·Foley(꺼내기·조준). 스테레오 44.1kHz. 직접 고치지 말고 쓸 파일의 가져오기 설정만 바꿈
 ├── Materials/      구분용 단색 머티리얼 (M_Tracer·M_TracerEnemy·M_EnemyEye·M_MineLight는 URP Unlit, M_Explosion은 Unlit 투명, 적 예광선은 붉은색, 적 눈은 노랑, M_Gun은 어두운 회색 Lit, M_GunWood 나무, M_Coin은 금색 Lit + 발광. 숲: M_Grass·M_Dirt·M_Bark·M_PineNeedles·M_Leaves·M_Bush·M_Rock, 집: M_HouseWall·M_HouseRoof·M_HouseFloor, 좀비: M_ZombieSkin·M_ZombieShirt·M_ZombiePants·M_RunnerShirt·M_BruteShirt·M_BruteSkin, 설치물: M_MineBody·M_TurretMetal, 권총 탄창: M_GunMagazine(M_Gun보다 밝은 회색 = 포탑 금속 색), 모두 Lit 거의 무광)
 ├── TextMesh Pro/   TMP Essentials (자동 생성, 직접 편집 금지)
@@ -208,6 +210,17 @@ Assets/
   - 누른 채 탄이 떨어지면 다음 발이 나갈 때(발사 간격이 끝난 뒤) 딸깍 → 마지막 총소리에 묻히지 않음. 새로 누른 거면 간격과 상관없이 바로
 - 팩에 조준(Foley aim) 소리와 산탄총·유탄 소리도 있음 (아직 안 씀)
 - 리스너는 MainCamera 프리팹의 AudioListener. 에디터 Game 창의 Mute Audio가 켜져 있으면 안 들림
+
+## 발자국 소리 (커밋 41.7, 2026-12-17 사용자 요청)
+- 소리는 Kenney "Impact Sounds"(CC0, 출처 표기 필요 없음)의 풀·나무 발소리 각 5개 (`Assets/Audio/Footsteps`). Asset Store 내 팩엔 발소리가 없어서 받음. 팩의 다른 바닥(카펫·콘크리트·눈)은 안 가져옴
+- `FootstepEmitter`(Player·Enemy_Grunt 루트, 변형 2종은 설정만 덮어씀)가 같은 오브젝트의 `IFootstepMotion`(`PlayerMover`·`EnemyBrain`)에서 땅 위인지·수평 속력·속도 비율을 읽는다. 걸음 시점은 `FootstepCadence`: **움직인 거리가 보폭만큼 쌓일 때마다 한 걸음** → 빠를수록 자주, 멈추면 조용. 멈췄다 다시 움직이면 반 보폭 만에 첫 소리
+  - 소리는 발 높이(루트 -0.9m)에 실행 중 만드는 자식 `Footsteps`의 AudioSource 2개를 번갈아 씀. 걸음마다 무작위 소리(같은 것 연달아 안 냄) · 크기 ±15% · 음높이 ±6%
+  - **걷기(Shift)는 조용** (사용자 결정, 발로란트처럼): 속도 비율이 `FootstepData.minNormalizedSpeed`(플레이어 0.75) 미만이면 소리 없음. 걷기 = 최고 속도의 약 61%
+  - **착지 소리**(플레이어만): 공중에서 땅에 닿는 순간 풀 소리를 음높이 0.85배 · 크기 0.55로 한 번
+  - **집 안은 나무 바닥 소리**: House 프리팹의 `WoodFloorSteps`(`FootstepSurfaceArea`, 콜라이더 없는 상자 판정 7.5 × 2.4 × 7.5m, 바닥 위 1.2m가 가운데)에 발이 들어 있으면 나무 소리. 나무 파일이 풀보다 약 9dB 커서 `volumeScale` 0.45. 좀비도 집 안에 들어오면 나무 소리
+  - 플레이어는 2D(방향 없이), 좀비는 3D(위치에서 들림, 로그 감쇠 · 1.5m(덩치 2.5m)까지 최대 크기 · 30m까지 작아짐). 우선순위는 총소리(32·64)보다 뒤 (플레이어 96, 좀비 150~160)
+  - 종류별 값은 `Data/Player/FootstepData_Player` · `Data/Enemy/FootstepData_Grunt·Runner·Brute` (아래 '현재 튜닝값')
+- Play 실측: 플레이어 권총 달리기(5.7m/s) 0.33초마다 한 걸음, Shift 걷기는 소리 없음, 점프 착지 순간 한 번 / 일반 좀비 4.0m/s → 0.33초 · 빠른 좀비 5.7m/s → 0.26초 · 덩치 2.7m/s → 0.57초마다
 
 ## 몸 치수 (사람 비율 근사, 루트 = 바닥 +1m)
 - 적·플레이어 같음: 키 1.83m, 다리 0~0.85m(두 다리 각 0.18×0.22), 몸통 0.85~1.53m(폭 0.5 × 두께 0.3), 머리 지름 0.3m(중심 1.68m)
@@ -290,6 +303,7 @@ Assets/
 - `House` 프리팹(숲 씬 `Level/House`, 가운데 (0, 0, 0)). 바깥 8×8m · 벽 두께 0.25 · 높이 2.7m. 벽은 상자 조각(BoxCollider, Default 레이어 → 탄·근접·NavMesh를 막음) 33개
   - 남쪽 벽: 가운데 **문**(폭 1.6 · 높이 2.2) + 양옆 창문. 북쪽 창문 3개, 동·서 창문 2개씩. 창문은 폭 1.4 · 창턱 0.85m ~ 위 1.95m (눈높이 1.75에서 밖을 쏠 수 있고, 좀비 몸 중심(1.0m) 높이의 시선·할퀴기도 통과)
   - 지붕 `Roof`(Mesh_GableRoof, 8.8×1.8×8.8, 충돌 없음 → 지붕 위 NavMesh 없음), 마루 `Floor`(보여주기만, 충돌·그림자 없음)
+  - `WoodFloorSteps`(커밋 41.7): 집 안 발소리를 나무 소리로 바꾸는 영역 (`FootstepSurfaceArea`, 콜라이더 없음, 위 '발자국 소리')
   - 천장 `Ceiling`(커밋 38.5): 렌더러 없는 BoxCollider 8×0.1×8, 높이 2.7~2.8m, `NavMeshModifier` Not Walkable (없으면 천장 위에 걸을 곳이 구워짐). 집 안에서 뛰면 머리가 여기 막혀 최고 0.74m까지만 뜸 (눈 2.44m < 천장 2.7m) → 카메라가 지붕을 뚫고 나가지 않음
 - HP는 콜라이더 없는 자식 `HouseCore`의 `Health`. **벽 콜라이더의 부모 줄에 두면 안 된다** — 플레이어 탄·근접이 벽에 맞을 때 `GetComponentInParent`로 집 Health를 찾아 집이 깎임
 - 루트 `DefenseBase`: `Health`·`AttackSpots` 참조. `AttackSpots` 자식 17개 = 좀비가 서서 두드리는 자리 (벽 바깥 0.75m, 1.6m 간격, 남쪽 문 앞 |x| < 1.8은 비움). `PickAttackPoint(나온 자리)` = 가까운 4개 중 무작위 → 같은 쪽에서 온 좀비가 벽을 따라 퍼짐
@@ -346,6 +360,7 @@ Assets/
 | MineData | 들고 10 · 깔기 15 · 간격 1.2m, 준비 1초, 밟는 반경 1m, 0.2초 뒤 폭발, 반경 4.5m, 데미지 400 → 100, Enemy만 |
 | TurretData | 들고 2 · 놓기 4 · 간격 1.5m, 사거리 24m, 과녁 다시 고르기 0.25초, 회전 300°/초, 6° 안이면 사격, 몸통 가운데(기준점 +0.2m) 조준, 시선 막는 것 Default |
 | 태깅 (총에 맞은 적 감속) | 권총·기관단총·소총·저격총 72.5% · 0.5초 / 산탄총 10m 안 72.5%, 밖 30% · 0.5초 / 포탑 50% · 0.5초 (적 권총은 72.5%지만 지금 안 씀) |
+| FootstepData (발소리) | 보폭 / 소리 나는 최소 속도 비율 / 크기 / 음높이: 플레이어 1.9m / 0.75 / 0.35 / 1.0 (2D, 착지 0.55 · 0.85배) · 일반 좀비 1.3m / 0.1 / 0.55 / 0.9 · 빠른 1.6m / 0.1 / 0.5 / 1.08 · 덩치 1.6m / 0.1 / 0.9 / 0.65 (좀비는 3D 30m). 집 안 나무 소리 크기 ×0.45 |
 | Skill_Swing (플레이어 근접, V) | 데미지 15, 반경 3m, 쿨다운 0.6초 |
 | Skill_EnemyClaw (일반 좀비) | 데미지 8, 반경 2.2m, 쿨다운 1.2초, 벽 너머 안 맞음 (obstacleMask Default). 집도 같은 데미지·쿨다운으로 깎음 |
 | Gun_SMG (주무기) | 가격 60. 자동 12.5발/초, 데미지 머리 60 / 몸통 22 / 다리 18, 탄창 30 · 처음 120, 재장전 2.0초, 꺼내기 0.75초, 이동 90%. 퍼짐 정지 0.6° / 걷기 1.5° / 달리기 4°, 공중 8° · 착지 3°, 연사 퍼짐 2발 뒤 +0.3°/발 최대 +3°, 반동 16발 패턴(위로 약 3.5° 뒤 좌우), 소총 소리 1.18 음높이 · 크기 0.6 |
@@ -376,7 +391,9 @@ Assets/
 |---|---|---|
 | 41 | feat: 웹 FPS 디펜스 한 판 완성 (웨이브 시작 준비 투표, 웨이브 사이 상점: 총 4종·탄약·HP·집 수리·지뢰·포탑, 탄약 자동 보충 없앰, 좀비 3종·좀비 겉모습, 저격 조준·산탄, 타이틀 상점·저장 삭제, WebGL 빌드) | [x] |
 | 41.5 | fix: 산탄총·저격총 반동 (올라가자마자 천천히 내려옴, 산탄 3° · 저격 1.8°) + 저격 조준을 우클릭 한 번으로 켜고 끄기 + 총에 맞은 좀비 감속 (발로란트 태깅) | [x] |
-| 41.6 | feat: 권총 재장전 모션 (총 들어 기울이기 → 탄창 빠져 떨어짐 → 새 탄창 꽂기 → 슬라이드 당겼다 놓기, 재장전 소리에 맞춤) | [ ] 작업 완료, 사용자 Play 확인 대기 |
+| 41.6 | feat: 권총 재장전 모션 (총 들어 기울이기 → 탄창 빠져 떨어짐 → 새 탄창 꽂기 → 슬라이드 당겼다 놓기, 재장전 소리에 맞춤) | [x] |
+| 41.7 | feat: 플레이어·좀비 발자국 소리 (걸은 거리로 한 걸음, Shift 걷기는 조용, 착지 소리, 집 안은 나무 바닥 소리, 좀비 종류별 무게감) | [ ] 작업 완료, 사용자 Play 확인 대기 |
+| 41.8 | 소총 재장전 모션 | [ ] 다음 |
 | 42 | 웨이브 밸런스 (적 수·HP·가격·집 HP) | [ ] 체감 피드백 뒤 |
 | — | 멀티플레이 1~3명 | [ ] 보류 (접속 방식부터 정해야 함) |
 
@@ -394,7 +411,7 @@ Assets/
 - 좀비는 통나무를 못 넘고 돌아간다 (NavMesh). 플레이어만 넘을 수 있어 통나무를 끼고 도망치기 쉬움 — 체감 대기
 - 웨이브 적이 길이 있는데도 어딘가에 끼어 안 오면 웨이브가 안 끝남 (등장 때 길 검사는 함). 생기면 오래 안 죽은 적을 다시 옮기는 안전장치 검토
 - 최고 기록(몇 웨이브까지 갔나) 저장·표시는 없음
-- 소리: 좀비 소리, 맞았을 때 소리, 배경음 없음
+- 소리: 좀비 목소리, 맞았을 때 소리, 배경음 없음. 발소리는 풀·나무 두 가지뿐 (바위·통나무 위도 풀 소리, 좀비 여럿이 한꺼번에 걸어도 줄이지 않음 — 시끄러우면 가까운 몇 마리만 내기 검토)
 - 웹 성능: 숲 드로우콜 약 1640. 웹 빌드가 맥북 에어 브라우저에서 무거우면 배경 나무를 줄이거나 잎 그림자를 끄기, `Mobile_RPAsset` 렌더 배율 조정
 - 웹에 올리기(itch.io 등)는 아직 안 함. `Builds/WebGL` 폴더를 통째로 올리면 된다 (Gzip + 대비책이라 서버 설정 없이 열림)
 
