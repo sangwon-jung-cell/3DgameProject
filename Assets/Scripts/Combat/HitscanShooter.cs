@@ -19,7 +19,7 @@ namespace Allike.Combat
         private const float MissTracerLength = 200f;
 
         /// <summary>한 발 쏜다. 예광선은 탄이 나간 곳(origin)에서 그린다.</summary>
-        public static bool Fire(GunData gun, Vector3 origin, Vector3 aimDirection, float movementSpreadAngle,
+        public static HitConfirm Fire(GunData gun, Vector3 origin, Vector3 aimDirection, float movementSpreadAngle,
             float extraSpreadAngle, HitscanTracer tracer, out RaycastHit hit)
         {
             return Fire(gun, origin, aimDirection, movementSpreadAngle, extraSpreadAngle, tracer, origin, out hit);
@@ -42,17 +42,17 @@ namespace Allike.Combat
         /// 1인칭은 눈에서 쏘므로 눈에서 그리면 선이 화면 정중앙의 점으로만 보인다 → 총 위치쯤에서 그린다
         /// </param>
         /// <param name="hit">맞은 것. 아무것도 안 맞았으면 collider가 null</param>
-        /// <returns>살아 있는 IDamageable에 데미지를 줬는지</returns>
-        public static bool Fire(GunData gun, Vector3 origin, Vector3 aimDirection, float movementSpreadAngle,
+        /// <returns>살아 있는 IDamageable에 데미지를 줬는지, 머리였는지, 그 탄에 죽었는지</returns>
+        public static HitConfirm Fire(GunData gun, Vector3 origin, Vector3 aimDirection, float movementSpreadAngle,
             float extraSpreadAngle, HitscanTracer tracer, Vector3 tracerStart, out RaycastHit hit)
         {
             hit = default;
-            if (gun == null) { return false; }
+            if (gun == null) { return default; }
 
             // 실제 방향으로 판정하고 예광선도 그 방향을 그리므로 빗나간 게 화면에 보인다.
             Vector3 direction = ApplySpread(aimDirection, movementSpreadAngle + Mathf.Max(0f, extraSpreadAngle));
             Vector3 endPoint = origin + direction * MissTracerLength;
-            bool damaged = false;
+            HitConfirm confirm = default;
 
             if (Physics.Raycast(origin, direction, out hit, MaxShotDistance, gun.HitMask, QueryTriggerInteraction.Ignore))
             {
@@ -66,13 +66,13 @@ namespace Allike.Combat
                     BodyPart part = HitZone.Resolve(hit.collider);
                     target.TakeDamage(new DamageInfo(gun.GetDamage(part), part, DamageKind.Gun,
                         gun.GetTagSlow(hit.distance), gun.TagDuration));
-                    damaged = true;
+                    confirm = new HitConfirm(true, part == BodyPart.Head, !target.IsAlive);
                 }
             }
 
             if (tracer != null) { tracer.Show(tracerStart, endPoint); }
 
-            return damaged;
+            return confirm;
         }
 
         /// <summary>

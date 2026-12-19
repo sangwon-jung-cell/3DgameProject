@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46b8d32333d3e46478451c55f9fd4c08, type: 3}
+  m_Name: HitFeedbackSettings
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Player.HitFeedbackSettings
+  bodyHitSounds:
+  - {fileID: 8300000, guid: 06b963940f6b54e3cab4cc34c4e9f98d, type: 3}
+  - {fileID: 8300000, guid: 17e3dc411eea74ab88ad2a323dd80ea1, type: 3}
+  - {fileID: 8300000, guid: 909823e124a4149d1a91b3dadfd93a7b, type: 3}
+  - {fileID: 8300000, guid: f1bca174fd2164948ada205a9bb81f0b, type: 3}
+  - {fileID: 8300000, guid: 745f975b60aff40ed83893ebc78d1fbc, type: 3}
+  bodyHitVolume: 0.5
+  headHitSounds:
+  - {fileID: 8300000, guid: 0e6c58248c04e4af899d56c5dced9c92, type: 3}
+  - {fileID: 8300000, guid: 24fe7aa7a344845b9a46a043f0a6e67a, type: 3}
+  - {fileID: 8300000, guid: 19f957c4c9f84443697d5131397d8ca9, type: 3}
+  - {fileID: 8300000, guid: 9cd74a97bce8e4e0db7b513ada593255, type: 3}
+  - {fileID: 8300000, guid: b2dadd3223768468496712c548781050, type: 3}
+  headHitVolume: 0.5
+  killSounds:
+  - {fileID: 8300000, guid: 15abe6b86672f4e139a72abb5abc38b8, type: 3}
+  - {fileID: 8300000, guid: cc567a6f6fa0046efbfc77d5e7a5882d, type: 3}
+  - {fileID: 8300000, guid: dc2554dc4a6ab44b68743de85c42f20c, type: 3}
+  - {fileID: 8300000, guid: 99585721e3be246aabca1b753d0ffd13, type: 3}
+  - {fileID: 8300000, guid: 8a5ca2d9b62184536a72887e94746e48, type: 3}
+  killVolume: 0.6
+  pitchVariation: 0.05
+  bodyHitColor: {r: 1, g: 1, b: 1, a: 0.95}
+  headHitColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+  killColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+  hitDuration: 0.22
+  killDuration: 0.4
+  killScale: 1.35
+  popScale: 1.4
+  popDuration: 0.06

@@ -1,3 +1,4 @@
+using System;
 using Allike.Combat;
 using Allike.Core;
 using UnityEngine;
@@ -26,6 +27,9 @@ namespace Allike.Player
             skill == null || skill.Cooldown <= 0f ? 1f : 1f - (cooldownRemaining / skill.Cooldown);
 
         public bool IsReady => cooldownRemaining <= 0f;
+
+        /// <summary>근접 공격이 살아 있는 적을 하나라도 맞혔을 때 한 번. 히트마커·맞힌 소리용.</summary>
+        public event Action<HitConfirm> OnHitConfirmed;
 
         private void Awake()
         {
@@ -89,7 +93,8 @@ namespace Allike.Player
         {
             cooldownRemaining = skill.Cooldown;
 
-            int hitCount = executor.Execute(skill, transform.position, gameObject);
+            int hitCount = executor.Execute(skill, transform.position, gameObject, out HitConfirm confirm);
+            if (confirm.Hit) { OnHitConfirmed?.Invoke(confirm); }
 
             Debug.Log($"[{nameof(PlayerSkillCaster)}] {skill.DisplayName} 시전 — {hitCount}명 적중 (데미지 {skill.Damage})", this);
         }

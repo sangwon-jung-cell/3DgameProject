@@ -26,7 +26,7 @@ namespace Allike.Core
         private readonly FootstepCadence cadence = new FootstepCadence();
         private AudioSource[] voices;
         private int nextVoice;
-        private AudioClip lastClip;
+        private int lastClipIndex = -1;
 
         private void Awake()
         {
@@ -80,7 +80,7 @@ namespace Allike.Core
 
         private void Play(IReadOnlyList<AudioClip> clips, float volume, float pitchScale)
         {
-            AudioClip clip = PickClip(clips);
+            AudioClip clip = AudioClipPicker.Pick(clips, ref lastClipIndex);
             if (clip == null) { return; }
 
             AudioSource voice = voices[nextVoice];
@@ -90,22 +90,6 @@ namespace Allike.Core
             voice.volume = volume * (1f + Random.Range(-data.VolumeVariation, data.VolumeVariation));
             voice.pitch = data.Pitch * pitchScale * (1f + Random.Range(-data.PitchVariation, data.PitchVariation));
             voice.Play();
-        }
-
-        /// <summary>무작위로 고르되 바로 전 소리는 피한다 (2개 이상일 때).</summary>
-        private AudioClip PickClip(IReadOnlyList<AudioClip> clips)
-        {
-            if (clips == null || clips.Count == 0) { return null; }
-            if (clips.Count == 1) { return lastClip = clips[0]; }
-
-            int index = Random.Range(0, clips.Count);
-            if (clips[index] == lastClip)
-            {
-                // 다른 칸 중에서 고른다 (반복 없이 한 번에).
-                index = (index + 1 + Random.Range(0, clips.Count - 1)) % clips.Count;
-            }
-
-            return lastClip = clips[index];
         }
     }
 }

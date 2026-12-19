@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Allike.Combat;
+using Allike.Core;
 using UnityEngine;
 
 namespace Allike.Player
@@ -123,7 +124,7 @@ namespace Allike.Player
             if (gun == null) { return; }
 
             if (!lastEquipIndexByGun.TryGetValue(gun, out int lastEquipIndex)) { lastEquipIndex = -1; }
-            AudioClip clip = PickClip(gun.EquipSounds, ref lastEquipIndex);
+            AudioClip clip = AudioClipPicker.Pick(gun.EquipSounds, ref lastEquipIndex);
             lastEquipIndexByGun[gun] = lastEquipIndex;
             if (clip == null)
             {
@@ -194,7 +195,7 @@ namespace Allike.Player
             float variation = gun.FirePitchVariation;
             float pitch = gun.FirePitch * (1f + Random.Range(-variation, variation));
 
-            AudioClip shot = PickClip(gun.FireSounds, ref lastShotIndex);
+            AudioClip shot = AudioClipPicker.Pick(gun.FireSounds, ref lastShotIndex);
             if (shot != null)
             {
                 AudioSource voice = shotVoices[nextShotVoice];
@@ -202,7 +203,7 @@ namespace Allike.Player
                 PlayOn(voice, shot, gun.FireVolume, pitch);
             }
 
-            AudioClip tail = PickClip(gun.FireTailSounds, ref lastTailIndex);
+            AudioClip tail = AudioClipPicker.Pick(gun.FireTailSounds, ref lastTailIndex);
             if (tail != null)
             {
                 PlayOn(tailVoice, tail, gun.FireTailVolume, pitch);
@@ -216,21 +217,6 @@ namespace Allike.Player
             voice.volume = volume;
             voice.pitch = pitch;
             voice.Play();
-        }
-
-        /// <summary>목록에서 무작위로 하나 고른다. 둘 이상이면 바로 전에 고른 것은 피한다. 비었으면 null.</summary>
-        private static AudioClip PickClip(IReadOnlyList<AudioClip> clips, ref int lastIndex)
-        {
-            if (clips == null || clips.Count == 0) { return null; }
-
-            int index = Random.Range(0, clips.Count);
-            if (clips.Count > 1 && index == lastIndex)
-            {
-                index = (index + 1 + Random.Range(0, clips.Count - 1)) % clips.Count;
-            }
-
-            lastIndex = index;
-            return clips[index];
         }
     }
 }

@@ -38,6 +38,13 @@ namespace Allike.Combat
         /// <returns>실제로 데미지를 받은 대상 수</returns>
         public int Execute(SkillData skill, Vector3 origin, GameObject caster)
         {
+            return Execute(skill, origin, caster, out _);
+        }
+
+        /// <summary>Execute와 같고, 맞힌 결과(누구라도 맞았는지·죽었는지)를 함께 알려 준다. 근접은 부위가 없어 머리는 늘 false.</summary>
+        public int Execute(SkillData skill, Vector3 origin, GameObject caster, out HitConfirm confirm)
+        {
+            confirm = default;
             if (skill == null) { return 0; }
 
             damagedTargets.Clear();
@@ -66,6 +73,7 @@ namespace Allike.Combat
 
                 // 범위 공격은 부위를 가리지 않는다 → 몸통으로 치고 근접이라고 표시한다 (근접 처치 = 동전 1개).
                 target.TakeDamage(new DamageInfo(skill.Damage, BodyPart.Body, DamageKind.Melee));
+                confirm = confirm.Merge(new HitConfirm(true, false, !target.IsAlive));
 
                 if (damagedTargets.Count >= maxTargets) { break; }
             }

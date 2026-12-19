@@ -26,7 +26,7 @@
 - 2칸: **1번 = 주무기**(상점에서 삼), **2번 = 보조무기**(시작 권총). 3번 칼은 없다 (V 근접 할퀴기가 그 역할)
 - **처음엔 권총만** 든다 (1번 칸 비어 있음). 상점에서 주무기를 사면 **1번 칸의 원래 총은 버리고** 새 총을 처음 탄약 가득 들고 바로 꺼낸다 (`PlayerGunner.EquipPrimary`)
 - 총 5종 (`GunCatalog` 순서 = 상점 순서): 기관단총 `Gun_SMG` · 산탄총 `Gun_Shotgun` · 소총 `Gun_Rifle` · 저격총 `Gun_Sniper` (주무기) / 권총 `Gun_Pistol` (시작 보조, 팔지 않음). 포탑 총 `Gun_Turret`·적 권총 `Gun_EnemyPistol`은 목록에 없음
-  - 산탄총: 한 발에 탄알 8개(`GunData.pelletsPerShot`), 이동·연사 퍼짐으로 가운데 방향을 한 번 정하고 탄알마다 4°(`pelletSpreadAngle`) 안에서 따로 퍼짐. 탄은 1발만 줄고 데미지는 탄알마다. 예광선도 탄알마다 (`HitscanTracer`가 선을 최대 12개까지 복제해 돌려 씀)
+  - 산탄총: 한 발에 탄알 12개(`GunData.pelletsPerShot`, 사용자가 Inspector에서 8 → 12로 바꿈, 커밋 41.5에 들어감), 이동·연사 퍼짐으로 가운데 방향을 한 번 정하고 탄알마다 4°(`pelletSpreadAngle`) 안에서 따로 퍼짐. 탄은 1발만 줄고 데미지는 탄알마다. 예광선도 탄알마다 (`HitscanTracer`가 선을 최대 12개까지 복제해 돌려 씀)
   - 저격총: **우클릭(Aim) 한 번에 조준 켜기 / 다시 누르면 끄기** (2026-12-13 사용자 요청, 전엔 누르고 있는 동안만) — 시야각 75 → 25°(`zoomFieldOfView`, `FirstPersonCameraFollow`가 빠르게 좁힘), 손에 든 총 숨김(`WeaponHolder`), 마우스 감도 0.35배(`zoomLookSensitivity`, `PlayerMover.SetLookSensitivityMultiplier`). 조준 없이 쏘면 퍼짐 +6°(`unzoomedExtraSpread`). 쏘고 나도 조준은 유지. 재장전·총 바꾸기·상점 열기·커서 풀림·사망 때 풀리고, 끝나도 저절로 다시 켜지지 않는다 (`PlayerGunner.UpdateZoom`, `zoomToggledOn`). 조준 화면 테두리(스코프 그림)는 없다
   - 같은 소리 파일을 다른 총에 쓸 때 `GunData.firePitch`로 기본 음높이를 바꿈 (기관단총 1.18 = 소총 소리를 가볍게, 저격총 0.72 = 묵직하게, 포탑 0.9)
 - 구현 (커밋 32에서 이어짐):
@@ -61,7 +61,7 @@
 - 탄약·HP·집의 자동 회복 (전부 상점에서 삼)
 - **1인칭 팔·손** (2026-12-13): 도형으로 총을 쥔 팔을 만들어 봤지만(상자 + 갈색 장갑 → 둥근 캡슐 손가락 + 맨손) "너무 이상하다"고 해서 지웠다. 총만 떠 있는 지금 모습 그대로 둔다
 - 애니메이터·애니메이션 클립 (프리미티브 도형으로 진행. 움직임은 코드로 짧게 — 총 킥 `WeaponHolder`, 권총 재장전 `ViewModelReloadMotion`, 좀비 공격 숙이기 `EnemyAttackMotion`, 폭발 `ExplosionEffect`), 파티클 VFX
-- 소리는 **플레이어 총소리·재장전·꺼내기·빈 탄창 딸깍 + 포탑 총소리 + 지뢰 폭발음 + 플레이어·좀비 발소리**만 있다. 좀비 목소리·맞았을 때 소리·배경음 없음
+- 소리는 **플레이어 총소리·재장전·꺼내기·빈 탄창 딸깍 + 포탑 총소리 + 지뢰 폭발음 + 플레이어·좀비 발소리 + 적을 맞힌 소리**만 있다. 좀비 목소리·내가 맞았을 때 소리·배경음 없음
 - 게임 매니저 싱글톤, 오브젝트 풀링 (웨이브 적은 `WaveDirector`가 그때그때 Instantiate하고 죽으면 Destroy. 동시에 최대 10마리)
 - 앉기, 중간에 나가기(일시정지 메뉴)
 
@@ -105,13 +105,13 @@
 ```
 Assets/
 ├── Scripts/
-│   ├── Core/       Health(HP + 회복 Heal), IDamageable, DamageInfo(데미지량 + 부위 + 총/근접/폭발, BodyPart·DamageKind enum), FrameRateLimiter(static, 60fps 상한·웹은 브라우저), GameMessage(static, 화면 아래 짧은 알림), MovementSlow(맞으면 잠깐 느려지는 감속, 일반 C# 클래스),
+│   ├── Core/       Health(HP + 회복 Heal), IDamageable, DamageInfo(데미지량 + 부위 + 총/근접/폭발, BodyPart·DamageKind enum), FrameRateLimiter(static, 60fps 상한·웹은 브라우저), GameMessage(static, 화면 아래 짧은 알림), MovementSlow(맞으면 잠깐 느려지는 감속, 일반 C# 클래스), AudioClipPicker(static, 소리 목록에서 무작위로 고르되 연달아 같은 것 피하기),
 │   │               발자국: FootstepData(SO), FootstepEmitter, FootstepCadence(걸음 시점, 일반 C# 클래스), IFootstepMotion(PlayerMover·EnemyBrain이 구현), FootstepSurfaceArea(바닥별 소리 영역)
 │   ├── Player/     PlayerInputReader(입력 + 막기), PlayerMover, PlayerSkillCaster,
 │   │               PlayerGunner, PlayerStats(SO), PlayerFirstPersonView(커서·몸 숨기기·상점 화면 모드), WeaponHolder, PlayerGunAudio(총소리·재장전·꺼내기·딸깍 소리),
 │   │               ViewModelReloadMotion(총 모델에 붙는 재장전 모션) + ReloadMotionTimeline(재장전 진행도 → 자세 계산, 일반 C# 클래스),
-│   │               PlayerDeployer(지뢰·포탑 들고 다니기·놓기)
-│   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), GunCatalog(SO), WeaponSlot(enum), TimedSound(재장전 소리 하나 = 소리 + 시점), HitscanShooter(static), HitscanTracer, HitZone(콜라이더의 부위 표시)
+│   │               PlayerDeployer(지뢰·포탑 들고 다니기·놓기), PlayerHitFeedback(적을 맞힌 소리 + 히트마커에 알림) + HitFeedbackSettings(SO)
+│   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), GunCatalog(SO), WeaponSlot(enum), TimedSound(재장전 소리 하나 = 소리 + 시점), HitscanShooter(static), HitscanTracer, HitZone(콜라이더의 부위 표시), HitConfirm(한 번의 공격이 맞혔는지·머리인지·죽였는지)
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyAttackMotion(공격 때 윗몸 숙이기), EnemyGunner(지금 Enemy_Grunt에선 꺼 둠), SightCone(static)
 │   ├── Camera/     FirstPersonCameraFollow
 │   ├── Stage/      WaveDirector(한 판 진행·준비 투표 받기), WaveSettings(SO, 좀비 종류별 마릿수 EnemySpawnGroup), ReadyVote(과반수 준비), EdgeSpawnPicker(static, 나올 자리), DefenseBase(지킬 집), StageOrder(static, 빌드 순서 상수). 폴더·네임스페이스 이름은 스테이지 시절 그대로 둠
@@ -119,8 +119,8 @@ Assets/
 │   ├── Defense/    MineData(SO), LandMine, TurretData(SO), AutoTurret, ExplosionEffect(지뢰 폭발 연출)
 │   ├── Shop/       ShopSettings(SO, 회복·수리·지뢰·포탑 가격), ShopItems(ShopItem과 상품 6종, ShopContext)
 │   ├── Editor/     TestCheatsMenu(Allike → Test → Add 500 Coins, Play 중), WebBuildMenu(Allike → Build → WebGL) (에디터 전용, `Allike.EditorTools`)
-│   └── UI/         AmmoHud, WaveHud(웨이브·준비 안내·알림), HealthHud, CoinHud, TitleMenu, BreakShopMenu, ShopItemRow, InventoryHud(지뢰·포탑 수), MessageHud(GameMessage 표시), CursorHintHud(CLICK TO PLAY) (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
-├── Data/           SO 인스턴스(.asset) — Player/, Enemy/(Grunt·Runner·Brute, 발소리 FootstepData_* 포함), Skills/(스킬·총·GunCatalog), Economy/(CoinSettings), Stage/(WaveSettings), Defense/(MineData·TurretData), Shop/(ShopSettings)
+│   └── UI/         AmmoHud, WaveHud(웨이브·준비 안내·알림), HealthHud, CoinHud, TitleMenu, BreakShopMenu, ShopItemRow, InventoryHud(지뢰·포탑 수), MessageHud(GameMessage 표시), CursorHintHud(CLICK TO PLAY), HitMarkerHud(조준점 둘레 X 히트마커) (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
+├── Data/           SO 인스턴스(.asset) — Player/(PlayerStats·발소리·HitFeedbackSettings), Enemy/(Grunt·Runner·Brute, 발소리 FootstepData_* 포함), Skills/(스킬·총·GunCatalog), Economy/(CoinSettings), Stage/(WaveSettings), Defense/(MineData·TurretData), Shop/(ShopSettings)
 ├── Prefabs/        Player, Enemy_Grunt(일반 좀비) + 변형 Enemy_Runner(빠른)·Enemy_Brute(덩치), MainCamera, UI, WaveDirector, House(지킬 집, 아래 '지킬 집'), Coin(루트에 Coin, 자식 Visual = 콜라이더 없는 원기둥 0.3m 동전, 그림자 없음)
 │                   Defense/: Mine(지뢰), Turret(기관총 포탑), Explosion(폭발 연출) — 모두 콜라이더 없음
 │                   Forest/: 숲 프리팹 Tree_Pine·Tree_Broadleaf·Bush·Rock_Low·Rock_Tall·Log + Meshes/Mesh_Cone(침엽수 잎용 10각 원뿔, 밑면 반지름 1·높이 1)·Mesh_GableRoof(집 박공 지붕 삼각기둥, 1×1×1, 아랫면 = 천장)
@@ -135,6 +135,7 @@ Assets/
 ├── Input/          InputSystem_Actions.inputactions
 ├── Audio/          팩에서 잘라 만든 효과음: SFX_DryFire_Pistol(0.10초, `hgn_reload_01_slideLock`의 0.138~0.235초) · SFX_DryFire_Rifle(0.055초, `hgn_reload_05_charge`의 0.170~0.225초). 스테레오, PCM
 │                   Footsteps/: Kenney "Impact Sounds"(CC0, kenney.nl)에서 고른 발소리 footstep_grass_000~004(0.6~0.8초) · footstep_wood_000~004(0.25초) + 라이선스 txt. 모노 · Vorbis 70% · 불러올 때 풀어 둠
+│                   HitConfirm/: 같은 Kenney 팩의 맞힌 소리 impactGeneric_light(몸통, 0.14초) · impactMetal_light(머리, 0.24~0.35초) · impactPunch_heavy(처치, 0.45~0.65초) 각 5개. 설정은 발소리와 같음 (라이선스 txt는 Footsteps/에)
 ├── FreeWeaponSFX_v1.1/   Asset Store 무료 팩 "Free Weapon Sound Effects"(SoundLab1, Standard Asset Store EULA) 그대로. AssaultRifle·Handgun·Shotgun·GrenadeLauncher 폴더마다 Gunshots(총소리 3 + 꼬리 2)·Reload·Foley(꺼내기·조준). 스테레오 44.1kHz. 직접 고치지 말고 쓸 파일의 가져오기 설정만 바꿈
 ├── Materials/      구분용 단색 머티리얼 (M_Tracer·M_TracerEnemy·M_EnemyEye·M_MineLight는 URP Unlit, M_Explosion은 Unlit 투명, 적 예광선은 붉은색, 적 눈은 노랑, M_Gun은 어두운 회색 Lit, M_GunWood 나무, M_Coin은 금색 Lit + 발광. 숲: M_Grass·M_Dirt·M_Bark·M_PineNeedles·M_Leaves·M_Bush·M_Rock, 집: M_HouseWall·M_HouseRoof·M_HouseFloor, 좀비: M_ZombieSkin·M_ZombieShirt·M_ZombiePants·M_RunnerShirt·M_BruteShirt·M_BruteSkin, 설치물: M_MineBody·M_TurretMetal, 권총 탄창: M_GunMagazine(M_Gun보다 밝은 회색 = 포탑 금속 색), 모두 Lit 거의 무광)
 ├── TextMesh Pro/   TMP Essentials (자동 생성, 직접 편집 금지)
@@ -221,6 +222,18 @@ Assets/
   - 플레이어는 2D(방향 없이), 좀비는 3D(위치에서 들림, 로그 감쇠 · 1.5m(덩치 2.5m)까지 최대 크기 · 30m까지 작아짐). 우선순위는 총소리(32·64)보다 뒤 (플레이어 96, 좀비 150~160)
   - 종류별 값은 `Data/Player/FootstepData_Player` · `Data/Enemy/FootstepData_Grunt·Runner·Brute` (아래 '현재 튜닝값')
 - Play 실측: 플레이어 권총 달리기(5.7m/s) 0.33초마다 한 걸음, Shift 걷기는 소리 없음, 점프 착지 순간 한 번 / 일반 좀비 4.0m/s → 0.33초 · 빠른 좀비 5.7m/s → 0.26초 · 덩치 2.7m/s → 0.57초마다
+
+## 맞힌 손맛: 히트마커·맞힌 소리 (커밋 41.8, 2026-12-19 사용자 요청)
+- **내 총·근접(V)이 살아 있는 좀비를 맞히면** 조준점 둘레에 X가 잠깐 뜨고 소리가 난다. 포탑·지뢰가 맞힌 것, 허공·벽·이미 죽은 좀비는 안 뜸
+  - 몸통·다리·근접 = 흰 X + 짧은 "톡"(`impactGeneric_light`) / 머리 = 빨간 X + 높은 금속 "팅"(`impactMetal_light`) / 그 공격에 죽음 = 빨간 X(1.35배, 조금 오래) + 몸통·머리 소리 위에 묵직한 "퍽"(`impactPunch_heavy`)을 겹침
+  - 산탄총은 탄알 12개를 합쳐 **한 발에 한 번** (하나라도 머리면 머리, 하나라도 죽였으면 처치). 근접은 여럿을 때려도 한 번
+- 흐름: `HitscanShooter.Fire`·`SkillExecutor.Execute(…, out HitConfirm)`가 맞힌 결과(`HitConfirm` = 맞힘·머리·처치)를 돌려줌 → `PlayerGunner`·`PlayerSkillCaster`의 `OnHitConfirmed` → Player의 `PlayerHitFeedback`이 소리를 내고 자기 `OnHitConfirmed`로 다시 알림 → UI 프리팹 `HitMarker`의 `HitMarkerHud`가 X를 띄움 (플레이어는 태그로 찾음)
+  - 소리는 2D, AudioSource 4칸을 돌려 씀 (우선순위 48 = 총소리 뒤, 발소리 앞), 음높이 ±5%. 같은 소리 연달아 안 냄 (`AudioClipPicker`, 총소리·발소리도 같이 씀)
+  - X 표시: `HitMarker`(조준점 `Crosshair` 바로 뒤 형제 → 위에 그려짐, CanvasGroup으로 투명도) > `Line_NE·NW·SW·SE`(14 × 3px 막대, 가운데에서 대각선 12~26px = 조준점 +자 팔 7~17px 바깥으로 삐져나옴). 처음 1.4배로 튀었다가 0.06초에 제 크기, 표시 시간의 뒤 절반 동안 옅어짐. 시간은 `unscaledDeltaTime`
+  - 머리도 처치와 같은 빨강 (2026-12-19 사용자 결정 — 처음엔 노랑이었는데 주황으로 보여서). 처치는 크기·시간으로 구분
+  - 강한 표시(처치 > 머리 > 몸통)가 떠 있는 동안 약한 표시는 색·시간을 덮지 않고 다시 튀기만 한다 (연사로 처치 직후 다음 좀비를 맞혀도 빨강이 바로 하얘지지 않게)
+  - 값(소리·크기·색·시간)은 `Data/Player/HitFeedbackSettings` (아래 '현재 튜닝값')
+- Play 확인: 권총 몸통 → 흰 X + 톡, 머리 → 빨간 X(1배) + 팅, 머리로 처치 → 빨간 X 1.35배 + 팅·퍽, 하늘 → 없음 / 산탄 한 발에 탄알 9개 맞고 처치 → 알림 1번 / 근접 → 흰 X 1번 / 처치 0.1초 뒤 몸통 → 빨강 유지
 
 ## 몸 치수 (사람 비율 근사, 루트 = 바닥 +1m)
 - 적·플레이어 같음: 키 1.83m, 다리 0~0.85m(두 다리 각 0.18×0.22), 몸통 0.85~1.53m(폭 0.5 × 두께 0.3), 머리 지름 0.3m(중심 1.68m)
@@ -342,7 +355,7 @@ Assets/
 - **타이틀 화면**(`Title` 씬, 빌드 0번): `TitleMenu`가 START(→ 숲)·QUIT 버튼을 코드에서 연결 (웹에선 QUIT 숨김). 시작 시 START를 선택해 두어 Enter·패드로도 시작. 제목 아래 `DEFEND THE HOUSE - 10 WAVES OF ZOMBIES`, 하단에 조작 안내 두 줄. 씬 전용 UI라 프리팹화하지 않음
   - 구조: `TitleUI`(Canvas, TitleMenu) > `MainMenu`(제목·부제·버튼 2개·조작 안내)
   - UI 버튼을 쓰는 씬엔 EventSystem + `InputSystemUIInputModule`(패키지의 DefaultInputActions 참조)이 필요하다. 숲 씬에도 같은 구성의 EventSystem이 있다 (상점 화면이 씀)
-- HUD 배치 (UI 프리팹, 1920×1080 기준): 좌상단 웨이브·남은 적 / 위쪽 가운데 집 HP 숫자 + 막대(`HousePanel`) / 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 탄약 / 좌하단 지뢰·포탑 수(`InventoryLabel`) / 아래 가운데 준비 안내(`PromptLabel`) / 중앙 조준점·웨이브 알림 배너 / 조준점 아래 짧은 알림(`MessageLabel`) / 맨 위에 커서 안내(`CursorHint`)·상점(`BreakShop`). HP 막대는 스프라이트 없이 채움 RectTransform의 `anchorMax.x`를 HP 비율로 줄임. 우상단 HP 막대 아래 `COINS n`(노랑, `CoinLabel` + `CoinHud`, 늘 때 0.15초 동안 1.25배로 커졌다 돌아옴)
+- HUD 배치 (UI 프리팹, 1920×1080 기준): 좌상단 웨이브·남은 적 / 위쪽 가운데 집 HP 숫자 + 막대(`HousePanel`) / 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 탄약 / 좌하단 지뢰·포탑 수(`InventoryLabel`) / 아래 가운데 준비 안내(`PromptLabel`) / 중앙 조준점·그 둘레 히트마커(`HitMarker`)·웨이브 알림 배너 / 조준점 아래 짧은 알림(`MessageLabel`) / 맨 위에 커서 안내(`CursorHint`)·상점(`BreakShop`). HP 막대는 스프라이트 없이 채움 RectTransform의 `anchorMax.x`를 HP 비율로 줄임. 우상단 HP 막대 아래 `COINS n`(노랑, `CoinLabel` + `CoinHud`, 늘 때 0.15초 동안 1.25배로 커졌다 돌아옴)
 - 카메라·UI·WaveDirector는 공용 프리팹. 씬 오브젝트를 가리키는 참조(카메라→플레이어, HUD→플레이어/WaveDirector)는 프리팹에 저장할 수 없어 비워두고, 각 스크립트가 Awake/Start에서 태그·타입으로 찾는다
 - 맵 씬을 새로 만들 땐: 기존 씬 복사 → **NavMeshSurface의 navMeshData를 먼저 null로 끊고** 굽기 (끊지 않으면 Bake가 원본 씬의 NavMesh 에셋을 지울 수 있음) → 빌드 설정에 추가
 
@@ -361,10 +374,11 @@ Assets/
 | TurretData | 들고 2 · 놓기 4 · 간격 1.5m, 사거리 24m, 과녁 다시 고르기 0.25초, 회전 300°/초, 6° 안이면 사격, 몸통 가운데(기준점 +0.2m) 조준, 시선 막는 것 Default |
 | 태깅 (총에 맞은 적 감속) | 권총·기관단총·소총·저격총 72.5% · 0.5초 / 산탄총 10m 안 72.5%, 밖 30% · 0.5초 / 포탑 50% · 0.5초 (적 권총은 72.5%지만 지금 안 씀) |
 | FootstepData (발소리) | 보폭 / 소리 나는 최소 속도 비율 / 크기 / 음높이: 플레이어 1.9m / 0.75 / 0.35 / 1.0 (2D, 착지 0.55 · 0.85배) · 일반 좀비 1.3m / 0.1 / 0.55 / 0.9 · 빠른 1.6m / 0.1 / 0.5 / 1.08 · 덩치 1.6m / 0.1 / 0.9 / 0.65 (좀비는 3D 30m). 집 안 나무 소리 크기 ×0.45 |
+| HitFeedbackSettings (맞힌 손맛) | 크기 몸통 0.5 · 머리 0.5 · 처치 0.6, 음높이 ±5% / 색 몸통 흰색 · 머리·처치 빨강 (1, 0.25, 0.2) / 표시 0.22초 · 처치 0.4초 · 처치 크기 1.35배 / 튀기 1.4배 → 0.06초 |
 | Skill_Swing (플레이어 근접, V) | 데미지 15, 반경 3m, 쿨다운 0.6초 |
 | Skill_EnemyClaw (일반 좀비) | 데미지 8, 반경 2.2m, 쿨다운 1.2초, 벽 너머 안 맞음 (obstacleMask Default). 집도 같은 데미지·쿨다운으로 깎음 |
 | Gun_SMG (주무기) | 가격 60. 자동 12.5발/초, 데미지 머리 60 / 몸통 22 / 다리 18, 탄창 30 · 처음 120, 재장전 2.0초, 꺼내기 0.75초, 이동 90%. 퍼짐 정지 0.6° / 걷기 1.5° / 달리기 4°, 공중 8° · 착지 3°, 연사 퍼짐 2발 뒤 +0.3°/발 최대 +3°, 반동 16발 패턴(위로 약 3.5° 뒤 좌우), 소총 소리 1.18 음높이 · 크기 0.6 |
-| Gun_Shotgun (주무기) | 가격 90. 반자동 0.9초 간격, 탄알 8개 × (머리 36 / 몸통 18 / 다리 15) → 몸통에 다 맞으면 144, 탄알 퍼짐 4°, 탄창 8 · 처음 32, 재장전 3.0초(한 번에 다 채움, 탄 넣기·장전·펌프 소리), 꺼내기 0.9초, 이동 85%. 이동 퍼짐 0 / 1 / 2.5°, 반동 위 3° · 바로 회복 3°/초 (약 0.2초에 꼭대기, 1초쯤 제자리 — 사용자가 Inspector에서 맞춘 값) |
+| Gun_Shotgun (주무기) | 가격 90. 반자동 0.9초 간격, 탄알 12개 × (머리 36 / 몸통 18 / 다리 15) → 몸통에 다 맞으면 216 (4m에서 쏘면 9개쯤 맞아 일반 좀비 한 발), 탄알 퍼짐 4°, 탄창 8 · 처음 32, 재장전 3.0초(한 번에 다 채움, 탄 넣기·장전·펌프 소리), 꺼내기 0.9초, 이동 85%. 이동 퍼짐 0 / 1 / 2.5°, 반동 위 3° · 바로 회복 3°/초 (약 0.2초에 꼭대기, 1초쯤 제자리 — 사용자가 Inspector에서 맞춘 값) |
 | Gun_Rifle (주무기) | 발로란트 밴달 근사(이름은 Rifle). 가격 130. 이동 속도 80% (달리기 5.4 · 걷기 3.28), 꺼내기 1.0초. 데미지 머리 160 / 몸통 40 / 다리 34 (머리 1발, 몸통 4발, 다리 5발), 사거리 제한 없음, 자동 9.75발/초(간격 0.1026초), 탄창 25발, 처음 75발, 재장전 2.5초, 퍼짐 정지 0.25° / 걷기 ±3° / 달리기 ±15° (구간 27.5% / 65%), 반동 패턴 24발분 · 부드러움 0.05초 · 회복 20°/초, 연사 퍼짐 +0.4°/발 최대 +2.5° · 회복 0.4초, 공중 퍼짐 15° · 착지 퍼짐 7°(0.225초). 데미지·연사·탄창·재장전·착지 퍼짐은 출처 확인, 나머지 퍼짐 수치는 근사 |
 | Gun_Sniper (주무기) | 가격 160. 반자동 1.3초 간격, 데미지 머리 300 / 몸통 120 / 다리 100 (일반 좀비 머리 1발·몸통 2발, 덩치 머리 3발), 탄창 5 · 처음 20, 재장전 3.0초, 꺼내기 1.2초, 이동 75%. 조준 시야 25° · 감도 0.35배, 조준 안 하면 퍼짐 +6°, 이동 퍼짐 0 / 2 / 8°, 공중 15°, 반동 위 1.8° · 바로 회복 3°/초 (0.17초에 꼭대기, 0.8초쯤 제자리), 소총 소리 0.72 음높이 · 크기 0.95 |
 | Gun_Pistol (2번 칸 시작 권총) | 발로란트 클래식 근사(2026-12-08, 수치는 공개 자료 기억값 + 근사). 반자동(누를 때마다 1발), 6.75발/초. 데미지 머리 78 / 몸통 26 / 다리 22 (머리 2발, 몸통 6발, 다리 7발), 사거리 제한 없음(거리 감쇠도 없음), 탄창 12발, **처음 48발**(12 + 예비 36), 재장전 1.75초, 꺼내기 0.75초, 이동 85% (달리기 5.74 · 걷기 3.49, 사용자 요청). 퍼짐 정지 0.4° / 걷기 1.5° / 달리기 3° (권총이라 이동 중에도 관대), 연사 퍼짐 첫 발 뒤부터 +0.5°/발 최대 +2.5° · 회복 0.3초, 반동 매 발 (오른쪽 0.15°, 위 0.9°) · 부드러움 0.05초 · 회복 25°/초, 공중 퍼짐 5° · 착지 퍼짐 3°(0.225초, 근사) |
@@ -392,8 +406,9 @@ Assets/
 | 41 | feat: 웹 FPS 디펜스 한 판 완성 (웨이브 시작 준비 투표, 웨이브 사이 상점: 총 4종·탄약·HP·집 수리·지뢰·포탑, 탄약 자동 보충 없앰, 좀비 3종·좀비 겉모습, 저격 조준·산탄, 타이틀 상점·저장 삭제, WebGL 빌드) | [x] |
 | 41.5 | fix: 산탄총·저격총 반동 (올라가자마자 천천히 내려옴, 산탄 3° · 저격 1.8°) + 저격 조준을 우클릭 한 번으로 켜고 끄기 + 총에 맞은 좀비 감속 (발로란트 태깅) | [x] |
 | 41.6 | feat: 권총 재장전 모션 (총 들어 기울이기 → 탄창 빠져 떨어짐 → 새 탄창 꽂기 → 슬라이드 당겼다 놓기, 재장전 소리에 맞춤) | [x] |
-| 41.7 | feat: 플레이어·좀비 발자국 소리 (걸은 거리로 한 걸음, Shift 걷기는 조용, 착지 소리, 집 안은 나무 바닥 소리, 좀비 종류별 무게감) | [ ] 작업 완료, 사용자 Play 확인 대기 |
-| 41.8 | 소총 재장전 모션 | [ ] 다음 |
+| 41.7 | feat: 플레이어·좀비 발자국 소리 (걸은 거리로 한 걸음, Shift 걷기는 조용, 착지 소리, 집 안은 나무 바닥 소리, 좀비 종류별 무게감) | [x] |
+| 41.8 | feat: 히트마커·맞힌 소리 (몸통 흰 X·톡 / 머리 빨간 X·팅 / 처치 큰 빨간 X·퍽, 산탄은 한 발에 한 번, 근접 포함) | [ ] 작업 완료, 사용자 Play 확인 대기 |
+| 41.9 | 소총 재장전 모션 | [ ] 다음 |
 | 42 | 웨이브 밸런스 (적 수·HP·가격·집 HP) | [ ] 체감 피드백 뒤 |
 | — | 멀티플레이 1~3명 | [ ] 보류 (접속 방식부터 정해야 함) |
 
@@ -411,7 +426,8 @@ Assets/
 - 좀비는 통나무를 못 넘고 돌아간다 (NavMesh). 플레이어만 넘을 수 있어 통나무를 끼고 도망치기 쉬움 — 체감 대기
 - 웨이브 적이 길이 있는데도 어딘가에 끼어 안 오면 웨이브가 안 끝남 (등장 때 길 검사는 함). 생기면 오래 안 죽은 적을 다시 옮기는 안전장치 검토
 - 최고 기록(몇 웨이브까지 갔나) 저장·표시는 없음
-- 소리: 좀비 목소리, 맞았을 때 소리, 배경음 없음. 발소리는 풀·나무 두 가지뿐 (바위·통나무 위도 풀 소리, 좀비 여럿이 한꺼번에 걸어도 줄이지 않음 — 시끄러우면 가까운 몇 마리만 내기 검토)
+- 맞혔을 때 좀비 몸이 움찔하거나 피가 튀는 연출은 없다 (히트마커·소리만). 처치 수 연속(콤보) 표시도 없음
+- 소리: 좀비 목소리, 내가 맞았을 때 소리, 배경음 없음. 발소리는 풀·나무 두 가지뿐 (바위·통나무 위도 풀 소리, 좀비 여럿이 한꺼번에 걸어도 줄이지 않음 — 시끄러우면 가까운 몇 마리만 내기 검토)
 - 웹 성능: 숲 드로우콜 약 1640. 웹 빌드가 맥북 에어 브라우저에서 무거우면 배경 나무를 줄이거나 잎 그림자를 끄기, `Mobile_RPAsset` 렌더 배율 조정
 - 웹에 올리기(itch.io 등)는 아직 안 함. `Builds/WebGL` 폴더를 통째로 올리면 된다 (Gzip + 대비책이라 서버 설정 없이 열림)
 
@@ -425,6 +441,7 @@ Assets/
 - 이 에디터는 Play를 누르면 타이틀 씬에서 시작할 때가 있다. 숲 시험은 Play 후 `SceneManager.LoadScene(1)`로 불러온다
 - 마우스 버튼 입력(저격 조준 우클릭 등)은 리플렉션으로 상태를 바꾸면 다음 프레임 Update가 입력대로 되돌린다. `InputSystem.QueueStateEvent(Mouse.current, new MouseState().WithButton(MouseButton.Right))`처럼 장치 상태를 넣어 흉내 낸다. 한 번 누르기는 눌린 상태 → 0.1초 뒤 뗀 상태를 차례로 넣는다 (2026-12-13 저격 조준 시험)
 - 웹 빌드는 에디터의 빌드 대상을 WebGL로 바꾼다. MCP에서 부를 땐 `csharp-exec`(timeout 280)에서 `Allike.EditorTools.WebBuildMenu.BuildWebGL()`을 바로 부른다 (처음 약 4분, 다시 빌드하면 약 35초). `EditorApplication.delayCall`로 예약하면 Unity 창이 뒤에 있을 때 영영 안 돈다 (2026-12-13). 결과는 `Logs/Editor.log`(프로젝트 안)의 `[WebBuild]` 줄
+- **맥의 소리 출력 장치가 바뀌면 에디터 소리가 멈출 수 있다** (2026-12-19): 이어폰·블루투스 스피커를 꽂거나 빼면 로그에 `Default audio device was changed, but the audio system failed to initialize it` → 다음 Play에 `FMOD failed to switch back to normal output … (32)`. 그 뒤로는 AudioSource가 `isPlaying`인데 `timeSamples`가 0에 머물러 아무 소리도 안 난다 (소리 시험이 이상하게 나오면 이걸 먼저 의심). Play가 아닐 때 `AudioSettings.Reset(AudioSettings.GetConfiguration())`을 부르거나 Unity를 다시 켜면 돌아온다. 웹 빌드와는 상관없음
 - **Play 중엔 `.cs`를 고치지 않는다** (2026-12-16): Play 중에 스크립트를 고치면 Unity가 실행 중에 다시 컴파일하는데, 그때 Input System 내부 상태가 깨진다. 이 프로젝트는 Enter Play Mode Options로 Play 시작 때 도메인 리로드를 건너뛰어서(`EditorSettings` m_EnterPlayModeOptions 3) 깨진 상태가 다음 Play에도 남아, 마우스를 움직일 때마다 `InputActionState+BindingState.get_actionIndex` NullReferenceException · `Map/Control/Binding index out of range`가 쏟아진다. 총 칸 같은 실행 중 상태도 날아간다. 났으면 Play를 끄고 편집 모드에서 `EditorUtility.RequestScriptReload()`(또는 Unity 재시작)로 스크립트를 새로 불러오면 없어진다
 - `.cs`를 Edit/Write로 고친 뒤엔 `editor | call RefreshAssets()`로 컴파일을 시켜야 한다. 안 하면 Play에서 옛 코드가 돈다 (2026-12-09 StageDirector 수정이 안 먹었던 전례)
 - 화면 확인: MCP `screenshot-game-view`(Game 창 그대로, HUD 포함)와 `screenshot-scene-view`를 켜 둠. UI·연출 변경은 Play 모드에서 캡처해 눈으로 확인한다. 편집 모드 Game 뷰의 HUD는 프리팹의 자리표시 문구(STAGE 1 / 1 등)라 실제 값은 Play에서 봐야 함. `screenshot-camera`는 꺼져 있고, 켜도 Screen Space Overlay UI는 안 찍힘. 도구가 안 보이면 Window → AI Game Dev → Tools에서 켜져 있는지 확인

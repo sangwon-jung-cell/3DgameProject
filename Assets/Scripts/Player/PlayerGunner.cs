@@ -147,6 +147,9 @@ namespace Allike.Player
         /// <summary>한 발 쏠 때마다 발행. 손에 든 총이 튀는 모션(WeaponHolder) 같은 연출용.</summary>
         public event Action OnFired;
 
+        /// <summary>쏜 탄이 살아 있는 적을 맞혔을 때 한 발에 한 번 (산탄은 탄알을 합쳐 한 번). 히트마커·맞힌 소리용.</summary>
+        public event Action<HitConfirm> OnHitConfirmed;
+
         /// <summary>바꿔 들었을 때 발행. 인자는 새로 든 총. 처음 든 총은 구독자가 Start에서 CurrentGun으로 읽는다.</summary>
         public event Action<GunData> OnWeaponChanged;
 
@@ -498,19 +501,21 @@ namespace Allike.Player
             if (gun.CanZoom && !isZoomed) { movementSpread += gun.UnzoomedExtraSpread; }
 
             RaycastHit hit;
+            HitConfirm confirm;
             if (gun.PelletsPerShot <= 1)
             {
-                HitscanShooter.Fire(gun, origin, aimDirection, movementSpread, sprayAngle, tracer, tracerStart, out hit);
+                confirm = HitscanShooter.Fire(gun, origin, aimDirection, movementSpread, sprayAngle, tracer, tracerStart, out hit);
             }
             else
             {
                 // 산탄: 이동·연사 퍼짐으로 가운데 방향을 한 번 정하고, 탄알마다 그 둘레로 따로 퍼진다.
                 Vector3 center = HitscanShooter.ApplySpread(aimDirection, movementSpread + sprayAngle);
                 hit = default;
+                confirm = default;
                 for (int i = 0; i < gun.PelletsPerShot; i++)
                 {
                     Vector3 pellet = HitscanShooter.ApplySpread(center, gun.PelletSpreadAngle);
-                    HitscanShooter.Fire(gun, origin, pellet, 0f, 0f, tracer, tracerStart, out RaycastHit pelletHit);
+                    confirm = confirm.Merge(HitscanShooter.Fire(gun, origin, pellet, 0f, 0f, tracer, tracerStart, out RaycastHit pelletHit));
                     if (hit.collider == null) { hit = pelletHit; }
                 }
             }
@@ -519,6 +524,7 @@ namespace Allike.Player
             mover.AddRecoil(gun.GetRecoilKick(shotIndex));
 
             OnFired?.Invoke();
+            if (confirm.Hit) { OnHitConfirmed?.Invoke(confirm); }
 
             string hitName = hit.collider != null ? $"{hit.collider.name} ({HitZone.Resolve(hit.collider)})" : "허공";
             Debug.Log($"[{nameof(PlayerGunner)}] {gun.DisplayName} 발사 → {hitName}", this);
