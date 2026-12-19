@@ -60,7 +60,7 @@
 - 판을 넘는 저장 (동전·총 모두 매 판 처음부터 — 2026-12-13 타이틀 상점·저장 파일 삭제. 예전 `save.json`은 이 Mac의 `~/Library/Application Support/DefaultCompany/allike/`에 남아 있지만 아무도 안 읽음)
 - 탄약·HP·집의 자동 회복 (전부 상점에서 삼)
 - **1인칭 팔·손** (2026-12-13): 도형으로 총을 쥔 팔을 만들어 봤지만(상자 + 갈색 장갑 → 둥근 캡슐 손가락 + 맨손) "너무 이상하다"고 해서 지웠다. 총만 떠 있는 지금 모습 그대로 둔다
-- 애니메이터·애니메이션 클립 (프리미티브 도형으로 진행. 움직임은 코드로 짧게 — 총 킥 `WeaponHolder`, 권총 재장전 `ViewModelReloadMotion`, 좀비 공격 숙이기 `EnemyAttackMotion`, 폭발 `ExplosionEffect`), 파티클 VFX
+- 애니메이터·애니메이션 클립 (프리미티브 도형으로 진행. 움직임은 코드로 짧게 — 총 킥 `WeaponHolder`, 권총·소총 재장전 `ViewModelReloadMotion`, 좀비 공격 숙이기 `EnemyAttackMotion`, 폭발 `ExplosionEffect`), 파티클 VFX
 - 소리는 **플레이어 총소리·재장전·꺼내기·빈 탄창 딸깍 + 포탑 총소리 + 지뢰 폭발음 + 플레이어·좀비 발소리 + 적을 맞힌 소리**만 있다. 좀비 목소리·내가 맞았을 때 소리·배경음 없음
 - 게임 매니저 싱글톤, 오브젝트 풀링 (웨이브 적은 `WaveDirector`가 그때그때 Instantiate하고 죽으면 Destroy. 동시에 최대 10마리)
 - 앉기, 중간에 나가기(일시정지 메뉴)
@@ -126,7 +126,7 @@ Assets/
 │                   Forest/: 숲 프리팹 Tree_Pine·Tree_Broadleaf·Bush·Rock_Low·Rock_Tall·Log + Meshes/Mesh_Cone(침엽수 잎용 10각 원뿔, 밑면 반지름 1·높이 1)·Mesh_GableRoof(집 박공 지붕 삼각기둥, 1×1×1, 아랫면 = 천장)
 │                   Player·Enemy_Grunt는 자식 `Tracer`(LineRenderer + HitscanTracer)에 예광선을 둔다 (Enemy_Grunt 것은 총과 함께 꺼 둠)
 │                   Player는 자식 `Weapon`(기준점) > `Mount`(받침, 실행 중 총 모델이 여기 생김)
-│                   Weapons/VM_SMG·VM_Shotgun·VM_Rifle·VM_Sniper·VM_Pistol: 1인칭 총 모델 (Weapon 레이어, 콜라이더·그림자 없음, 자식 `Muzzle` = 총구 끝). VM_Pistol만 재장전 모션용 `Magazine`(Body·BasePlate, 손잡이 안에 숨음)·`SlideAssembly`(Slide·Sight) + 루트 `ViewModelReloadMotion`
+│                   Weapons/VM_SMG·VM_Shotgun·VM_Rifle·VM_Sniper·VM_Pistol: 1인칭 총 모델 (Weapon 레이어, 콜라이더·그림자 없음, 자식 `Muzzle` = 총구 끝). VM_Pistol은 재장전 모션용 `Magazine`(Body·BasePlate, 손잡이 안에 숨음)·`SlideAssembly`(Slide·Sight) + 루트 `ViewModelReloadMotion`. VM_Rifle은 `Magazine`(원래 있던 상자, M_GunMagazine)·`ChargingHandle`(받침틀 뒤쪽 위 AR식 T자 장전 손잡이, 6 × 1 × 2cm, M_GunMagazine) + 루트 `ViewModelReloadMotion`
 │                   Enemy_Grunt·Player 몸은 루트에 메시·콜라이더 없이 자식 Head(구)·Body(상자)·Leg_L/R(상자), 각각 HitZone. 적만 판정 없는 Eye_L/R
 │                   Enemy_Grunt는 Head·Body·Eye_L/R·Arm_L/R(앞으로 뻗은 팔, 판정 없음)가 허리 축 `UpperBody`(루트 -0.15 = 바닥 0.85m, 다리 꼭대기) 아래에 있다 (공격 모션용)
 ├── Scenes/         Title(빌드 0번), Forest(빌드 1번, 숲 맵. `Forest/NavMesh-Level.asset`)
@@ -137,7 +137,7 @@ Assets/
 │                   Footsteps/: Kenney "Impact Sounds"(CC0, kenney.nl)에서 고른 발소리 footstep_grass_000~004(0.6~0.8초) · footstep_wood_000~004(0.25초) + 라이선스 txt. 모노 · Vorbis 70% · 불러올 때 풀어 둠
 │                   HitConfirm/: 같은 Kenney 팩의 맞힌 소리 impactGeneric_light(몸통, 0.14초) · impactMetal_light(머리, 0.24~0.35초) · impactPunch_heavy(처치, 0.45~0.65초) 각 5개. 설정은 발소리와 같음 (라이선스 txt는 Footsteps/에)
 ├── FreeWeaponSFX_v1.1/   Asset Store 무료 팩 "Free Weapon Sound Effects"(SoundLab1, Standard Asset Store EULA) 그대로. AssaultRifle·Handgun·Shotgun·GrenadeLauncher 폴더마다 Gunshots(총소리 3 + 꼬리 2)·Reload·Foley(꺼내기·조준). 스테레오 44.1kHz. 직접 고치지 말고 쓸 파일의 가져오기 설정만 바꿈
-├── Materials/      구분용 단색 머티리얼 (M_Tracer·M_TracerEnemy·M_EnemyEye·M_MineLight는 URP Unlit, M_Explosion은 Unlit 투명, 적 예광선은 붉은색, 적 눈은 노랑, M_Gun은 어두운 회색 Lit, M_GunWood 나무, M_Coin은 금색 Lit + 발광. 숲: M_Grass·M_Dirt·M_Bark·M_PineNeedles·M_Leaves·M_Bush·M_Rock, 집: M_HouseWall·M_HouseRoof·M_HouseFloor, 좀비: M_ZombieSkin·M_ZombieShirt·M_ZombiePants·M_RunnerShirt·M_BruteShirt·M_BruteSkin, 설치물: M_MineBody·M_TurretMetal, 권총 탄창: M_GunMagazine(M_Gun보다 밝은 회색 = 포탑 금속 색), 모두 Lit 거의 무광)
+├── Materials/      구분용 단색 머티리얼 (M_Tracer·M_TracerEnemy·M_EnemyEye·M_MineLight는 URP Unlit, M_Explosion은 Unlit 투명, 적 예광선은 붉은색, 적 눈은 노랑, M_Gun은 어두운 회색 Lit, M_GunWood 나무, M_Coin은 금색 Lit + 발광. 숲: M_Grass·M_Dirt·M_Bark·M_PineNeedles·M_Leaves·M_Bush·M_Rock, 집: M_HouseWall·M_HouseRoof·M_HouseFloor, 좀비: M_ZombieSkin·M_ZombieShirt·M_ZombiePants·M_RunnerShirt·M_BruteShirt·M_BruteSkin, 설치물: M_MineBody·M_TurretMetal, 총 탄창·소총 장전 손잡이: M_GunMagazine(M_Gun보다 밝은 회색 = 포탑 금속 색), 모두 Lit 거의 무광)
 ├── TextMesh Pro/   TMP Essentials (자동 생성, 직접 편집 금지)
 ├── Editor/TemporaryGeneratedScripts/   임시 에디터 스크립트 전용
 └── Plugins/        MCP 플러그인
@@ -203,7 +203,7 @@ Assets/
   - 소총(2.5초): 탄창 빼기 6% (0.15초) → 새 탄창 꺼내기 34% (0.85초) → 넣기 56% (1.40초) → 장전 손잡이 80% (2.00초)
   - 권총(1.75초): 탄창 빼기 5% (0.09초) → 꺼내기 32% (0.56초) → 넣기 56% (0.98초) → 슬라이드 72% (1.26초, 가장 큰 소리는 1.66초). 팩의 `hgn_reload_01_slideLock`은 안 씀
   - 탄이 남은 채 재장전해도 같은 소리 (장전 소리 포함). 소리 파일 8개는 Vorbis 70% · 불러올 때 풀어 둠
-  - 권총은 1인칭 재장전 모션이 이 소리들의 실제 소리 나는 순간에 맞춰져 있다 (아래 '재장전 모션')
+  - 권총·소총은 1인칭 재장전 모션이 이 소리들의 실제 소리 나는 순간에 맞춰져 있다 (아래 '재장전 모션')
 - **꺼내기 소리** (커밋 40.6): `GunData.equipSounds`(여러 개, 무작위, 같은 총에서 같은 소리 연달아 안 냄 — 총별로 지난번 것을 기억) · `equipVolume`(1.0, 팩의 꺼내기 소리가 원래 작음: 소총 약 -27dB · 권총 약 -18dB). `PlayerGunner.OnWeaponChanged`(1·2번으로 바꿔 들 때)에 칸 하나로 낸다. 빨리 연달아 바꾸면 앞 소리는 끊김. 판 시작 때 처음 든 총은 소리 없음 (모델도 올라오는 동작 없이 바로 보임). 소총 `AssaultRifle/Foley/..._equip_01·02`, 권총 `Handgun/Foley/..._equip_01·02`
 - **빈 탄창 딸깍** (커밋 40.7): 팩에 따로 없어서 권총 소리 중 홀로 떨어진 딸깍 하나씩을 잘라 `Assets/Audio`에 만듦 (권총용·소총용 각 1). `GunData.dryFireSound` · `dryFireVolume`(0.8)
   - `PlayerGunner.HandleTrigger(쏘고 싶음, 이번 프레임에 눌렀음)`에서 탄창이 비었으면 `HandleEmptyTrigger` → `OnDryFire` 발행 + 알아서 재장전 시작 (예비 탄이 없으면 딸깍만)
@@ -286,8 +286,12 @@ Assets/
 - `FirstPersonCameraFollow`(MainCamera)가 `EyePosition`·`LookRotation`에 붙는다. FOV 75°·근평면 0.1m는 MainCamera 프리팹의 Camera에 직접 들어 있음
 - 카메라와 `PlayerGunner`가 같은 눈 위치·시선을 읽으므로 화면 중앙 = 탄 방향. UI 프리팹의 `Crosshair`가 항상 중앙 조준점 표시. 판정은 눈, 예광선은 손에 든 총의 `Muzzle`에서 그린다 (`PlayerGunner.muzzle`)
 - **들고 있는 총**: `WeaponHolder`(Player)가 LateUpdate마다 `Weapon` 기준점을 눈 위치·`LookRotation`(고개·반동 포함)에 맞춘다. 총은 눈 기준 (0.15, -0.19, 0.42)m, 총구가 화면 중앙 쪽으로 살짝 향하게 (-2°, -3°) 기울임. 보여주기 전용
-- **재장전 모션** (2026-12-16 사용자 요청 "총 장전모션, 일단 권총만"): 총 모델 프리팹 루트의 `ViewModelReloadMotion`이 있는 총만 움직인다 (지금 권총만, 다른 총은 예전처럼 그대로). `WeaponHolder.LateUpdate`가 재장전 중이면 `PlayerGunner.ReloadProgress`(0~1)를 넘기고, 아니면 `ResetToRest`. 계산은 `ReloadMotionTimeline`(일반 C# 클래스, `[Serializable]`, 값은 VM_Pistol Inspector의 Timeline). 받침(`Mount`)이 아니라 **모델 루트·탄창·슬라이드만** 옮겨서 킥·꺼내기 모션과 안 겹친다
+- **재장전 모션** (2026-12-16 사용자 요청 "총 장전모션, 일단 권총만"): 총 모델 프리팹 루트의 `ViewModelReloadMotion`이 있는 총만 움직인다 (지금 권총·소총. 기관단총·산탄총·저격총은 예전처럼 그대로). `WeaponHolder.LateUpdate`가 재장전 중이면 `PlayerGunner.ReloadProgress`(0~1)를 넘기고, 아니면 `ResetToRest`. 계산은 `ReloadMotionTimeline`(일반 C# 클래스, `[Serializable]`, 값은 VM_Pistol·VM_Rifle Inspector의 Timeline. 같은 코드에 시점·거리·자세만 다르게 넣음, 슬라이드 칸에 소총은 장전 손잡이). 받침(`Mount`)이 아니라 **모델 루트·탄창·슬라이드만** 옮겨서 킥·꺼내기 모션과 안 겹친다
   - 권총 순서 (1.75초, 시점은 재장전 시간에 대한 비율 = 재장전 소리 `at`과 같은 자): 0~12% 총을 들어 올려 옆면이 보이게 돌림(받침 기준 (-0.015, +0.12, +0.025)m, 총 축 (-6°, -26°, -15°) = 총구 살짝 위·왼쪽, 시계 방향 기울임) → 9.5~14% 탄창이 축을 따라 4cm 미끄러져 나옴 → 14~30% 화면 아래로 떨어짐(35cm) → 40~58% 새 탄창이 아래에서 입구(4.5cm 덜 들어감)까지 올라옴 → 60~63.4% 밀어 넣음 + 총이 툭 들림 → 75~84% 슬라이드 2.8cm 당김 → 92.5~94.3% 놓아 철컥 + 총이 툭 → 80~100% 쏘는 자세로
+  - 소총 순서 (2026-12-19 사용자 요청, 2.5초): 0~12% 총을 들어 왼쪽으로 옮기며 시계 방향으로 기울임(받침 기준 (-0.06, +0.07, 0)m, 총 축 (-10°, -10°, -25°) → 탄창 꽂는 곳이 화면 가운데 아래로 옴) → 9.5~15.5% 탄창이 축을 따라 5cm 빠짐 → 15.5~32% 화면 아래로 떨어짐(55cm) → 42~57.5% 새 탄창이 아래에서 입구(4cm 덜 들어감)까지 → 59~62.8% 꽂힘 + 총이 툭 → 81.5~87.5% 장전 손잡이를 7cm 뒤로 당김 → 93.5~95% 놓아 철컥 + 총이 툭 → 84~100% 쏘는 자세로
+    - 소리 안에서 실제로 크게 나는 순간: 탄창 빠짐 0.25초 · 새 탄창 꺼내기 0.91~1.02초 · 탄창 닿음 1.47초 → 꽂힘 1.58초 · 손잡이 당김 2.04초 · 놓음 2.37초
+    - 장전 손잡이는 받침틀 뒤쪽 위(눈 앞)에 둬서 총을 기울여도 당기는 게 보인다 (옆면에 두면 기울였을 때 아래를 향해 안 보임). 원래 모델엔 없어서 새로 붙임. 탄창도 총과 구분되게 밝은 회색으로 바꿈
+    - Play 확인: 헌 탄창이 새 탄창으로 바뀌는 42%는 화면 밖(탄창 꼭짓점 모두 화면 아래), 47%부터 새 탄창이 보임. 끝나면 정확히 쉬는 자세, 도중에 권총으로 바꾸면 바로 쉬는 자세
   - 소리 파일 안에서 실제로 크게 나는 순간을 재서 맞춤: 탄창 빠짐 0.17초 · 탄창 꽂힘 1.11초 · 슬라이드 당김 1.31초 · 슬라이드 놓음 1.65초
   - 빠진 탄창은 '화면 아래'(모델 회전을 거꾸로 돌린 받침의 아래)로 떨어진다. 같은 탄창 오브젝트가 떨어졌다가 다시 아래에서 올라온다 (화면 밖이라 바뀌는 게 안 보임)
   - 재장전이 취소되면(총 바꾸기·사망) 바로 쉬는 자세. 모델이 꺼질 때(`OnDisable`)도 제자리로 돌려놓는다
@@ -408,7 +412,8 @@ Assets/
 | 41.6 | feat: 권총 재장전 모션 (총 들어 기울이기 → 탄창 빠져 떨어짐 → 새 탄창 꽂기 → 슬라이드 당겼다 놓기, 재장전 소리에 맞춤) | [x] |
 | 41.7 | feat: 플레이어·좀비 발자국 소리 (걸은 거리로 한 걸음, Shift 걷기는 조용, 착지 소리, 집 안은 나무 바닥 소리, 좀비 종류별 무게감) | [x] |
 | 41.8 | feat: 히트마커·맞힌 소리 (몸통 흰 X·톡 / 머리 빨간 X·팅 / 처치 큰 빨간 X·퍽, 산탄은 한 발에 한 번, 근접 포함) | [ ] 작업 완료, 사용자 Play 확인 대기 |
-| 41.9 | 소총 재장전 모션 | [ ] 다음 |
+| 41.9 | feat: 소총 재장전 모션 (총 기울이기 → 탄창 빠져 떨어짐 → 새 탄창 꽂기 → 장전 손잡이 당겼다 놓기, 재장전 소리에 맞춤) + 소총 장전 손잡이 모델 | [ ] 작업 완료, 사용자 Play 확인 대기 |
+| 41.10 | 꼭 먼저 잡아야 하는 좀비 하나 (자폭 좀비 추천, 뱉는 좀비도 후보 — 2026-12-19 재미 요소 제안의 2번) | [ ] 다음 |
 | 42 | 웨이브 밸런스 (적 수·HP·가격·집 HP) | [ ] 체감 피드백 뒤 |
 | — | 멀티플레이 1~3명 | [ ] 보류 (접속 방식부터 정해야 함) |
 
@@ -420,7 +425,7 @@ Assets/
 - 지뢰·포탑을 놓기 전 미리보기(놓일 자리 표시)가 없다. 놓을 수 없으면 알림만 뜸
 - 좀비는 포탑을 노리지 않고, 포탑은 부서지지 않는다. 포탑이 너무 세면 탄약·내구도 검토
 - 저격총 조준 화면 테두리(스코프 그림) 없음 — 시야만 좁아짐
-- 재장전 모션은 권총만 있다. 다른 총(기관단총·소총·저격총은 탄창 + 장전 손잡이, 산탄총은 한 발씩 넣기)은 체감 뒤에. 권총 손잡이는 통짜 상자라 탄창이 빠져도 구멍이 안 보임
+- 재장전 모션은 권총·소총만 있다. 기관단총·저격총은 소총과 같은 구조(탄창 + 장전 손잡이)라 모델에 부품을 나누고 Timeline 값만 맞추면 된다. 산탄총은 한 발씩 넣기라 따로 만들어야 함. 권총 손잡이는 통짜 상자라 탄창이 빠져도 구멍이 안 보임
 - 피격 방향 표시, 집이 맞고 있다는 알림, 근접을 원형 → 부채꼴로 (1인칭에서 뒤까지 맞는 게 어색함)
 - 점프 체감: 공중 가속 5m/s²·공중 퍼짐은 발로란트 수치가 공개되지 않아 근사
 - 좀비는 통나무를 못 넘고 돌아간다 (NavMesh). 플레이어만 넘을 수 있어 통나무를 끼고 도망치기 쉬움 — 체감 대기
