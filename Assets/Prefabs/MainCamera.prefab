@@ -46,7 +46,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.52, g: 0.57, b: 0.55, a: 1}
+  m_BackGroundColor: {r: 0.012, g: 0.016, b: 0.022, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -68,7 +68,7 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.1
-  far clip plane: 90
+  far clip plane: 40
   field of view: 75
   orthographic: 0
   orthographic size: 5
@@ -153,6 +153,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Allike.CameraSystem.FirstPersonCameraFollow
   mover: {fileID: 0}
+  zoomSharpness: 12
 --- !u!1 &8106482264663984989
 GameObject:
   m_ObjectHideFlags: 0
