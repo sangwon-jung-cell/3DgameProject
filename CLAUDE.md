@@ -3,7 +3,7 @@
 - **웹(WebGL)에서 하는 1인칭 FPS 디펜스**. 안개 낀 숲 가운데 거처(집)를 지키며 숲에서 몰려오는 좀비 10웨이브를 버틴다. 좀비를 잡아 동전을 모으고, 웨이브 사이 상점에서 총·탄약·HP·집 수리·지뢰·기관총 포탑을 산다
 - 최종 목표는 **1~3명 협동** (2026-12-13 사용자 결정). 멀티플레이는 접속 중계(Unity Relay 등 계정 연결 필요) 때문에 **지금은 만들지 않고 혼자 하는 버전만** 있다. 나중에 붙일 때를 위해 준비 투표·지갑은 여러 명 기준으로 짜 둠 (아래 '멀티플레이 (나중에)')
 - 흐름: ARPG 슬라이스(2026-11-30) → 쿼터뷰 슈터(12-01) → 1인칭 + 동전·상점(12-03) → 숲 맵 하나 + 10웨이브 생존(12-09) → 지킬 집(12-12) → **웹 FPS 디펜스: 웨이브 사이 상점·준비 투표·지뢰·포탑·좀비 3종, 타이틀 상점·저장 삭제(12-13, 커밋 41)**. 옛 방향의 내용은 지웠다 (필요하면 git 기록 참고)
-- **2026-12-19 방향 전환 결정: 밤 산속 탈출** (아래 '새 방향: 산속 탈출'). 지금은 1단계(숲에 밤·손전등, 커밋 42)만 했고, 이 문서의 집 지키기·웨이브·상점·동전 설명은 아직 지금 코드 그대로다. 단계마다 바꾸면서 고쳐 쓴다
+- **2026-12-19 방향 전환 결정: 밤 산속 탈출** (아래 '새 방향: 산속 탈출'). 지금은 2단계(밤·손전등 커밋 42, 산 맵 커밋 43)까지 했고 산 맵은 아직 START와 연결 안 됨. 이 문서의 집 지키기·웨이브·상점·동전 설명은 아직 지금 코드 그대로다. 단계마다 바꾸면서 고쳐 쓴다
 - Unity 6000.6.1f1 / URP 17.6, MacBook Air (Apple Silicon) 개발. 칩 내장 GPU이고 팬이 없어 열이 쌓이면 성능이 떨어진다 → 그래픽 설정은 가볍게 유지 (에디터·맥 60fps 상한, SSAO 끔, 그림자 2단계 30m. 웹은 Mobile 품질: 렌더 0.8배, 그림자 1단계)
 - 1인 개발, 바이브코딩으로 진행 중
 
@@ -30,6 +30,23 @@
 - 좀비 눈(Unlit 노랑)은 빛을 안 받아도 보여서 어둠 속 노란 눈이 먼저 보인다. 다만 안개는 받아서 20m쯤이면 눈도 거의 사라짐
 - Play 확인 (빈터 남쪽에서 손전등 앞 좀비): 5m·10m 또렷 · 15m 윤곽 + 눈 · 20m 눈만 희미. 손전등 밖은 거의 검정. 에디터 59.4fps(60 상한). 웹 빌드(앱 내장 브라우저)에서도 손전등·그림자가 보이고 그래픽 오류 없음 (fps·웹은 거리를 늘리기 전 값으로 확인)
 - 지금은 집 지키기 게임 그대로에 밤만 입힌 시험이다 (HUD·웨이브·상점 그대로)
+
+## 산 맵 (`Mountain` 씬, 커밋 43, 2026-12-22)
+- 사용자가 준 사진(이끼 낀 굵고 휜 나무, 고사리, 보라색 꽃, 뿌리 낀 좁은 흙길, 나무 사이 빛줄기)의 느낌을 **밤**으로 옮김. 받은 파일 없이 무늬·식물·지형을 모두 코드로 만든다
+- **시험: `Assets/Scenes/Mountain.unity`를 열고 Play.** 빌드 설정엔 아직 없고 START는 여전히 숲으로 간다 (44에서 연결)
+- **메뉴 Allike → Map → Rebuild Mountain**이 처음부터 다시 만든다 (약 30초). 씬의 `Mountain` 아래가 통째로 새로 생기니 손으로 놓은 것은 그 밖에 둔다. 값을 안 바꾸면 늘 같은 산 (seed 고정)
+  - 코드 `Scripts/Editor/Mountain/`: `MountainLayout`(길 좌표·땅 높이) · `MountainMapBuilder`(지형 칠하기·심기·달빛·굽기) · `MountainPlants`(나무·바위·고사리 모양) · `MountainTextures`(무늬 그리기) · `MountainMaterials` · `MeshBuilder` · `MapNoise`
+- 크기 240×240m. 북쪽(높이 약 45m) `Start`에서 남쪽(약 16m) `Exit`로 내려간다. 본길 약 360m = 권총 들고 쉬지 않고 달리면 약 1분
+  - 갈림길: 서쪽 막다른 길, 서쪽에서 본길로 되돌아오는 길, 북동쪽 막다른 길(다시 올라감), 남동쪽 막다른 길. 자리는 씬 `Mountain/TrailPoints`(Start·Exit·Junction_*·DeadEnd_*) — 표지판·탈출 판정에 쓸 것
+  - 길은 골짜기를 따라가고 길 사이는 능선이라 대부분 45° 넘게 가파르다 (못 올라가지만 낮은 곳은 넘을 수 있음). 맵 가장자리는 비탈
+- 심은 것: 이끼 나무 5종 517 · 가는 나무 3종 1103 · 바위 380 · 쓰러진 나무 46 (모두 줄기·몸통만 충돌, 뿌리·잎은 통과). 고사리·풀·꽃덤불은 Terrain 디테일(인스턴싱, 26m까지, 충돌 없음)
+- 나뭇잎 법선은 일부러 아래를 보게 했다: 빛이 늘 손전등(아래)에서 오기 때문
+- 밤 조명은 숲과 같고 안개(보이는 거리 17m)도 같다. 다른 점: 달 세기 0.22, 주변광 하늘 (0.075, 0.1, 0.145), **손전등 세기 70** (이 씬의 Player에서만 덮어씀, 프리팹은 28). 흙·이끼 색이 어두워 같은 값이면 안 보임
+- 달빛 줄기 `MoonBeams` 71개: 더하기 투명 카드 3장, 카메라 1.5~7m에서 옅어짐 (빛 안에 들어가면 잘린 면이 보이던 것). 실제 조명은 아님
+- UI: 이 씬에서만 웨이브·집·동전·상점 화면을 끄고 `WaveHud`를 뗐다 (UI 프리팹은 그대로)
+- NavMesh: `Scenes/Mountain/NavMesh-Mountain.asset`, Height Mesh 켬 (발 높이가 지형과 0.00m 차이). **나무가 빽빽해 출발→탈출처럼 먼 길은 `CalculatePath`가 도중에 멈춘다(PathPartial)** — 길이 끊긴 게 아니라 한 번에 찾는 양을 넘은 것. 짧게 나누면 이어진다. 좀비를 먼 곳에서 추적시킬 때(47) 주의
+- 웹 확인 (산만 따로 빌드, 앱 내장 브라우저): 에디터와 같게 보이고 오류 없음. 압축 전체 약 28MB. 새 셰이더 조합 때문에 산이 든 첫 웹 빌드는 오래 걸려 MCP가 5분에서 끊긴다 → 빌드는 계속 도니 `Logs/Editor.log`의 `Build Finished`를 기다릴 것
+- Play 확인: 출발→탈출 61초에 한 번도 안 걸림, 60fps. 비탈 36°에서 점프: 제자리 0.68초 · 내리막 0.89초 · 오르막 0.41초
 
 ## 한 판의 흐름 (커밋 41, 2026-12-13 사용자 결정 — 산속 탈출로 바뀔 예정)
 1. 타이틀 화면: START / QUIT (웹에선 QUIT 숨김). 상점·저장은 없다 — **매 판 동전 0, 권총 하나로 시작**
@@ -142,7 +159,7 @@ Assets/
 │   ├── Economy/    Wallet(static, 이번 판 동전), CoinSettings(SO), Coin, CoinDropper(적에 붙음)
 │   ├── Defense/    MineData(SO), LandMine, TurretData(SO), AutoTurret, ExplosionEffect(지뢰 폭발 연출)
 │   ├── Shop/       ShopSettings(SO, 회복·수리·지뢰·포탑 가격), ShopItems(ShopItem과 상품 6종, ShopContext)
-│   ├── Editor/     TestCheatsMenu(Allike → Test → Add 500 Coins, Play 중), WebBuildMenu(Allike → Build → WebGL) (에디터 전용, `Allike.EditorTools`)
+│   ├── Editor/     TestCheatsMenu(Allike → Test → Add 500 Coins, Play 중), WebBuildMenu(Allike → Build → WebGL), Mountain/(산 맵 생성기, Allike → Map → Rebuild Mountain) (에디터 전용, `Allike.EditorTools`)
 │   └── UI/         AmmoHud, WaveHud(웨이브·준비 안내·알림), HealthHud, CoinHud, TitleMenu, BreakShopMenu, ShopItemRow, InventoryHud(지뢰·포탑 수), MessageHud(GameMessage 표시), CursorHintHud(CLICK TO PLAY), HitMarkerHud(조준점 둘레 X 히트마커) (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
 ├── Data/           SO 인스턴스(.asset) — Player/(PlayerStats·발소리·HitFeedbackSettings), Enemy/(Grunt·Runner·Brute, 발소리 FootstepData_* 포함), Skills/(스킬·총·GunCatalog), Economy/(CoinSettings), Stage/(WaveSettings), Defense/(MineData·TurretData), Shop/(ShopSettings)
 ├── Prefabs/        Player, Enemy_Grunt(일반 좀비) + 변형 Enemy_Runner(빠른)·Enemy_Brute(덩치), MainCamera, UI, WaveDirector, House(지킬 집, 아래 '지킬 집'), Coin(루트에 Coin, 자식 Visual = 콜라이더 없는 원기둥 0.3m 동전, 그림자 없음)
@@ -153,7 +170,9 @@ Assets/
 │                   Weapons/VM_SMG·VM_Shotgun·VM_Rifle·VM_Sniper·VM_Pistol: 1인칭 총 모델 (Weapon 레이어, 콜라이더·그림자 없음, 자식 `Muzzle` = 총구 끝). VM_Pistol은 재장전 모션용 `Magazine`(Body·BasePlate, 손잡이 안에 숨음)·`SlideAssembly`(Slide·Sight) + 루트 `ViewModelReloadMotion`. VM_Rifle은 `Magazine`(원래 있던 상자, M_GunMagazine)·`ChargingHandle`(받침틀 뒤쪽 위 AR식 T자 장전 손잡이, 6 × 1 × 2cm, M_GunMagazine) + 루트 `ViewModelReloadMotion`
 │                   Enemy_Grunt·Player 몸은 루트에 메시·콜라이더 없이 자식 Head(구)·Body(상자)·Leg_L/R(상자), 각각 HitZone. 적만 판정 없는 Eye_L/R
 │                   Enemy_Grunt는 Head·Body·Eye_L/R·Arm_L/R(앞으로 뻗은 팔, 판정 없음)가 허리 축 `UpperBody`(루트 -0.15 = 바닥 0.85m, 다리 꼭대기) 아래에 있다 (공격 모션용)
-├── Scenes/         Title(빌드 0번), Forest(빌드 1번, 숲 맵. `Forest/NavMesh-Level.asset`)
+│                   Mountain/: 산 맵 식물·바위 (Rebuild Mountain이 만듦)
+├── Scenes/         Title(빌드 0번), Forest(빌드 1번, 숲 맵. `Forest/NavMesh-Level.asset`), Mountain(산 맵, 빌드엔 아직 없음. `Mountain/` = 지형·NavMesh·길 뿌리 메시)
+├── Textures/Mountain/   산 맵 무늬 PNG (Rebuild Mountain이 만듦, 직접 고치면 덮어씀)
 ├── Settings/       URP 설정 (PC_RPAsset·PC_Renderer = 에디터·맥: SSAO 끔, 그림자 2단계 30m / Mobile_RPAsset = 웹)
 ├── WebGLTemplates/ FullWindow (웹 빌드 페이지)
 ├── Input/          InputSystem_Actions.inputactions
@@ -299,6 +318,7 @@ Assets/
     - 맵 끝: 착지할 NavMesh가 1m(`AirOffMeshTolerance`) 안에 없는 쪽으로는 공중에서도 안 나감 (통나무 위 한가운데는 NavMesh에서 0.65m라 괜찮음)
     - 착지: 발밑에서 2m 안의 가장 가까운 NavMesh 자리로 `agent.Warp` 후 몸을 맞춤. 장애물 바로 옆(NavMesh가 0.3m 깎인 곳)에 내리면 그만큼 살짝 밀려남
     - 공중 동안 에이전트 내부 자리는 뛴 자리에 남는다 (몬스터는 플레이어 transform을 쫓으므로 상관없음)
+  - **비탈 점프** (커밋 43): Terrain이 있는 맵에선 공중에서도 '땅 높이'가 발밑 지형을 따라 바뀐다 (`TrackTerrainBelow`). 전엔 뛴 자리 높이로 착지해서 비탈에 묻히거나 떠 있었다. 걸을 수 있는 비탈(45° 이하)은 공중 충돌에서 무시하고 더 가파르면 벽 (`CastAirBody`). 숲(평평, Terrain 없음)의 통나무 넘기는 그대로 (Play 확인)
   - **공중에선 마찰이 없다**: 키를 떼도 뛴 순간 속도가 그대로 이어지고(달리다 뛰면 5.4m/s로 약 3.7m), 반대 키로도 바로 서지 못한다 (카운터 스트레이핑은 땅에서만). 입력 방향 성분만 `PlayerStats.airAcceleration`(5m/s², 발로란트 수치 미공개라 근사)로 올린다 → 제자리 점프 + W면 착지 때 3.3m/s, 달리다 공중에서 D면 약 33° 꺾임. 속력은 '뛸 때 속력'과 '지금 최고 속도' 중 큰 값을 넘지 않아 공중 좌우 흔들기로 빨라지지 않음 (`PlayerMover.StepAirVelocity`)
   - 착지하면 다시 땅 마찰(감속 42)이 걸린다. 착지 속도 감소 같은 벌칙은 없음
   - 공중에서 죽으면 가장 가까운 NavMesh 자리로 내려놓는다
@@ -441,9 +461,9 @@ Assets/
 ## 다음: 밤 산속 탈출 (2026-12-19~, 위 '새 방향: 산속 탈출')
 | # | 커밋 | 상태 |
 |---|---|---|
-| 42 | feat: 밤 + 손전등 + 짧은 시야 (지금 숲에서 시험: 검은 안개 17m, 달빛, 손전등 그림자, 총 조명) | [ ] 작업 완료, 사용자 Play 확인 대기 |
-| 43 | 산 지형 맵 (Terrain, 능선·계곡·등산로) | [ ] |
-| 44 | 탈출 한 판 흐름 (출발·탈출 지점, 집·웨이브·준비 투표·동전·상점 없애기) | [ ] |
+| 42 | feat: 밤 + 손전등 + 짧은 시야 (지금 숲에서 시험: 검은 안개 17m, 달빛, 손전등 그림자, 총 조명) | [x] |
+| 43 | feat: 밤 산길 맵 (이끼 나무·고사리·보라 꽃·뿌리 낀 흙길·달빛 줄기, 갈림길 4개, 비탈 점프) | [ ] 작업 완료, 사용자 Play 확인 대기 |
+| 44 | 탈출 한 판 흐름 (START → 산 맵, 출발·탈출 지점, 집·웨이브·준비 투표·동전·상점 없애기) | [ ] |
 | 45 | 등산로 표지판 + 시작 나침반 | [ ] |
 | 46 | 길에서 줍는 탄약·구급상자·총 | [ ] |
 | 47 | 산을 돌아다니는 좀비, 총소리·불빛에 모여듦 | [ ] |

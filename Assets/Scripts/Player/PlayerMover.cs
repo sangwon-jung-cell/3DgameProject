@@ -62,10 +62,19 @@ namespace Allike.Player
         /// <summary>통나무 위에서 미끄러져 내려오는 속도 (m/s).</summary>
         private const float RestingSlideSpeed = 1.5f;
 
+        /// <summary>이보다 법선이 위를 보면 걸을 수 있는 비탈 (NavMesh 굽기 경사 45°와 같다: cos 45°).</summary>
+        private const float WalkableSlopeNormalY = 0.7071f;
+
+        /// <summary>공중 충돌 검사가 한 번에 볼 수 있는 수. 넘치면 나머지는 무시된다.</summary>
+        private const int AirHitCapacity = 16;
+
         /// <summary>PlayerStats가 없을 때 쓰는 점프 값 (발로란트 근사와 같은 값).</summary>
         private const float DefaultJumpHeight = 1.15f;
         private const float DefaultJumpAirTime = 0.672f;
         private const float DefaultAirAcceleration = 5f;
+
+        private readonly RaycastHit[] airHits = new RaycastHit[AirHitCapacity];
+        private readonly Collider[] airOverlaps = new Collider[AirHitCapacity];
 
         private NavMeshAgent agent;
         private Health health;
@@ -87,7 +96,10 @@ namespace Allike.Player
         /// <summary>프리팹에 정해진 NavMeshAgent 기준 높이 (몸 기준점이 NavMesh에서 떠 있는 높이, m). 몸 높이 = 땅 + 이 값 + 점프 높이.</summary>
         private float groundBaseOffset;
 
-        /// <summary>뛴 자리의 땅 높이 (NavMesh, m). 공중에선 이 높이를 땅으로 본다 (숲은 평평하다).</summary>
+        /// <summary>
+        /// 공중에서 땅으로 보는 높이 (m). 뛴 자리의 NavMesh 높이로 시작하고,
+        /// 산(Terrain)에선 날아가는 동안 발밑 지형 높이로 계속 바뀐다 (TrackTerrainBelow). 숲은 평평해서 그대로다.
+        /// </summary>
         private float airGroundY;
 
         /// <summary>발이 땅에서 떠 있는 높이 (m). 땅에 있으면 0.</summary>
@@ -242,6 +254,8 @@ namespace Allike.Player
                 return;
             }
 
+            TrackTerrainBelow();
+
             float gravity = JumpGravity;
             float nextHeight = heightAboveGround + verticalVelocity * deltaTime - 0.5f * gravity * deltaTime * deltaTime;
             float nextVelocity = verticalVelocity - gravity * deltaTime;
@@ -266,6 +280,27 @@ namespace Allike.Player
             heightAboveGround = nextHeight;
             verticalVelocity = nextVelocity;
             PlaceAirborneBody();
+        }
+
+        /// <summary>
+        /// 비탈: 발의 실제 높이는 그대로 두고 '땅'만 지금 발밑의 지형 높이로 바꾼다.
+        /// 그래야 내리막으로 뛰면 더 오래 떨어지고, 오르막으로 뛰면 더 일찍 땅에 닿는다. 지형이 없는 맵에선 아무것도 안 한다.
+        /// </summary>
+        private void TrackTerrainBelow()
+        {
+            Vector3 position = transform.position;
+            float feetY = airGroundY + heightAboveGround;
+
+            foreach (Terrain terrain in Terrain.activeTerrains)
+            {
+                Vector3 local = position - terrain.transform.position;
+                Vector3 size = terrain.terrainData.size;
+                if (local.x < 0f || local.z < 0f || local.x > size.x || local.z > size.z) { continue; }
+
+                airGroundY = terrain.SampleHeight(position) + terrain.transform.position.y;
+                heightAboveGround = feetY - airGroundY;
+                return;
+            }
         }
 
         /// <summary>
@@ -330,7 +365,14 @@ namespace Allike.Player
             if (airObstacleMask.value == 0) { return false; }
 
             GetAirCapsule(transform.position, height, out Vector3 bottom, out Vector3 top);
-            return Physics.CheckCapsule(bottom, top, agent.radius - AirSkin, airObstacleMask, QueryTriggerInteraction.Ignore);
+            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, agent.radius - AirSkin, airOverlaps, airObstacleMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                // 지형은 땅 높이(TrackTerrainBelow)로 따로 다룬다. 여기서 막으면 비탈에 걸려 공중에 선다.
+                if (!(airOverlaps[i] is TerrainCollider)) { return true; }
+            }
+
+            return false;
         }
 
         /// <summary>공중 몸 캡슐의 아래·위 구 중심. 발바닥은 AirSkin만큼 띄워 땅에 걸리지 않게 한다. 키는 에이전트 높이(2m).</summary>
@@ -485,8 +527,7 @@ namespace Allike.Player
             GetAirCapsule(transform.position, heightAboveGround, out Vector3 bottom, out Vector3 top);
 
             Vector3 moved = displacement;
-            if (mask != 0 && Physics.CapsuleCast(bottom, top, radius, direction, out RaycastHit hit,
-                    distance + AirSkin, mask, QueryTriggerInteraction.Ignore))
+            if (mask != 0 && CastAirBody(bottom, top, direction, distance + AirSkin, mask, out RaycastHit hit))
             {
                 moved = direction * Mathf.Max(0f, hit.distance - AirSkin);
 
@@ -497,8 +538,7 @@ namespace Allike.Player
                     Vector3 slide = Vector3.ProjectOnPlane(displacement - moved, normal.normalized);
                     float slideDistance = slide.magnitude;
                     if (slideDistance > Mathf.Epsilon
-                        && !Physics.CapsuleCast(bottom + moved, top + moved, radius, slide / slideDistance, out _,
-                            slideDistance + AirSkin, mask, QueryTriggerInteraction.Ignore))
+                        && !CastAirBody(bottom + moved, top + moved, slide / slideDistance, slideDistance + AirSkin, mask, out _))
                     {
                         moved += slide;
                     }
@@ -510,6 +550,30 @@ namespace Allike.Player
             if (!NavMesh.SamplePosition(landing, out _, AirOffMeshTolerance, NavMesh.AllAreas)) { return Vector3.zero; }
 
             return moved;
+        }
+
+        /// <summary>
+        /// 공중 몸 캡슐을 밀어 가장 먼저 닿는 것을 찾는다. 걸어 올라갈 수 있는 비탈은 지나친다
+        /// (땅 높이가 따로 따라가므로, 막으면 오르막으로 뛸 때 제자리에 선다). 절벽처럼 가파른 지형은 벽으로 본다.
+        /// </summary>
+        private bool CastAirBody(Vector3 bottom, Vector3 top, Vector3 direction, float distance, int mask, out RaycastHit nearest)
+        {
+            nearest = default;
+            bool found = false;
+            int count = Physics.CapsuleCastNonAlloc(bottom, top, agent.radius, direction, airHits, distance, mask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = airHits[i];
+
+                // 거리 0 = 이미 겹쳐 있는 것. 막으면 공중에 갇히므로 무시한다.
+                if (hit.distance <= 0f || (found && hit.distance >= nearest.distance)) { continue; }
+                if (hit.collider is TerrainCollider && hit.normal.y >= WalkableSlopeNormalY) { continue; }
+
+                nearest = hit;
+                found = true;
+            }
+
+            return found;
         }
 
         /// <summary>WASD 입력을 몸 기준 월드 방향으로 바꾼다. W는 몸의 정면이다.</summary>
