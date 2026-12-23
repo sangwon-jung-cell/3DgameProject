@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2abda157a9a3d404a8f5e74b3baa22d0, type: 3}
+  m_Name: EnemyVoice_Grunt
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Audio.EnemyVoiceData
+  idle:
+  - {fileID: 8300000, guid: 8a40f4f18533e42518b3aca0c6d017f6, type: 3}
+  - {fileID: 8300000, guid: e9eaa482bee2d4442af20f06234cb4c2, type: 3}
+  - {fileID: 8300000, guid: 26d45233d4d1b4f6a83f80cfdbcdc986, type: 3}
+  - {fileID: 8300000, guid: 73f68fdffafd246879b7494499d33981, type: 3}
+  alert:
+  - {fileID: 8300000, guid: 6df08bac74448474fa32bd991a46459c, type: 3}
+  - {fileID: 8300000, guid: ea736254763fd429a959942a686a9e77, type: 3}
+  - {fileID: 8300000, guid: fffb9f04e43854af3a04453fed0ddbe3, type: 3}
+  attack:
+  - {fileID: 8300000, guid: d0e937d390fca4539ab986af7e8fd7c7, type: 3}
+  - {fileID: 8300000, guid: bdbf70a3f45dc4212b8a9a41adb7f8e2, type: 3}
+  - {fileID: 8300000, guid: 3ae9262727af243e595248a3d21c11e2, type: 3}
+  death:
+  - {fileID: 8300000, guid: 4bc0081c71d15498e98fad377dfc217e, type: 3}
+  - {fileID: 8300000, guid: d842c81fdb3844ddc90d6c0e73cf4eb4, type: 3}
+  - {fileID: 8300000, guid: deddec5b3b7fe4b3e838e989cb057262, type: 3}
+  pitch: 1
+  pitchVariation: 0.08
+  volume: 0.8
+  idleInterval: {x: 5, y: 13}
+  minDistance: 2.5
+  maxDistance: 32

@@ -13,10 +13,13 @@ MonoBehaviour:
   m_Name: Skill_Swing
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Combat.SkillData
   displayName: "\uD718\uB450\uB974\uAE30"
-  damage: 15
-  radius: 3
-  maxTargets: 16
-  cooldown: 0.6
+  damage: 40
+  radius: 2.6
+  arcAngle: 110
+  slow: 0.7
+  slowDuration: 1.1
+  maxTargets: 3
+  cooldown: 0.75
   targetMask:
     serializedVersion: 2
     m_Bits: 256

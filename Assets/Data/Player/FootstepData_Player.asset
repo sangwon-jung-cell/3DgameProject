@@ -28,6 +28,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 389216b1b1d4b4bb083d670c093ae152, type: 3}
   landVolume: 0.55
   landPitch: 0.85
+  stepNoiseRadius: 9
+  landNoiseRadius: 10
   volume: 0.35
   volumeVariation: 0.15
   pitch: 1

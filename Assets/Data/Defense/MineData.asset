@@ -12,15 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 29eed6c2e659241dea32111a95508683, type: 3}
   m_Name: MineData
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Defense.MineData
-  maxCarried: 10
+  maxCarried: 6
   maxActive: 15
   minSpacing: 1.2
   armDelay: 1
-  triggerRadius: 1
+  triggerRadius: 1.6
   fuseDelay: 0.2
   blastRadius: 4.5
   maxDamage: 400
   minDamage: 100
+  noiseRadius: 50
   damageMask:
     serializedVersion: 2
     m_Bits: 256

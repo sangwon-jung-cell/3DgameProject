@@ -17,9 +17,7 @@ MonoBehaviour:
   slot: 0
   viewModelPrefab: {fileID: 1814628339227923426, guid: 26ea3439c67a1481cab28b9bf6132418, type: 3}
   equipDuration: 0.9
-  price: 90
   ammoPackSize: 8
-  ammoPackPrice: 10
   maxReserveAmmo: 40
   damage: 18
   headDamage: 36
@@ -35,6 +33,7 @@ MonoBehaviour:
   zoomFieldOfView: 0
   zoomLookSensitivity: 0.35
   unzoomedExtraSpread: 0
+  noiseRadius: 48
   hitMask:
     serializedVersion: 2
     m_Bits: 257
@@ -72,9 +71,15 @@ MonoBehaviour:
   firePitchVariation: 0.03
   reloadSounds:
   - clip: {fileID: 8300000, guid: d99d971ec0a16cb40a74f53191fb704b, type: 3}
-    at: 0.1
+    at: 0.06
   - clip: {fileID: 8300000, guid: 1e33cfc113bf1b945b17141369ca7953, type: 3}
-    at: 0.4
+    at: 0.225
+  - clip: {fileID: 8300000, guid: 1e33cfc113bf1b945b17141369ca7953, type: 3}
+    at: 0.355
+  - clip: {fileID: 8300000, guid: 1e33cfc113bf1b945b17141369ca7953, type: 3}
+    at: 0.485
+  - clip: {fileID: 8300000, guid: 1e33cfc113bf1b945b17141369ca7953, type: 3}
+    at: 0.615
   - clip: {fileID: 8300000, guid: b36593ecec3d81d4a959516b91c8f25e, type: 3}
     at: 0.74
   - clip: {fileID: 8300000, guid: a9ba81f40042d9a459cc55ed3001caa1, type: 3}

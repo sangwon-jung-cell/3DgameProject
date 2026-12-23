@@ -26,7 +26,9 @@ MonoBehaviour:
     m_Bits: 513
   loseTargetRange: 22
   attackRange: 2
-  shootRange: 10
-  fireRange: 12
   repathInterval: 0.2
-  despawnDelay: 0.4
+  investigateSpeed: 2.4
+  investigateLookTime: 4
+  lightNoticeTime: 0.9
+  loseSightTime: 6
+  despawnDelay: 7

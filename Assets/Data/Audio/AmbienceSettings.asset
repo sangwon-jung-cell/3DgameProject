@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 709f31230b5914a0390026909656a578, type: 3}
+  m_Name: AmbienceSettings
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Audio.AmbienceSettings
+  night: {fileID: 8300000, guid: 8389150e3bf4f46dfa5c6e67ad66f9b8, type: 3}
+  nightVolume: 0.4
+  distant:
+  - {fileID: 8300000, guid: 25199ea0f10b74fd3b1d9d76baa52c8c, type: 3}
+  - {fileID: 8300000, guid: daeaca31ac2334986a3935ac53f5bdc6, type: 3}
+  - {fileID: 8300000, guid: b79a2f921cb00411b9fdb5cf0a1d1df2, type: 3}
+  - {fileID: 8300000, guid: 799dc0fe766254a05aa8923e3f1cf745, type: 3}
+  distantVolume: 0.35
+  distantInterval: {x: 14, y: 38}
+  chase: {fileID: 8300000, guid: fbfdcc1b58a5b4ce1b10f37dfa444e78, type: 3}
+  chaseVolume: 0.5
+  chaseFade: {x: 0.9, y: 5}
+  heartbeat: {fileID: 8300000, guid: 2222c7be49ae34c37b46c08505cdc52d, type: 3}
+  heartbeatVolume: 0.75
+  heartbeatBelow: 0.4

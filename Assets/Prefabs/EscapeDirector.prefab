@@ -10,6 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4672661263933224077}
   - component: {fileID: 1680083079716108927}
+  - component: {fileID: 7497808021395846556}
+  - component: {fileID: 6142683895450550291}
   m_Layer: 0
   m_Name: EscapeDirector
   m_TagString: Untagged
@@ -45,3 +47,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Stage.EscapeDirector
   settings: {fileID: 11400000, guid: 4ba0a53d81734467c89082aef123a443, type: 2}
+--- !u!114 &7497808021395846556
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 758473670294449552}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5547848b86c14f54aa201f544120a96, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Loot.LootPlacer
+  settings: {fileID: 11400000, guid: 1170b059e19774be3bb58ebe806d2305, type: 2}
+--- !u!114 &6142683895450550291
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 758473670294449552}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef8e4f4a67f6d49ffbfa7c4327135902, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Audio.NightAmbience
+  settings: {fileID: 11400000, guid: 66f067272385e46d79bc721558b54fb1, type: 2}

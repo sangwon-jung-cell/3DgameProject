@@ -17,9 +17,7 @@ MonoBehaviour:
   slot: 1
   viewModelPrefab: {fileID: 8815599169286305105, guid: 6dd75a206a38a4d8f84731f1591590ed, type: 3}
   equipDuration: 0.75
-  price: 0
   ammoPackSize: 12
-  ammoPackPrice: 5
   maxReserveAmmo: 60
   damage: 26
   headDamage: 78
@@ -35,6 +33,7 @@ MonoBehaviour:
   zoomFieldOfView: 0
   zoomLookSensitivity: 0.35
   unzoomedExtraSpread: 0
+  noiseRadius: 32
   hitMask:
     serializedVersion: 2
     m_Bits: 257

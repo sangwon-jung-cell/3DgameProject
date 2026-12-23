@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf2cf505d16334e60a913c1602a74ba3, type: 3}
+  m_Name: LootSettings
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Loot.LootSettings
+  trail:
+  - prefab: {fileID: 7000104152606537122, guid: 39874d877d0984dd3989fffa3b6bd83b, type: 3}
+    count: 8
+  - prefab: {fileID: 5998959847316682245, guid: a26594e11a2d3418fa3c42aac58b2c7c, type: 3}
+    count: 3
+  - prefab: {fileID: 490762481861561815, guid: d123348b05b6d4856ad2ef6498c1a0f7, type: 3}
+    count: 2
+  trailSpacing: 38
+  weaponPrefab: {fileID: 8392460966818821273, guid: 7008efe2dcca044e7b5ad2fef131b26b, type: 3}
+  weapons:
+  - {fileID: 11400000, guid: 33ac16b1a5a5543119495459d388782f, type: 2}
+  - {fileID: 11400000, guid: 55ced9701ca57437fbe66f8a29d6dd30, type: 2}
+  - {fileID: 11400000, guid: eae2724ce7bd64d84ae513e91056e8e4, type: 2}
+  - {fileID: 11400000, guid: b29066b8cbfd644b588e257b79884ee3, type: 2}
+  areaExtras:
+  - prefab: {fileID: 7000104152606537122, guid: 39874d877d0984dd3989fffa3b6bd83b, type: 3}
+    count: 1
+  - prefab: {fileID: 5998959847316682245, guid: a26594e11a2d3418fa3c42aac58b2c7c, type: 3}
+    count: 1
+  - prefab: {fileID: 490762481861561815, guid: d123348b05b6d4856ad2ef6498c1a0f7, type: 3}
+    count: 1
