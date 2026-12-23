@@ -1,12 +1,11 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
 
 namespace Allike.Player
 {
     /// <summary>
-    /// 1인칭 화면을 위한 플레이어 쪽 준비: 마우스 커서를 잠그고, 카메라를 가리는 내 몸을 숨긴다 (그림자는 남김).
+    /// 1인칭 화면을 위한 플레이어 쪽 준비: 마우스 커서를 잠그고, 카메라를 가리는 내 몸을 숨긴다 (그림자까지).
     /// 커서도 여기서만 다룬다:
     /// - 일시정지·결과 화면이 열리면(SetUiOpen) 커서를 풀고 게임 조작을 막는다
     /// - 화면이 없는데 커서가 풀려 있으면(다른 창에 다녀온 경우 등) 게임 조작을 막고, 클릭하면 다시 잠근다 (OnCursorFreeChanged → "CLICK TO PLAY")
@@ -15,7 +14,7 @@ namespace Allike.Player
     [DisallowMultipleComponent]
     public class PlayerFirstPersonView : MonoBehaviour
     {
-        [Tooltip("숨길 몸 렌더러 (그림자만 남긴다). 비우면 이 오브젝트 자신의 Renderer. 자식 예광선·손에 든 총은 넣지 않는다")]
+        [Tooltip("숨길 몸 렌더러 (그림자도 같이 사라진다). 비우면 이 오브젝트 자신의 Renderer. 자식 예광선·손에 든 총은 넣지 않는다")]
         [SerializeField] private Renderer[] bodyRenderers;
 
         [Tooltip("비워두면 같은 오브젝트의 PlayerInputReader. 커서가 풀려 있는 동안 게임 조작을 막는다")]
@@ -109,6 +108,9 @@ namespace Allike.Player
             Cursor.visible = !locked;
         }
 
+        /// <summary>
+        /// 그림자만 남기지 않는다: 그림자를 만드는 빛이 내 손전등뿐이라, 발밑을 비추면 다리 그림자가 검은 네모 두 개로 보인다.
+        /// </summary>
         private void SetBodyVisible(bool visible)
         {
             if (bodyRenderers == null) { return; }
@@ -116,7 +118,7 @@ namespace Allike.Player
             foreach (Renderer body in bodyRenderers)
             {
                 if (body == null) { continue; }
-                body.shadowCastingMode = visible ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
+                body.enabled = visible;
             }
         }
     }
