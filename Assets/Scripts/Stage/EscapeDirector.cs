@@ -1,20 +1,18 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using Allike.Core;
 using Allike.Enemy;
 using Allike.Player;
 using UnityEngine;
 using UnityEngine.AI;
-using UnityEngine.SceneManagement;
 
 namespace Allike.Stage
 {
     /// <summary>
     /// 산속 탈출 한 판의 진행을 맡는다. 산 씬에 하나 둔다 (씬을 넘어 살아남는 싱글톤이 아니다).
     /// - 시작하면 길 여기저기에 좀비를 놓는다 (판마다 자리가 다르다). 좀비는 돌아다니다 플레이어를 보거나 맞으면 쫓아온다
-    /// - 플레이어가 탈출 지점(TrailMap.Exit)에 닿으면 탈출 성공, 죽으면 실패. 둘 다 잠시 뒤 타이틀로
-    /// 규칙 숫자는 EscapeSettings, 자리는 TrailMap과 ZombieSpotPicker가 정한다.
+    /// - 플레이어가 탈출 지점(TrailMap.Exit)에 닿으면 탈출 성공, 죽으면 실패. 그 뒤는 결과 화면(ResultMenu)이 맡는다
+    /// 규칙 숫자는 EscapeSettings, 자리는 TrailMap과 SpotPicker가 정한다.
     /// </summary>
     [DisallowMultipleComponent]
     public class EscapeDirector : MonoBehaviour
@@ -37,9 +35,9 @@ namespace Allike.Stage
         {
             /// <summary>길을 찾는 중.</summary>
             Playing,
-            /// <summary>탈출했다. 곧 타이틀로.</summary>
+            /// <summary>탈출했다.</summary>
             Escaped,
-            /// <summary>죽었다. 곧 타이틀로.</summary>
+            /// <summary>죽었다.</summary>
             Dead,
         }
 
@@ -50,6 +48,9 @@ namespace Allike.Stage
 
         /// <summary>이번 판에 잡은 좀비 수.</summary>
         public int TotalKills { get; private set; }
+
+        /// <summary>탈출 지점까지 남은 직선 거리 (m, 수평).</summary>
+        public float DistanceToExit { get; private set; }
 
         /// <summary>탈출 지점에 닿았다.</summary>
         public event Action OnEscaped;
@@ -95,29 +96,45 @@ namespace Allike.Stage
 
             Vector3 toExit = map.Exit.position - playerHealth.transform.position;
             toExit.y = 0f;
-            if (toExit.sqrMagnitude <= settings.ExitRadius * settings.ExitRadius) { HandleEscaped(); }
+            DistanceToExit = toExit.magnitude;
+            if (DistanceToExit <= settings.ExitRadius) { HandleEscaped(); }
         }
 
         private void PlaceZombies()
         {
             zombieContainer = new GameObject(ZombieContainerName).transform;
 
+            // 좀비가 모이는 곳(옛길·볼거리)과 길에 따로 놓는다 → 들르면 위험하지만 얻는 것도 많다.
+            int number = 0;
+            int placed = PlaceGroup(settings.DenZombies, map.DenSpots, settings.DenSpacing, ref number);
+            placed += PlaceGroup(settings.Zombies, map.ZombieSpots, settings.ZombieSpacing, ref number);
+            Debug.Log($"[{nameof(EscapeDirector)}] 좀비 {placed} / {number}마리 배치", this);
+        }
+
+        private int PlaceGroup(IReadOnlyList<ZombieGroup> groups, IReadOnlyList<Vector3> candidates, float spacing, ref int number)
+        {
             var queue = new List<EnemyBrain>();
-            foreach (ZombieGroup group in settings.Zombies)
+            foreach (ZombieGroup group in groups)
             {
                 for (int i = 0; i < group.count && group.prefab != null; i++) { queue.Add(group.prefab); }
             }
 
-            List<Vector3> spots = ZombieSpotPicker.Pick(map.ZombieSpots, queue.Count, playerHealth.transform.position,
-                settings.SafeStartRadius, settings.ZombieSpacing);
-
-            int placed = 0;
-            for (int i = 0; i < spots.Count; i++)
+            // 자리가 모자라면 목록 앞쪽만 놓이므로 종류를 섞어 둔다.
+            for (int i = queue.Count - 1; i > 0; i--)
             {
-                if (TryPlaceZombie(queue[i], spots[i], i + 1)) { placed++; }
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (queue[i], queue[j]) = (queue[j], queue[i]);
             }
 
-            Debug.Log($"[{nameof(EscapeDirector)}] 좀비 {placed} / {queue.Count}마리 배치", this);
+            List<Vector3> spots = SpotPicker.Pick(candidates, queue.Count, playerHealth.transform.position, settings.SafeStartRadius, spacing);
+            int placed = 0;
+            for (int i = 0; i < queue.Count; i++)
+            {
+                number++;
+                if (i < spots.Count && TryPlaceZombie(queue[i], spots[i], number)) { placed++; }
+            }
+
+            return placed;
         }
 
         private bool TryPlaceZombie(EnemyBrain prefab, Vector3 spot, int number)
@@ -150,7 +167,6 @@ namespace Allike.Stage
 
             Debug.Log($"[{nameof(EscapeDirector)}] 탈출 — {ElapsedTime:F0}초, {TotalKills}마리 처치", this);
             OnEscaped?.Invoke();
-            StartCoroutine(ReturnToTitleAfter(settings.EscapeReturnDelay));
         }
 
         private void HandlePlayerDied()
@@ -160,13 +176,6 @@ namespace Allike.Stage
             CurrentPhase = Phase.Dead;
             Debug.Log($"[{nameof(EscapeDirector)}] 사망 — {ElapsedTime:F0}초, {TotalKills}마리 처치", this);
             OnPlayerDied?.Invoke();
-            StartCoroutine(ReturnToTitleAfter(settings.DeathReturnDelay));
-        }
-
-        private IEnumerator ReturnToTitleAfter(float delay)
-        {
-            yield return new WaitForSeconds(delay);
-            SceneManager.LoadScene(StageOrder.TitleBuildIndex);
         }
     }
 }

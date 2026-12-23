@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Allike.UI
 {
     /// <summary>
-    /// 들고 있는 지뢰·포탑 수와 놓는 키를 보여준다 (예: "[G] MINE x2   [T] TURRET x1"). 둘 다 없으면 숨긴다.
+    /// 들고 있는 지뢰 수와 놓는 키를 보여준다 (예: "[G] MINE x2   [T] TURRET x1"). 둘 다 없으면 숨긴다.
     /// PlayerDeployer.OnInventoryChanged에만 반응한다.
     /// </summary>
     [DisallowMultipleComponent]
@@ -48,13 +48,8 @@ namespace Allike.UI
             if (deployer == null) { return; }
 
             int mines = deployer.MinesCarried;
-            int turrets = deployer.TurretsCarried;
-            label.enabled = mines > 0 || turrets > 0;
-
-            string text = string.Empty;
-            if (mines > 0) { text += $"[G] MINE x{mines}"; }
-            if (turrets > 0) { text += (text.Length > 0 ? "     " : string.Empty) + $"[T] TURRET x{turrets}"; }
-            label.text = text;
+            label.enabled = mines > 0;
+            label.text = $"[G] MINE x{mines}";
         }
     }
 }

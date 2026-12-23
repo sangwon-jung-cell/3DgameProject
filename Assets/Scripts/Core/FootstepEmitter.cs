@@ -8,7 +8,6 @@ namespace Allike.Core
     /// - 걸은 거리로 걸음 시점을 정한다 (FootstepCadence): 빠를수록 자주, 멈추면 조용
     /// - 최고 속도에 비해 느리면(플레이어의 걷기) 소리를 내지 않는다
     /// - 공중에서 땅에 닿으면 착지 소리 (설정에 있을 때만)
-    /// - 발이 FootstepSurfaceArea(집 안 나무 마루 등) 안이면 그 바닥 소리를 쓴다
     /// 소리는 발 높이에 만든 AudioSource 2개로 번갈아 낸다 (빠른 걸음이 앞 소리를 끊지 않게).
     /// </summary>
     [DisallowMultipleComponent]
@@ -62,15 +61,21 @@ namespace Allike.Core
             bool audible = motion.NormalizedSpeed >= data.MinNormalizedSpeed;
             FootstepEvent step = cadence.Tick(motion.IsGrounded, motion.GroundSpeed, audible, data.StrideLength, Time.deltaTime);
 
-            if (step == FootstepEvent.Step) { PlayStep(); }
-            else if (step == FootstepEvent.Land) { PlayLanding(); }
+            if (step == FootstepEvent.Step)
+            {
+                PlayStep();
+                NoiseBus.Emit(transform.position, data.StepNoiseRadius);
+            }
+            else if (step == FootstepEvent.Land)
+            {
+                PlayLanding();
+                NoiseBus.Emit(transform.position, data.LandNoiseRadius);
+            }
         }
 
         private void PlayStep()
         {
-            FootstepSurfaceArea area = FootstepSurfaceArea.Find(transform.position);
-            if (area != null) { Play(area.StepSounds, data.Volume * area.VolumeScale, 1f); }
-            else { Play(data.StepSounds, data.Volume, 1f); }
+            Play(data.StepSounds, data.Volume, 1f);
         }
 
         private void PlayLanding()

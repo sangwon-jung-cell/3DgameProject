@@ -109,9 +109,10 @@ namespace Allike.Defense
                 Vector3 offset = health.transform.position - transform.position;
                 offset.y = 0f;
                 float damage = data.GetDamage(offset.magnitude);
-                if (damage > 0f) { health.TakeDamage(new DamageInfo(damage, BodyPart.Body, DamageKind.Explosion)); }
+                if (damage > 0f) { health.TakeDamage(new DamageInfo(damage, BodyPart.Body, DamageKind.Explosion, transform.position)); }
             }
 
+            NoiseBus.Emit(transform.position, data.NoiseRadius);
             if (data.ExplosionPrefab != null)
             {
                 ExplosionEffect effect = Instantiate(data.ExplosionPrefab, transform.position, Quaternion.identity);

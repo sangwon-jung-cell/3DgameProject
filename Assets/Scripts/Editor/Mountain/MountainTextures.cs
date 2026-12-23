@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -121,6 +122,7 @@ namespace Allike.EditorTools.Mountain
             Fern();
             GrassTuft();
             MoonBeam();
+            Planks();
             AssetDatabase.Refresh();
         }
 
@@ -161,6 +163,102 @@ namespace Allike.EditorTools.Mountain
             }
 
             Save(canvas, "T_BarkMoss", 5f, false, 1.65f);
+        }
+
+        /// <summary>낡은 판자. 나뭇결은 가로(u)를 따라가고 세로로 판자 네 장이 나뉜다.</summary>
+        private static void Planks()
+        {
+            const int Size = 512, Boards = 4;
+            var canvas = new Canvas(Size, Size, Color.black, true);
+            for (int y = 0; y < Size; y++)
+            {
+                for (int x = 0; x < Size; x++)
+                {
+                    float u = x / (float)Size, v = y / (float)Size;
+                    int board = (int)(v * Boards);
+                    float inside = v * Boards - board, gap = MapNoise.Smooth(0f, 0.045f, Mathf.Min(inside, 1f - inside));
+                    float grain = MapNoise.TileFbm(u, v, 4, 70, 4, 301 + board) * 0.5f + 0.5f;
+                    float stain = MapNoise.TileFbm(u, v, 3, 5, 4, 331) * 0.5f + 0.5f;
+                    Color wood = Color.Lerp(new Color(0.11f, 0.085f, 0.062f), new Color(0.36f, 0.29f, 0.21f), grain * 0.75f + stain * 0.25f);
+                    wood *= 0.8f + 0.35f * Mathf.Abs(Mathf.Sin(board * 2.3f + 0.7f));
+                    float moss = MapNoise.Smooth(0.18f, 0.42f, MapNoise.TileFbm(u, v, 5, 5, 4, 361));
+                    wood = Color.Lerp(wood, new Color(0.15f, 0.18f, 0.06f), moss * 0.55f);
+
+                    int index = y * Size + x;
+                    canvas.Colors[index] = wood * Mathf.Lerp(0.2f, 1f, gap);
+                    canvas.Heights[index] = gap * (0.7f + grain * 0.3f);
+                }
+            }
+
+            Save(canvas, "T_Planks", 3f, false, 1.3f);
+        }
+
+        /// <summary>출발점 지도판의 그림: 길·이름난 곳·출구·지금 있는 곳. 길 모양이 바뀌면 다시 그려진다.</summary>
+        public static void TrailMapBoard(MountainLayout layout)
+        {
+            const int Width = 768, Height = 768, Margin = 54;
+            var canvas = new Canvas(Width, Height, Color.black, false);
+            float scale = (Width - Margin * 2f) / MountainLayout.Size;
+            Vector2 Pixel(Vector2 world) => new Vector2(Margin + world.x * scale, Margin + world.y * scale);
+            var ink = new Color(0.16f, 0.1f, 0.06f);
+
+            for (int y = 0; y < Height; y++)
+            {
+                for (int x = 0; x < Width; x++)
+                {
+                    float u = x / (float)Width, v = y / (float)Height;
+                    float stain = MapNoise.TileFbm(u, v, 5, 5, 5, 401) * 0.5f + 0.5f;
+                    Color paper = Color.Lerp(new Color(0.5f, 0.42f, 0.28f), new Color(0.78f, 0.71f, 0.53f), stain);
+
+                    // 등고선: 높이 6m마다 옅은 줄.
+                    float wx = (x - Margin) / scale, wz = (y - Margin) / scale;
+                    if (wx > 0f && wz > 0f && wx < MountainLayout.Size && wz < MountainLayout.Size)
+                    {
+                        float level = MountainLayout.MacroHeightAt(wx, wz) / 4f;
+                        if (Mathf.Abs(level - Mathf.Round(level)) < 0.045f) { paper = Color.Lerp(paper, new Color(0.45f, 0.35f, 0.2f), 0.45f); }
+                    }
+
+                    bool frame = Mathf.Min(Mathf.Min(x, Width - 1 - x), Mathf.Min(y, Height - 1 - y)) is int edge && edge > 14 && edge < 20;
+                    canvas.Colors[y * Width + x] = frame ? ink : paper;
+                }
+            }
+
+            void Line(Vector2 from, Vector2 to, float radius, Color color) => canvas.Stem(from, to, 0f, radius, radius, color);
+            void Text(string text, Vector2 center, float height, Color color, float weight)
+            {
+                foreach ((Vector2 a, Vector2 b) in StrokeFont.Lines(text, height)) { Line(center + a, center + b, weight, color); }
+            }
+
+            for (int t = 0; t < layout.Trails.Count; t++)
+            {
+                List<Vector2> points = layout.Trails[t].Points;
+                for (int i = 0; i < points.Count - 1; i++)
+                {
+                    // 옛길은 점선.
+                    if (t == MountainLayout.OldTrailIndex && i / 5 % 2 == 1) { continue; }
+                    Line(Pixel(points[i]), Pixel(points[i + 1]), t == 0 ? 4.6f : 3f, ink);
+                }
+            }
+
+            var red = new Color(0.62f, 0.1f, 0.06f);
+            Vector2 here = Pixel(MountainLayout.Start), exit = Pixel(MountainLayout.Exit);
+            canvas.Leaf(here.x, here.y, 13f, 13f, 0f, red, 0f);
+            Text("YOU ARE HERE", here + new Vector2(0f, 30f), 20f, red, 1.7f);
+            Line(exit + new Vector2(-12f, -12f), exit + new Vector2(12f, 12f), 3.4f, red);
+            Line(exit + new Vector2(-12f, 12f), exit + new Vector2(12f, -12f), 3.4f, red);
+            Text("EXIT", exit + new Vector2(-62f, 6f), 28f, red, 2.6f);
+            Text("CAMPSITE", Pixel(MountainLayout.Camp) + new Vector2(66f, -6f), 19f, ink, 1.7f);
+            Text("LOOKOUT", Pixel(MountainLayout.Lookout) + new Vector2(22f, 26f), 19f, ink, 1.7f);
+            Text("RANGER HUT", Pixel(MountainLayout.Hut) + new Vector2(-24f, -26f), 19f, ink, 1.7f);
+            Text("CAIRNS", Pixel(MountainLayout.Cairns) + new Vector2(66f, -2f), 19f, ink, 1.7f);
+            Text("N", new Vector2(Width - 62f, 170f), 30f, ink, 2.6f);
+            Line(new Vector2(Width - 62f, 90f), new Vector2(Width - 62f, 142f), 2.4f, ink);
+            Line(new Vector2(Width - 62f, 142f), new Vector2(Width - 74f, 124f), 2.4f, ink);
+            Line(new Vector2(Width - 62f, 142f), new Vector2(Width - 50f, 124f), 2.4f, ink);
+
+            Directory.CreateDirectory(Folder);
+            WritePng(canvas.Colors, Width, Height, "T_TrailMap");
+            Import("T_TrailMap", false, false, false);
         }
 
         /// <summary>이끼 낀 바위. graded면 가로(u)가 0 = 아랫면(맨 바위), 1 = 윗면(이끼), 아니면 고르게 섞인 바닥용.</summary>

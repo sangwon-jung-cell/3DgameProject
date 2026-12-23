@@ -21,8 +21,8 @@ namespace Allike.EditorTools.Mountain
         private const int Seed = 20261222;
 
         private const int HeightResolution = 513;
-        private const int SplatResolution = 512;
-        private const int DetailResolution = 480;
+        private const int SplatResolution = 1024;
+        private const int DetailResolution = 688;
         private const int DetailPatch = 16;
 
         /// <summary>고사리·풀이 보이는 거리 (m). 안개로 17m에서 90%가 가려지므로 그보다 조금 멀게.</summary>
@@ -55,6 +55,7 @@ namespace Allike.EditorTools.Mountain
             MountainTextures.BuildAll();
             MountainMaterials.BuildAll();
             MountainPlants.BuildAll();
+            MountainStructures.BuildAll(new MountainLayout());
         }
 
         /// <summary>2단계: 산 씬을 열어 지형·나무·달빛·출구·좀비 자리를 놓는다. 플레이어·카메라·UI·진행 담당은 씬에 있는 것을 그대로 쓴다.</summary>
@@ -78,7 +79,9 @@ namespace Allike.EditorTools.Mountain
             PlaceMoonBeams(layout, terrain, root.transform);
             PlaceMarkers(terrain, root.transform);
             PlaceExitGate(layout, terrain, root.transform);
-            SetUpTrailMap(layout, terrain, root);
+            MountainStructures.PlaceSigns(layout, (x, z) => GroundHeight(terrain, x, z), root.transform);
+            List<Allike.Stage.LootArea> areas = MountainStructures.PlaceLandmarks(layout, (x, z) => GroundHeight(terrain, x, z), root.transform);
+            SetUpTrailMap(layout, terrain, root, areas);
             PlacePlayer(layout, terrain);
             SetNightLight();
 
@@ -252,14 +255,14 @@ namespace Allike.EditorTools.Mountain
             Transform rockParent = Group(parent, "Rocks"), logParent = Group(parent, "Logs");
 
             // 길가부터 심는다: 사진처럼 굵은 나무가 길 양옆에 바짝 서게.
-            Scatter(random, 9000, (x, z) =>
+            Scatter(random, 18000, (x, z) =>
             {
                 float distance = layout.TrailDistance(x, z);
                 if (distance < 2.7f || distance > 5f || !big.IsFree(x, z, 6.2f) || Steepness(terrain, x, z) > MaxTreeSlope) { return; }
                 big.Add(x, z);
                 Place(MountainPlants.BigTree(random.Next(MountainPlants.BigTreeCount)), bigParent, terrain, random, x, z, Next(random, 0.9f, 1.25f), 0.3f, 0.05f);
             });
-            Scatter(random, 14000, (x, z) =>
+            Scatter(random, 28000, (x, z) =>
             {
                 float distance = layout.TrailDistance(x, z);
                 if (distance < 5f || !big.IsFree(x, z, 7.4f) || Steepness(terrain, x, z) > MaxTreeSlope) { return; }
@@ -268,14 +271,14 @@ namespace Allike.EditorTools.Mountain
             });
             // 쓰러진 나무와 바위는 자리를 많이 차지하니 잔나무보다 먼저 놓는다.
             var low = new Spacing(8f);
-            Scatter(random, 5000, (x, z) =>
+            Scatter(random, 10000, (x, z) =>
             {
                 float distance = layout.TrailDistance(x, z);
                 if (distance < 4.6f || distance > 15f || !big.IsFree(x, z, 2.9f) || !low.IsFree(x, z, 17f) || Steepness(terrain, x, z) > 30f) { return; }
                 low.Add(x, z);
                 Place(MountainPlants.Log, logParent, terrain, random, x, z, Next(random, 0.85f, 1.15f), 1f, 0.02f);
             });
-            Scatter(random, 3500, (x, z) =>
+            Scatter(random, 7000, (x, z) =>
             {
                 int kind = random.Next(MountainPlants.RockCount);
                 float scale = Next(random, 0.7f, 1.2f), reach = MountainPlants.RockReach(kind) * scale;
@@ -284,7 +287,7 @@ namespace Allike.EditorTools.Mountain
                 low.Add(x, z);
                 Place(MountainPlants.Rock(kind), rockParent, terrain, random, x, z, scale, 0.7f, -0.05f);
             });
-            Scatter(random, 26000, (x, z) =>
+            Scatter(random, 52000, (x, z) =>
             {
                 if (layout.TrailDistance(x, z) < 3.6f || !big.IsFree(x, z, 2.6f) || !low.IsFree(x, z, 2.4f) || !thin.IsFree(x, z, 4.3f) || Steepness(terrain, x, z) > MaxTreeSlope) { return; }
                 thin.Add(x, z);
@@ -424,24 +427,55 @@ namespace Allike.EditorTools.Mountain
                 Quaternion.LookRotation(new Vector3(forward.x, 0f, forward.y)));
         }
 
-        /// <summary>판 진행(EscapeDirector)이 읽을 탈출 지점과 좀비 후보 자리를 적어 둔다.</summary>
-        private static void SetUpTrailMap(MountainLayout layout, Terrain terrain, GameObject root)
+        /// <summary>판 진행이 읽을 자리들(탈출 지점, 좀비 후보, 좀비가 모이는 곳, 물건 자리)을 적어 둔다.</summary>
+        private static void SetUpTrailMap(MountainLayout layout, Terrain terrain, GameObject root, List<Allike.Stage.LootArea> areas)
         {
-            const int StepMeters = 9;
-            const float ExitClearance = 14f, SideReach = 3.2f;
+            const int ZombieStep = 9, DenStep = 6, LootStep = 11;
+            const float ExitClearance = 14f, SideReach = 3.2f, LootSideMin = 0.9f, LootSideMax = 1.5f, StartClearance = 18f;
             var random = new System.Random(Seed + 91);
-            var spots = new List<Vector3>();
-            foreach (MountainLayout.Trail trail in layout.Trails)
+            List<Vector3> zombies = new List<Vector3>(), dens = new List<Vector3>(), loot = new List<Vector3>();
+            Vector3 OnGround(Vector2 p) => new Vector3(p.x, GroundHeight(terrain, p.x, p.y), p.y);
+            for (int t = 0; t < layout.Trails.Count; t++)
             {
-                for (int i = 6; i < trail.Points.Count - 4; i += StepMeters)
+                List<Vector2> points = layout.Trails[t].Points;
+                bool old = t == MountainLayout.OldTrailIndex;
+                for (int i = 6; i < points.Count - 4; i += old ? DenStep : ZombieStep)
                 {
-                    Vector2 point = trail.Points[i] + new Vector2(Next(random, -SideReach, SideReach), Next(random, -SideReach, SideReach));
+                    Vector2 point = points[i] + new Vector2(Next(random, -SideReach, SideReach), Next(random, -SideReach, SideReach));
                     if (Vector2.Distance(point, MountainLayout.Exit) < ExitClearance) { continue; }
-                    spots.Add(new Vector3(point.x, GroundHeight(terrain, point.x, point.y), point.y));
+                    (old ? dens : zombies).Add(OnGround(point));
+                }
+
+                for (int i = 8; i < points.Count - 12; i += LootStep)
+                {
+                    Vector2 along = (points[i + 1] - points[i - 1]).normalized, side = new Vector2(-along.y, along.x) * (random.Next(2) == 0 ? 1f : -1f);
+                    Vector2 point = points[i] + side * Next(random, LootSideMin, LootSideMax);
+                    if (Vector2.Distance(point, MountainLayout.Exit) < ExitClearance || Vector2.Distance(point, MountainLayout.Start) < StartClearance) { continue; }
+                    loot.Add(OnGround(point));
                 }
             }
 
-            root.AddComponent<Allike.Stage.TrailMap>().SetUp(root.transform.Find("TrailPoints/Exit"), spots);
+            // 볼거리마다 둘레에 두 자리씩.
+            foreach (Vector2 landmark in new[] { MountainLayout.Camp, MountainLayout.Lookout, MountainLayout.Hut, MountainLayout.Cairns })
+            {
+                for (int i = 0; i < 2; i++) { dens.Add(OnGround(landmark + new Vector2(Next(random, -4f, 4f), Next(random, 1f, 4.5f)))); }
+            }
+
+            root.AddComponent<Allike.Stage.TrailMap>().SetUp(root.transform.Find("TrailPoints/Exit"), zombies, dens, loot, areas);
+        }
+
+        /// <summary>시험용: 출발점에서 탈출 지점까지 길을 따라가는 점들 (1m 간격, 땅 높이).</summary>
+        public static List<Vector3> RouteToExit(bool useOldTrail)
+        {
+            var layout = new MountainLayout();
+            Terrain terrain = Terrain.activeTerrain;
+            var route = new List<Vector3>();
+            foreach (Vector2 p in layout.ShortestPath(MountainLayout.Start, MountainLayout.Exit, useOldTrail))
+            {
+                route.Add(new Vector3(p.x, GroundHeight(terrain, p.x, p.y), p.y));
+            }
+
+            return route;
         }
 
         private static void PlacePlayer(MountainLayout layout, Terrain terrain)

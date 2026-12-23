@@ -1,4 +1,5 @@
 using Allike.Stage;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -8,7 +9,6 @@ namespace Allike.UI
 {
     /// <summary>
     /// 게임을 켜면 처음 나오는 타이틀 화면. START는 산 맵(산속 탈출)을 불러오고, QUIT는 게임을 끈다.
-    /// 웹(WebGL)에선 끌 수 없어서 QUIT를 숨긴다.
     /// 버튼 연결은 코드에서 한다 (인스펙터의 OnClick 목록은 비워 둔다).
     /// 문구는 영어로 둔다 — 현재 TMP 기본 폰트(LiberationSans)에 한글 글리프가 없다.
     /// </summary>
@@ -19,6 +19,13 @@ namespace Allike.UI
 
         [SerializeField] private Button startButton;
         [SerializeField] private Button quitButton;
+        [SerializeField] private Button settingsButton;
+
+        [Tooltip("감도·소리 화면 (평소 꺼 둠). SETTINGS로 여닫는다")]
+        [SerializeField] private GameObject settingsPanel;
+
+        [Tooltip("가장 빠른 탈출 기록. 기록이 없으면 숨긴다")]
+        [SerializeField] private TMP_Text bestLabel;
 
         private void Awake()
         {
@@ -34,11 +41,18 @@ namespace Allike.UI
 
             startButton.onClick.AddListener(StartGame);
             quitButton.onClick.AddListener(QuitGame);
+            if (settingsButton != null && settingsPanel != null)
+            {
+                settingsPanel.SetActive(false);
+                settingsButton.onClick.AddListener(() => settingsPanel.SetActive(!settingsPanel.activeSelf));
+            }
 
-#if UNITY_WEBGL && !UNITY_EDITOR
-            // 브라우저 탭은 게임이 닫을 수 없다.
-            quitButton.gameObject.SetActive(false);
-#endif
+            if (bestLabel != null)
+            {
+                bestLabel.gameObject.SetActive(EscapeRecord.HasBest);
+                if (EscapeRecord.HasBest) { bestLabel.text = $"BEST ESCAPE  {EscapeRecord.Format(EscapeRecord.Best)}"; }
+            }
+
         }
 
         private void Start()

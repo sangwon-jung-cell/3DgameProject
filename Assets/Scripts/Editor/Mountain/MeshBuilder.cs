@@ -121,6 +121,52 @@ namespace Allike.EditorTools.Mountain
             }
         }
 
+        /// <summary>상자 (판자·기둥). 무늬의 가로(나뭇결)가 상자의 가장 긴 쪽을 따라간다.</summary>
+        /// <param name="place">상자 가운데의 자리와 회전</param>
+        public void Box(Matrix4x4 place, Vector3 size, float metersPerTile = 1f)
+        {
+            Vector3 half = size * 0.5f;
+            int longest = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+            float shift = (vertices.Count * 0.137f) % 1f;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                int first = (axis + 1) % 3, second = (axis + 2) % 3;
+                int along = second == longest ? second : first, across = along == first ? second : first;
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    int start = vertices.Count;
+                    for (int corner = 0; corner < 4; corner++)
+                    {
+                        Vector3 p = Vector3.zero, n = Vector3.zero;
+                        p[axis] = half[axis] * sign;
+                        n[axis] = sign;
+                        p[along] = half[along] * (corner % 2 == 0 ? -1f : 1f);
+                        p[across] = half[across] * (corner < 2 ? -1f : 1f);
+                        vertices.Add(place.MultiplyPoint3x4(p));
+                        normals.Add(place.MultiplyVector(n).normalized);
+                        uvs.Add(new Vector2(p[along] / metersPerTile + shift, p[across] / metersPerTile + shift));
+                    }
+
+                    AddFacing(start, start + 1, start + 2);
+                    AddFacing(start + 1, start + 3, start + 2);
+                }
+            }
+        }
+
+        /// <summary>꼭짓점을 직접 정한 평평한 다각형 (볼록). 천막·지붕 옆면·화살표 판처럼 네모가 아닌 면용.</summary>
+        public void Polygon(IReadOnlyList<Vector3> corners, Vector3 normal, System.Func<Vector3, Vector2> uvAt)
+        {
+            int start = vertices.Count;
+            foreach (Vector3 corner in corners)
+            {
+                vertices.Add(corner);
+                normals.Add(normal);
+                uvs.Add(uvAt(corner));
+            }
+
+            for (int i = 1; i < corners.Count - 1; i++) { AddFacing(start, start + i, start + i + 1); }
+        }
+
         public void AddVertex(Vector3 position, Vector3 normal, Vector2 uv)
         {
             vertices.Add(position);
@@ -141,36 +187,57 @@ namespace Allike.EditorTools.Mountain
         }
 
         /// <summary>메시 에셋으로 저장한다. 같은 이름이 있으면 내용만 바꿔 참조가 안 끊긴다.</summary>
-        /// <param name="whiteColors">파티클 셰이더용. 색이 없는 메시를 검게 그리는 플랫폼(웹)이 있어 흰색을 넣는다</param>
-        public Mesh Save(string path, bool tangents, bool whiteColors = false)
+        /// <param name="whiteColors">파티클 셰이더용. 색이 없는 메시를 검게 그리는 플랫폼이 있어 흰색을 넣는다</param>
+        public Mesh Save(string path, bool tangents, bool whiteColors = false) => Write(path, Vector3.one, tangents, whiteColors, this);
+
+        /// <summary>
+        /// 여러 조각을 한 메시로 저장한다 (조각마다 머티리얼 하나).
+        /// scale은 메시를 붙일 물체의 크기. 미터로 그린 모양이 그 물체에 붙었을 때 그대로 나오게 나눠 둔다.
+        /// </summary>
+        public static Mesh SaveCombined(string path, Vector3 scale, params MeshBuilder[] parts) => Write(path, scale, true, false, parts);
+
+        private static Mesh Write(string path, Vector3 scale, bool tangents, bool whiteColors, params MeshBuilder[] parts)
         {
-            var mesh = new Mesh { name = System.IO.Path.GetFileNameWithoutExtension(path) };
-            if (vertices.Count > 65535) { mesh.indexFormat = IndexFormat.UInt32; }
-            mesh.SetVertices(vertices);
-            mesh.SetNormals(normals);
-            mesh.SetUVs(0, uvs);
+            // 있던 메시를 비우고 다시 채운다. CopySerialized로 덮으면 화면에는 옛 모양이 남는다.
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool isNew = mesh == null;
+            if (isNew) { mesh = new Mesh { name = System.IO.Path.GetFileNameWithoutExtension(path) }; }
+            else { mesh.Clear(); }
+
+            var allVertices = new List<Vector3>();
+            var allNormals = new List<Vector3>();
+            var allUvs = new List<Vector2>();
+            foreach (MeshBuilder part in parts)
+            {
+                foreach (Vector3 v in part.vertices) { allVertices.Add(new Vector3(v.x / scale.x, v.y / scale.y, v.z / scale.z)); }
+                foreach (Vector3 n in part.normals) { allNormals.Add(Vector3.Scale(n, scale).normalized); }
+                allUvs.AddRange(part.uvs);
+            }
+
+            mesh.indexFormat = allVertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            mesh.SetVertices(allVertices);
+            mesh.SetNormals(allNormals);
+            mesh.SetUVs(0, allUvs);
             if (whiteColors)
             {
-                var colors = new Color32[vertices.Count];
+                var colors = new Color32[allVertices.Count];
                 for (int i = 0; i < colors.Length; i++) { colors[i] = new Color32(255, 255, 255, 255); }
                 mesh.colors32 = colors;
             }
 
-            mesh.SetTriangles(triangles, 0);
-            if (tangents) { mesh.RecalculateTangents(); }
-            mesh.RecalculateBounds();
-
-            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (existing == null)
+            mesh.subMeshCount = parts.Length;
+            int first = 0;
+            for (int i = 0; i < parts.Length; i++)
             {
-                AssetDatabase.CreateAsset(mesh, path);
-                return mesh;
+                mesh.SetTriangles(parts[i].triangles, i, false, first);
+                first += parts[i].vertices.Count;
             }
 
-            EditorUtility.CopySerialized(mesh, existing);
-            Object.DestroyImmediate(mesh);
-            EditorUtility.SetDirty(existing);
-            return existing;
+            if (tangents) { mesh.RecalculateTangents(); }
+            mesh.RecalculateBounds();
+            if (isNew) { AssetDatabase.CreateAsset(mesh, path); }
+            else { EditorUtility.SetDirty(mesh); }
+            return mesh;
         }
     }
 }

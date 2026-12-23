@@ -47,6 +47,10 @@ namespace Allike.Defense
         [Min(0f)]
         [SerializeField] private float minDamage = 100f;
 
+        [Tooltip("터질 때 좀비가 듣는 거리 (m)")]
+        [Min(0f)]
+        [SerializeField] private float noiseRadius = 50f;
+
         [Tooltip("폭발에 다치는 레이어 (Enemy)")]
         [SerializeField] private LayerMask damageMask;
 
@@ -62,6 +66,7 @@ namespace Allike.Defense
         [Min(0.05f)]
         [SerializeField] private float blinkInterval = 0.8f;
 
+        public float NoiseRadius => noiseRadius;
         public int MaxCarried => maxCarried;
         public int MaxActive => maxActive;
         public float MinSpacing => minSpacing;

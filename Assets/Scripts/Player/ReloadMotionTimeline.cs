@@ -98,6 +98,10 @@ namespace Allike.Player
         [Range(0f, 1f)]
         [SerializeField] private float magSeatedAt = 0.634f;
 
+        [Tooltip("새 탄창(산탄총은 탄 한 발)을 넣는 동작을 이 횟수만큼 되풀이한다. '올라오기 시작'부터 '다 꽂힘'까지를 나눠 쓴다")]
+        [Range(1, 8)]
+        [SerializeField] private int insertRepeats = 1;
+
         [Header("슬라이드")]
         [Tooltip("슬라이드를 당기기 시작하는 지점 (장전 소리의 처음)")]
         [Range(0f, 1f)]
@@ -132,6 +136,9 @@ namespace Allike.Player
         [Tooltip("슬라이드가 돌아올 때 총이 도는 각도 (도)")]
         [SerializeField] private Vector3 slideJoltEuler = new Vector3(3f, 0f, 0f);
 
+        /// <summary>새 탄창(탄)이 손에 들려 있는 동안인지. 산탄총의 탄은 이때만 보인다.</summary>
+        public bool IsInserting(float progress) => progress >= newMagRiseStart && progress < magSeatedAt;
+
         /// <summary>재장전 진행도(0~1)에서의 자세. 0과 1은 쉬는 자세와 같다.</summary>
         public ReloadMotionPose Evaluate(float progress)
         {
@@ -141,7 +148,9 @@ namespace Allike.Player
             float poseOut = Mathf.SmoothStep(0f, 1f, Phase(t, poseOutStart, 1f));
             float poseWeight = poseIn * (1f - poseOut);
 
-            float insertJolt = Jolt(t, magSeatedAt);
+            float insertJolt = 0f;
+            float insertSpan = magSeatedAt - newMagRiseStart;
+            for (int i = 1; i <= insertRepeats; i++) { insertJolt += Jolt(t, newMagRiseStart + insertSpan * i / insertRepeats); }
             float slideJolt = Jolt(t, slideHomeAt);
 
             Vector3 gunOffset = reloadOffset * poseWeight + insertJoltOffset * insertJolt + slideJoltOffset * slideJolt;
@@ -159,8 +168,9 @@ namespace Allike.Player
             else
             {
                 // 새 탄창: 아래에서 입구까지 올라와 잠깐 멈췄다가, 빠르게 밀려 들어간다.
-                float rise = EaseOutCubic(Phase(t, newMagRiseStart, newMagRiseEnd));
-                float insert = Phase(t, magInsertStart, magSeatedAt);
+                float local = t < magSeatedAt ? newMagRiseStart + Mathf.Repeat((t - newMagRiseStart) * insertRepeats, insertSpan) : t;
+                float rise = EaseOutCubic(Phase(local, newMagRiseStart, newMagRiseEnd));
+                float insert = Phase(local, magInsertStart, magSeatedAt);
                 magazineOut = newMagEntranceDepth * (1f - insert * insert);
                 magazineDrop = newMagRiseDistance * (1f - rise);
             }

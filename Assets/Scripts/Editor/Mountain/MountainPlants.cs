@@ -320,6 +320,16 @@ namespace Allike.EditorTools.Mountain
 
             var root = new GameObject(Name);
             AddPart(root.transform, "Wood", mesh, MountainMaterials.Bark, true);
+
+            // 가로대 사이에 매단 간판. 등불 빛을 받아 멀리서도 읽힌다.
+            const float BoardThickness = 0.05f;
+            var board = new MeshBuilder();
+            var paint = new MeshBuilder();
+            Matrix4x4 place = Matrix4x4.TRS(new Vector3(0f, Height - 0.46f, 0f), Quaternion.Euler(0f, 0f, -1.5f), Vector3.one);
+            board.Box(place, new Vector3(1.7f, 0.5f, BoardThickness), 1.2f);
+            MountainStructures.Lettering(paint, place, "EXIT", 0.3f, 0.05f, BoardThickness);
+            AddPart(root.transform, "Board", board.Save(MeshPath(Name + "_Board"), true), MountainMaterials.Planks, true);
+            AddPart(root.transform, "BoardPaint", paint.Save(MeshPath(Name + "_BoardPaint"), false), MountainMaterials.SignPaint, false);
             for (int side = -1; side <= 1; side += 2)
             {
                 var post = root.AddComponent<CapsuleCollider>();
@@ -336,7 +346,7 @@ namespace Allike.EditorTools.Mountain
                 SetUpRenderer(lantern.GetComponent<MeshRenderer>(), MountainMaterials.Lantern, false);
             }
 
-            // 빛은 하나로 모은다 (웹은 물체 하나를 비추는 조명 수가 적다).
+            // 등불은 둘이어도 빛은 하나로 모은다 (가볍게).
             var glow = new GameObject("Glow");
             glow.transform.SetParent(root.transform, false);
             glow.transform.localPosition = new Vector3(0f, Height - 1f, 0f);

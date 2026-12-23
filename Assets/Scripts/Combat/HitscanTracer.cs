@@ -20,6 +20,10 @@ namespace Allike.Combat
         [Min(0.01f)]
         [SerializeField] private float duration = 0.06f;
 
+        [Tooltip("총구에서 이만큼(m) 떨어진 곳부터 그린다. 눈앞의 굵은 선이 화면을 가리지 않게")]
+        [Min(0f)]
+        [SerializeField] private float startGap = 0.5f;
+
         private readonly List<LineRenderer> lines = new List<LineRenderer>();
         private readonly List<float> remaining = new List<float>();
         private int nextLine;
@@ -40,7 +44,7 @@ namespace Allike.Combat
         {
             int index = PickLine();
             LineRenderer line = lines[index];
-            line.SetPosition(0, from);
+            line.SetPosition(0, Vector3.MoveTowards(from, to, Mathf.Min(startGap, Vector3.Distance(from, to) * 0.5f)));
             line.SetPosition(1, to);
             line.enabled = true;
             remaining[index] = duration;

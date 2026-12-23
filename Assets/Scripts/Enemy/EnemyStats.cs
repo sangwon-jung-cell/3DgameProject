@@ -49,22 +49,30 @@ namespace Allike.Enemy
         [Min(0.1f)]
         [SerializeField] private float loseTargetRange = 25f;
 
-        [Tooltip("탄이 없을 때 근접 공격하려고 멈추는 거리 (m). 실제 타격 범위는 EnemyAttacker의 SkillData가 정한다")]
+        [Tooltip("근접 공격하려고 멈추는 거리 (m). 실제 타격 범위는 EnemyAttacker의 SkillData가 정한다")]
         [Min(0.1f)]
         [SerializeField] private float attackRange = 2f;
-
-        [Tooltip("탄이 남아 있을 때 멈춰서 쏘는 거리 (m). 플레이어까지 사선이 열려 있어야 멈춘다. 사격 시작 거리(fireRange)보다 짧아야 멈춘 자리에서 쏜다")]
-        [Min(0.1f)]
-        [SerializeField] private float shootRange = 10f;
-
-        [Tooltip("이 거리 안에 플레이어가 있어야 방아쇠를 당긴다 (m). 추적하며 쏘는 것도 이 안에서만. " +
-                 "탄 자체는 사거리 제한이 없지만, 멀리서 달리며 쏘면 퍼짐이 커서 5발을 허공에 버리므로 막아 둔다")]
-        [Min(0.1f)]
-        [SerializeField] private float fireRange = 12f;
 
         [Tooltip("추적 중 목적지를 다시 계산하는 간격 (초). 매 프레임 경로를 다시 깔면 비싸다")]
         [Min(0.02f)]
         [SerializeField] private float repathInterval = 0.2f;
+
+        [Header("소리·불빛")]
+        [Tooltip("소리가 난 곳으로 살피러 가는 속도 (m/s). 배회보다 빠르고 추적보다 느리게")]
+        [Min(0.1f)]
+        [SerializeField] private float investigateSpeed = 2.4f;
+
+        [Tooltip("소리가 난 곳에 도착해 두리번거리는 시간 (초)")]
+        [Min(0f)]
+        [SerializeField] private float investigateLookTime = 4f;
+
+        [Tooltip("손전등에 이만큼(초) 비춰지면 등을 돌리고 있어도 알아챈다")]
+        [Min(0f)]
+        [SerializeField] private float lightNoticeTime = 0.9f;
+
+        [Tooltip("쫓다가 이만큼(초) 못 보면 마지막으로 본 곳을 살피러 간다 (총에 맞은 좀비는 포기하지 않는다)")]
+        [Min(0.5f)]
+        [SerializeField] private float loseSightTime = 6f;
 
         [Header("사망")]
         [Tooltip("사망 후 오브젝트가 사라지기까지의 시간 (초). 나중에 사망 연출을 넣을 자리")]
@@ -83,27 +91,23 @@ namespace Allike.Enemy
         public LayerMask SightMask => sightMask;
         public float LoseTargetRange => loseTargetRange;
         public float AttackRange => attackRange;
-        public float ShootRange => shootRange;
-        public float FireRange => fireRange;
         public float RepathInterval => repathInterval;
         public float DespawnDelay => despawnDelay;
+        public float InvestigateSpeed => investigateSpeed;
+        public float InvestigateLookTime => investigateLookTime;
+        public float LightNoticeTime => lightNoticeTime;
+        public float LoseSightTime => loseSightTime;
 
         private void OnValidate()
         {
             // 포기 거리가 발견 거리보다 짧으면 매 프레임 발견/포기를 반복한다.
             loseTargetRange = Mathf.Max(loseTargetRange, detectionRange);
 
-            // 쏘기 시작하는 거리가 멈춰 서는 거리보다 짧으면 멈춘 자리에서 쏘지 못한다.
-            fireRange = Mathf.Max(fireRange, shootRange);
-
             // 순찰이 추적보다 빠르면 발견했을 때 오히려 느려진다.
             patrolSpeed = Mathf.Min(patrolSpeed, moveSpeed);
 
             // 공격 사거리가 발견 거리보다 길면 Chase 상태를 건너뛰어 버린다.
             attackRange = Mathf.Min(attackRange, detectionRange);
-
-            // 사격 거리도 같은 이유로 발견 거리 이하, 그리고 근접 거리보다는 멀어야 한다.
-            shootRange = Mathf.Clamp(shootRange, attackRange, detectionRange);
         }
     }
 }

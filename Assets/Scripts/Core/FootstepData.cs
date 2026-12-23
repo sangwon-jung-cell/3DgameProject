@@ -5,14 +5,12 @@ namespace Allike.Core
 {
     /// <summary>
     /// 한 종류(플레이어·좀비 종류별)의 발자국 소리 설정. FootstepEmitter가 읽는다.
-    /// 바닥 소리(풀·흙)는 여기의 stepSounds이고, 집 안 나무 바닥처럼 다른 바닥 위에선 FootstepSurfaceArea의 소리로 바뀐다
-    /// (크기·음높이·보폭은 이 설정 그대로 → 덩치는 나무 위에서도 묵직하다).
     /// </summary>
     [CreateAssetMenu(fileName = "FootstepData", menuName = "Allike/Footstep Data")]
     public class FootstepData : ScriptableObject
     {
         [Header("걸음")]
-        [Tooltip("기본 바닥(숲의 풀·흙) 발소리. 걸음마다 무작위로 고르고 같은 소리를 연달아 내지 않는다")]
+        [Tooltip("산길(풀·흙) 발소리. 걸음마다 무작위로 고르고 같은 소리를 연달아 내지 않는다")]
         [SerializeField] private AudioClip[] stepSounds;
 
         [Tooltip("이만큼(m) 움직일 때마다 한 걸음. 달리는 속도 ÷ 보폭 = 1초에 걷는 걸음 수")]
@@ -31,6 +29,15 @@ namespace Allike.Core
 
         [Tooltip("착지 소리 음높이 (기본 음높이에 곱함). 1보다 낮으면 묵직하다")]
         [SerializeField] private float landPitch = 0.85f;
+
+        [Header("좀비가 듣는 거리 (플레이어만, 0 = 안 들림)")]
+        [Tooltip("한 걸음마다 이 거리(m) 안의 좀비가 듣는다")]
+        [Min(0f)]
+        [SerializeField] private float stepNoiseRadius;
+
+        [Tooltip("착지할 때 이 거리(m) 안의 좀비가 듣는다")]
+        [Min(0f)]
+        [SerializeField] private float landNoiseRadius;
 
         [Header("소리")]
         [Range(0f, 1f)]
@@ -71,6 +78,8 @@ namespace Allike.Core
         public IReadOnlyList<AudioClip> LandSounds => landSounds;
         public float LandVolume => landVolume;
         public float LandPitch => landPitch;
+        public float StepNoiseRadius => stepNoiseRadius;
+        public float LandNoiseRadius => landNoiseRadius;
         public float Volume => volume;
         public float VolumeVariation => volumeVariation;
         public float Pitch => pitch;

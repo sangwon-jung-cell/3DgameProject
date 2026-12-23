@@ -7,7 +7,7 @@ namespace Allike.Player
     /// <summary>
     /// Input System에서 입력을 읽어 게임 로직이 쓰기 좋은 형태로 노출한다.
     /// 이동/스킬 로직이 InputAction을 직접 다루지 않도록 하는 것이 목적이다.
-    /// 커서가 풀려 있거나(웹에서 Esc) 탈출한 뒤에는 누군가 AddBlock으로 막는다 → 그동안 이동·시선·사격·설치 입력은 0/false.
+    /// 커서가 풀려 있거나(다른 창에 다녀온 뒤 등) 탈출한 뒤에는 누군가 AddBlock으로 막는다 → 그동안 이동·시선·사격·설치 입력은 0/false.
     /// </summary>
     [DisallowMultipleComponent]
     public class PlayerInputReader : MonoBehaviour
@@ -24,7 +24,9 @@ namespace Allike.Player
         private const string SelectSecondaryActionName = "SelectSecondary";
         private const string AimActionName = "Aim";
         private const string PlaceMineActionName = "PlaceMine";
-        private const string PlaceTurretActionName = "PlaceTurret";
+        private const string InteractActionName = "Interact";
+        private const string FlashlightActionName = "Flashlight";
+        private const string PauseActionName = "Pause";
 
         [Tooltip("Assets/Input/InputSystem_Actions.inputactions")]
         [SerializeField] private InputActionAsset inputActions;
@@ -41,7 +43,9 @@ namespace Allike.Player
         private InputAction selectSecondaryAction;
         private InputAction aimAction;
         private InputAction placeMineAction;
-        private InputAction placeTurretAction;
+        private InputAction interactAction;
+        private InputAction flashlightAction;
+        private InputAction pauseAction;
 
         /// <summary>게임 조작을 막고 있는 쪽들 (풀린 커서, 탈출한 뒤의 EscapeDirector 등). 하나라도 있으면 막힌다.</summary>
         private readonly HashSet<object> blockers = new HashSet<object>();
@@ -120,8 +124,14 @@ namespace Allike.Player
         /// <summary>지뢰 설치 키(G)를 이번 프레임에 눌렀는지.</summary>
         public bool WasPlaceMinePressedThisFrame => Pressed(placeMineAction);
 
-        /// <summary>포탑 설치 키(T)를 이번 프레임에 눌렀는지.</summary>
-        public bool WasPlaceTurretPressedThisFrame => Pressed(placeTurretAction);
+        /// <summary>앞에 있는 것을 줍는 키(E)를 이번 프레임에 눌렀는지.</summary>
+        public bool WasInteractPressedThisFrame => Pressed(interactAction);
+
+        /// <summary>손전등을 켜고 끄는 키(F)를 이번 프레임에 눌렀는지.</summary>
+        public bool WasFlashlightPressedThisFrame => Pressed(flashlightAction);
+
+        /// <summary>일시정지 키(Esc)를 이번 프레임에 눌렀는지. 메뉴가 열려 조작이 막힌 동안에도 읽힌다 (다시 눌러 닫기).</summary>
+        public bool WasPausePressedThisFrame => pauseAction != null && pauseAction.WasPressedThisFrame();
 
         private void Awake()
         {
@@ -155,10 +165,12 @@ namespace Allike.Player
             // 설치·조준. 없으면 그 기능만 못 쓴다.
             aimAction = playerMap.FindAction(AimActionName);
             placeMineAction = playerMap.FindAction(PlaceMineActionName);
-            placeTurretAction = playerMap.FindAction(PlaceTurretActionName);
-            if (aimAction == null || placeMineAction == null || placeTurretAction == null)
+            interactAction = playerMap.FindAction(InteractActionName);
+            flashlightAction = playerMap.FindAction(FlashlightActionName);
+            pauseAction = playerMap.FindAction(PauseActionName);
+            if (aimAction == null || placeMineAction == null || interactAction == null || flashlightAction == null || pauseAction == null)
             {
-                Debug.LogWarning($"[{nameof(PlayerInputReader)}] '{AimActionName}' / '{PlaceMineActionName}' / '{PlaceTurretActionName}' 중 없는 액션이 있습니다.", this);
+                Debug.LogWarning($"[{nameof(PlayerInputReader)}] '{AimActionName}' / '{PlaceMineActionName}' / '{InteractActionName}' / '{FlashlightActionName}' / '{PauseActionName}' 중 없는 액션이 있습니다.", this);
             }
 
             // 없으면 뛸 수 없지만 이동·사격은 되므로 경고만 한다.

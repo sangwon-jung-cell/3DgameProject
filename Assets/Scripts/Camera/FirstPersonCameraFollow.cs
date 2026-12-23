@@ -16,6 +16,11 @@ namespace Allike.CameraSystem
     {
         private const string PlayerTag = "Player";
 
+        /// <summary>죽을 때 쓰러지는 시간(초)·눈이 내려가는 높이(m)·기울어지는 각도(°).</summary>
+        private const float DeathFallDuration = 0.8f;
+        private const float DeathDrop = 1.4f;
+        private const float DeathRoll = 72f;
+
         [Tooltip("비워두면 Awake에서 Player 태그 오브젝트의 PlayerMover를 찾는다. 프리팹에는 씬 참조를 저장할 수 없어 보통 비워둔다")]
         [SerializeField] private PlayerMover mover;
 
@@ -28,6 +33,7 @@ namespace Allike.CameraSystem
 
         /// <summary>프리팹에 들어 있는 평소 시야각 (75).</summary>
         private float baseFieldOfView;
+        private float deathTime;
 
         private void Awake()
         {
@@ -60,7 +66,12 @@ namespace Allike.CameraSystem
 
         private void SnapToEye()
         {
-            transform.SetPositionAndRotation(mover.EyePosition, mover.LookRotation);
+            // 죽으면 옆으로 쓰러지며 시선이 바닥으로 내려간다.
+            deathTime = mover.IsAlive ? 0f : deathTime + Time.deltaTime;
+            float fall = Mathf.Pow(Mathf.Clamp01(deathTime / DeathFallDuration), 2f);
+            transform.SetPositionAndRotation(
+                mover.EyePosition + Vector3.down * (DeathDrop * fall),
+                mover.LookRotation * Quaternion.Euler(0f, 0f, DeathRoll * fall));
         }
 
         private void TickZoom(float deltaTime)

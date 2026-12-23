@@ -20,6 +20,21 @@ namespace Allike.Player
         [Tooltip("슬라이드를 끝까지 당겼을 때 옮겨 가는 거리 (모델 기준, m)")]
         [SerializeField] private Vector3 slideTravel = new Vector3(0f, 0f, -0.028f);
 
+        [Tooltip("켜면 탄창이 넣는 동안에만 보인다 (산탄총의 탄)")]
+        [SerializeField] private bool magazineOnlyWhileInserting;
+
+        [Header("쏜 뒤 (권총 슬라이드·산탄총 펌프·저격총 노리쇠)")]
+        [Tooltip("발사 간격의 이 비율부터 움직이기 시작한다. 끝과 같으면 움직이지 않는다")]
+        [Range(0f, 1f)]
+        [SerializeField] private float cycleStart;
+
+        [Tooltip("발사 간격의 이 비율에 제자리로 돌아온다")]
+        [Range(0f, 1f)]
+        [SerializeField] private float cycleEnd;
+
+        [Tooltip("움직이는 동안 총이 기우는 각도 (도)")]
+        [SerializeField] private Vector3 cycleEuler;
+
         [SerializeField] private ReloadMotionTimeline timeline = new ReloadMotionTimeline();
 
         private Vector3 restPosition;
@@ -42,6 +57,7 @@ namespace Allike.Player
             }
 
             if (slide != null) { slideRestPosition = slide.localPosition; }
+            SetMagazineVisible(!magazineOnlyWhileInserting);
         }
 
         /// <summary>바꿔 들거나 꺼질 때는 쉬는 자세로 돌려놓는다 (다시 들 때 반쯤 빠진 탄창이 보이지 않게).</summary>
@@ -69,7 +85,29 @@ namespace Allike.Player
 
             if (slide != null) { slide.localPosition = slideRestPosition + slideTravel * pose.SlideBack; }
 
+            SetMagazineVisible(!magazineOnlyWhileInserting || timeline.IsInserting(progress));
             isPosed = true;
+        }
+
+        /// <summary>쏜 뒤의 자세. progress는 발사 간격의 진행도(0~1).</summary>
+        public void ApplyShotCycle(float progress)
+        {
+            if (cycleEnd <= cycleStart || progress <= cycleStart || progress >= cycleEnd)
+            {
+                ResetToRest();
+                return;
+            }
+
+            float pull = Mathf.Sin(Mathf.InverseLerp(cycleStart, cycleEnd, progress) * Mathf.PI);
+            transform.localPosition = restPosition;
+            transform.localRotation = restRotation * Quaternion.Euler(cycleEuler * pull);
+            if (slide != null) { slide.localPosition = slideRestPosition + slideTravel * pull; }
+            isPosed = true;
+        }
+
+        private void SetMagazineVisible(bool visible)
+        {
+            if (magazine != null && magazine.gameObject.activeSelf != visible) { magazine.gameObject.SetActive(visible); }
         }
 
         /// <summary>쉬는 자세로 되돌린다. 이미 쉬는 자세면 아무것도 하지 않는다.</summary>
@@ -82,6 +120,7 @@ namespace Allike.Player
             if (magazine != null) { magazine.localPosition = magazineRestPosition; }
             if (slide != null) { slide.localPosition = slideRestPosition; }
 
+            SetMagazineVisible(!magazineOnlyWhileInserting);
             isPosed = false;
         }
     }

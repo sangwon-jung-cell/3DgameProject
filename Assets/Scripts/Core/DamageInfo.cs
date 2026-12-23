@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace Allike.Core
 {
     /// <summary>맞은 부위. 총 데미지(GunData.GetDamage)와 처치 보상(머리 처치 = 동전 2개)이 부위마다 다르다.</summary>
@@ -38,13 +40,17 @@ namespace Allike.Core
         /// <summary>감속이 원래 속도로 돌아오기까지 걸리는 시간 (초).</summary>
         public readonly float SlowDuration;
 
-        public DamageInfo(float amount, BodyPart part, DamageKind kind)
-            : this(amount, part, kind, 0f, 0f)
+        /// <summary>공격이 온 자리. 모르면 null. 맞은 방향 표시와 쓰러지는 방향에 쓴다.</summary>
+        public readonly Vector3? Source;
+
+        public DamageInfo(float amount, BodyPart part, DamageKind kind, Vector3? source = null)
+            : this(amount, part, kind, 0f, 0f, source)
         {
         }
 
-        public DamageInfo(float amount, BodyPart part, DamageKind kind, float slow, float slowDuration)
+        public DamageInfo(float amount, BodyPart part, DamageKind kind, float slow, float slowDuration, Vector3? source = null)
         {
+            Source = source;
             Amount = amount;
             Part = part;
             Kind = kind;

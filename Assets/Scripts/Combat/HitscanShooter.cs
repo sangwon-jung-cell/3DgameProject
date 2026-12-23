@@ -65,7 +65,7 @@ namespace Allike.Combat
                 {
                     BodyPart part = HitZone.Resolve(hit.collider);
                     target.TakeDamage(new DamageInfo(gun.GetDamage(part), part, DamageKind.Gun,
-                        gun.GetTagSlow(hit.distance), gun.TagDuration));
+                        gun.GetTagSlow(hit.distance), gun.TagDuration, origin));
                     confirm = new HitConfirm(true, part == BodyPart.Head, !target.IsAlive);
                 }
             }

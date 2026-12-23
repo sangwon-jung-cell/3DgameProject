@@ -7,7 +7,7 @@ namespace Allike.Player
 {
     /// <summary>
     /// 내 총·근접이 적을 맞혔을 때(PlayerGunner·PlayerSkillCaster의 OnHitConfirmed) 맞힌 소리를 내고,
-    /// 히트마커(HitMarkerHud)가 듣도록 OnHitConfirmed를 한 곳에서 다시 알린다. 포탑·지뢰가 맞힌 건 알리지 않는다.
+    /// 히트마커(HitMarkerHud)가 듣도록 OnHitConfirmed를 한 곳에서 다시 알린다. 지뢰가 맞힌 건 알리지 않는다.
     /// 소리는 귀 옆에서 나는 2D 소리. AudioSource 여러 칸을 돌려 써서 연사에도 앞 소리가 끊기지 않는다.
     /// </summary>
     [DisallowMultipleComponent]

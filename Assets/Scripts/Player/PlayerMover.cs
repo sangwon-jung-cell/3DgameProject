@@ -591,7 +591,7 @@ namespace Allike.Player
         /// <summary>마우스 좌우 이동량만큼 몸을 돌리고, 위아래 이동량만큼 고개를 든다 (몸은 기울이지 않는다).</summary>
         private void TurnWithMouse(Vector2 lookDelta)
         {
-            float sensitivity = LookSensitivity * lookSensitivityMultiplier;
+            float sensitivity = LookSensitivity * GameSettings.Sensitivity * lookSensitivityMultiplier;
             float yaw = lookDelta.x * sensitivity;
             if (Mathf.Abs(yaw) > Mathf.Epsilon) { transform.Rotate(0f, yaw, 0f, Space.World); }
 

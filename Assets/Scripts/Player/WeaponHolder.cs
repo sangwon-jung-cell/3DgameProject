@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Allike.Combat;
+using Allike.Core;
 using UnityEngine;
 
 namespace Allike.Player
@@ -67,7 +68,21 @@ namespace Allike.Player
         [Range(0.1f, 1f)]
         [SerializeField] private float raiseTimeFraction = 0.6f;
 
+        [Header("근접으로 내지르는 모션")]
+        [Tooltip("내지르고 돌아오는 시간 (초)")]
+        [Min(0.05f)]
+        [SerializeField] private float jabDuration = 0.34f;
+
+        [Tooltip("내지르는 거리 (m)")]
+        [SerializeField] private Vector3 jabOffset = new Vector3(-0.11f, 0.03f, 0.2f);
+
+        [Tooltip("내지를 때 총이 도는 각도 (°)")]
+        [SerializeField] private Vector3 jabEuler = new Vector3(8f, -52f, 24f);
+
         private PlayerMover mover;
+        private PlayerSkillCaster melee;
+        private Health health;
+        private float jabElapsed = float.PositiveInfinity;
         private PlayerGunner gunner;
         private readonly Dictionary<GunData, GameObject> models = new Dictionary<GunData, GameObject>();
         private GameObject currentModel;
@@ -89,6 +104,8 @@ namespace Allike.Player
         {
             mover = GetComponent<PlayerMover>();
             gunner = GetComponent<PlayerGunner>();
+            melee = GetComponent<PlayerSkillCaster>();
+            health = GetComponent<Health>();
 
             if (pivot == null || mount == null || mover == null)
             {
@@ -99,6 +116,8 @@ namespace Allike.Player
 
         private void OnEnable()
         {
+            if (melee != null) { melee.OnCast += HandleMelee; }
+            if (health != null) { health.OnDied += HandleDied; }
             if (gunner == null) { return; }
 
             gunner.OnFired += HandleFired;
@@ -108,6 +127,8 @@ namespace Allike.Player
 
         private void OnDisable()
         {
+            if (melee != null) { melee.OnCast -= HandleMelee; }
+            if (health != null) { health.OnDied -= HandleDied; }
             if (gunner == null) { return; }
 
             gunner.OnFired -= HandleFired;
@@ -116,6 +137,11 @@ namespace Allike.Player
         }
 
         /// <summary>조준경으로 볼 때는 손에 든 총을 숨긴다 (화면을 가리지 않게).</summary>
+        private void HandleMelee() => jabElapsed = 0f;
+
+        /// <summary>죽으면 총을 놓친 것처럼 화면에서 치운다.</summary>
+        private void HandleDied() => mount.gameObject.SetActive(false);
+
         private void HandleZoomChanged(bool zoomed)
         {
             mount.gameObject.SetActive(!zoomed);
@@ -139,10 +165,11 @@ namespace Allike.Player
             raiseRemaining = Mathf.Max(0f, raiseRemaining - deltaTime);
             float lowered = raiseDuration > 0f ? Mathf.Pow(raiseRemaining / raiseDuration, 3f) : 0f;
 
-            mount.localPosition = firstPersonOffset + kickPosition + Vector3.down * (raiseDropDistance * lowered);
-            // 로컬 x축 양수 회전 = 총구가 아래로 숙여진다.
-            mount.localRotation = Quaternion.Euler(kickEuler) * Quaternion.Euler(raisePitch * lowered, 0f, 0f);
-
+            // 빠르게 내지르고 천천히 거둔다.
+            jabElapsed += deltaTime;
+            float jabTime = Mathf.Clamp01(jabElapsed / jabDuration), jab = Mathf.Sin(Mathf.Pow(jabTime, 0.55f) * Mathf.PI);
+            mount.localPosition = firstPersonOffset + kickPosition + Vector3.down * (raiseDropDistance * lowered) + jabOffset * jab;
+            mount.localRotation = Quaternion.Euler(kickEuler) * Quaternion.Euler(raisePitch * lowered, 0f, 0f) * Quaternion.Euler(jabEuler * jab);
             TickReloadMotion();
         }
 
@@ -152,7 +179,7 @@ namespace Allike.Player
             if (currentReloadMotion == null) { return; }
 
             if (gunner != null && gunner.IsReloading) { currentReloadMotion.Apply(gunner.ReloadProgress); }
-            else { currentReloadMotion.ResetToRest(); }
+            else if (gunner != null) { currentReloadMotion.ApplyShotCycle(gunner.ShotCycleProgress); }
         }
 
         private void HandleWeaponChanged(GunData gun)

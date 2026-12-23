@@ -66,19 +66,30 @@ namespace Allike.Combat
 
                 // 벽 너머는 때리지 않는다 (집 벽 너머의 플레이어 등). 창문처럼 뚫린 곳으로는 닿는다.
                 // 이 콜라이더가 가려져도 같은 대상의 다른 부위(머리·다리)가 보이면 그쪽으로 맞는다.
+                if (!IsInArc(skill, origin, hit, caster)) { continue; }
                 if (IsBlocked(skill, origin, hit)) { continue; }
 
                 // 같은 대상에 콜라이더가 여러 개여도 한 번만 때린다.
                 if (!damagedTargets.Add(target)) { continue; }
 
                 // 범위 공격은 부위를 가리지 않는다 → 몸통으로 치고 근접이라고 표시한다 (근접 처치 = 동전 1개).
-                target.TakeDamage(new DamageInfo(skill.Damage, BodyPart.Body, DamageKind.Melee));
+                target.TakeDamage(new DamageInfo(skill.Damage, BodyPart.Body, DamageKind.Melee, skill.Slow, skill.SlowDuration, origin));
                 confirm = confirm.Merge(new HitConfirm(true, false, !target.IsAlive));
 
                 if (damagedTargets.Count >= maxTargets) { break; }
             }
 
             return damagedTargets.Count;
+        }
+
+        /// <summary>휘두른 쪽이 보는 방향의 부채꼴 안인지. 높이는 보지 않는다 (비탈에서도 맞게).</summary>
+        private static bool IsInArc(SkillData skill, Vector3 origin, Collider hit, GameObject caster)
+        {
+            if (skill.ArcAngle >= 360f || caster == null) { return true; }
+
+            Vector3 to = hit.bounds.center - origin, forward = caster.transform.forward;
+            to.y = forward.y = 0f;
+            return to.sqrMagnitude < Mathf.Epsilon || Vector3.Angle(forward, to) <= skill.ArcAngle * 0.5f;
         }
 
         /// <summary>시전 중심에서 콜라이더 중심까지 장애물이 막고 있는지. 장애물 레이어가 비어 있으면 막지 않는다.</summary>

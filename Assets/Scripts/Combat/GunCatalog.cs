@@ -5,7 +5,7 @@ namespace Allike.Combat
 {
     /// <summary>
     /// 플레이어가 가질 수 있는 총 전체와 시작 권총. 목록은 주무기, 시작 권총은 따로 둔다.
-    /// 몬스터·포탑 총은 넣지 않는다.
+    /// 플레이어가 들 수 있는 총만 넣는다.
     /// </summary>
     [CreateAssetMenu(fileName = "GunCatalog", menuName = "Allike/Gun Catalog")]
     public class GunCatalog : ScriptableObject

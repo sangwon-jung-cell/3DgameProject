@@ -28,20 +28,12 @@ namespace Allike.Combat
         [Min(0f)]
         [SerializeField] private float equipDuration = 0.75f;
 
-        [Header("상점 (웨이브 사이)")]
-        [Tooltip("웨이브 사이 상점에서 살 때 드는 동전. 시작 권총은 처음부터 들고 있어 쓰이지 않는다")]
-        [Min(0)]
-        [SerializeField] private int price;
-
-        [Tooltip("탄약 한 묶음에 드는 탄 수 (보통 탄창 1개분). 상점에서 예비 탄으로 들어간다")]
+        [Header("줍는 탄약")]
+        [Tooltip("탄약 상자 하나에 드는 탄 수 (보통 탄창 1개분). 주우면 예비 탄으로 들어간다")]
         [Min(1)]
         [SerializeField] private int ammoPackSize = 12;
 
-        [Tooltip("탄약 한 묶음의 가격 (동전)")]
-        [Min(0)]
-        [SerializeField] private int ammoPackPrice = 10;
-
-        [Tooltip("예비 탄(탄창 밖)의 최대치. 상점에서 이보다 많이 살 수 없다")]
+        [Tooltip("예비 탄(탄창 밖)의 최대치. 이보다 많이 주울 수 없다")]
         [Min(0)]
         [SerializeField] private int maxReserveAmmo = 60;
 
@@ -102,6 +94,10 @@ namespace Allike.Combat
         [Tooltip("조준하지 않고 쏠 때 정지 퍼짐에 더하는 각도 (도). 저격총을 조준 없이 쏘면 부정확하게")]
         [Range(0f, 20f)]
         [SerializeField] private float unzoomedExtraSpread = 0f;
+
+        [Tooltip("쏠 때 좀비가 듣는 거리 (m). 이 안의 좀비가 소리 난 곳으로 모여든다")]
+        [Min(0f)]
+        [SerializeField] private float noiseRadius = 35f;
 
         [Tooltip("탄이 맞을 수 있는 레이어. 벽·장애물도 포함해야 탄이 막힌다")]
         [SerializeField] private LayerMask hitMask = ~0;
@@ -249,7 +245,6 @@ namespace Allike.Combat
         public WeaponSlot Slot => slot;
         public GameObject ViewModelPrefab => viewModelPrefab;
         public float EquipDuration => equipDuration;
-        public int Price => price;
         public float Damage => damage;
         public float HeadDamage => headDamage;
         public float LegDamage => legDamage;
@@ -278,12 +273,12 @@ namespace Allike.Combat
         public bool IsAutomatic => isAutomatic;
         public int PelletsPerShot => Mathf.Max(1, pelletsPerShot);
         public float PelletSpreadAngle => pelletSpreadAngle;
+        public float NoiseRadius => noiseRadius;
         public bool CanZoom => zoomFieldOfView > 0f;
         public float ZoomFieldOfView => zoomFieldOfView;
         public float UnzoomedExtraSpread => unzoomedExtraSpread;
         public float ZoomLookSensitivity => zoomLookSensitivity;
         public int AmmoPackSize => ammoPackSize;
-        public int AmmoPackPrice => ammoPackPrice;
         public int MaxReserveAmmo => maxReserveAmmo;
         public float SprayMaxExtraAngle => sprayMaxExtraAngle;
         public float RecoilRecoverySpeed => recoilRecoverySpeed;

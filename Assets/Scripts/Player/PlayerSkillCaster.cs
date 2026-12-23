@@ -31,6 +31,9 @@ namespace Allike.Player
         /// <summary>근접 공격이 살아 있는 적을 하나라도 맞혔을 때 한 번. 히트마커·맞힌 소리용.</summary>
         public event Action<HitConfirm> OnHitConfirmed;
 
+        /// <summary>휘둘렀다 (맞았든 빗나갔든). 총 모델을 내지르는 모션·소리.</summary>
+        public event Action OnCast;
+
         private void Awake()
         {
             if (skill == null)
@@ -92,6 +95,7 @@ namespace Allike.Player
         private void Cast()
         {
             cooldownRemaining = skill.Cooldown;
+            OnCast?.Invoke();
 
             int hitCount = executor.Execute(skill, transform.position, gameObject, out HitConfirm confirm);
             if (confirm.Hit) { OnHitConfirmed?.Invoke(confirm); }

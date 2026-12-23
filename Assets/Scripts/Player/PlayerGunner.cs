@@ -117,6 +117,9 @@ namespace Allike.Player
         /// <summary>총을 꺼내는 중이라 아직 쏠 수 없다.</summary>
         public bool IsEquipping => equipRemaining > 0f;
 
+        /// <summary>마지막 발 뒤 다음 발까지 얼마나 지났는지 (0~1). 펌프·노리쇠 모션이 읽는다.</summary>
+        public float ShotCycleProgress => CurrentGun == null || CurrentGun.Cooldown <= 0f ? 1f : Mathf.Clamp01(timeSinceLastShot / CurrentGun.Cooldown);
+
         /// <summary>지금 든 총이 발사도 재장전도 불가능한 완전 탄약 고갈 상태.</summary>
         public bool IsOutOfAmmo => AmmoInMagazine <= 0 && ReserveAmmo <= 0;
 
@@ -524,6 +527,7 @@ namespace Allike.Player
             mover.AddRecoil(gun.GetRecoilKick(shotIndex));
 
             OnFired?.Invoke();
+            NoiseBus.Emit(transform.position, gun.NoiseRadius);
             if (confirm.Hit) { OnHitConfirmed?.Invoke(confirm); }
 
             string hitName = hit.collider != null ? $"{hit.collider.name} ({HitZone.Resolve(hit.collider)})" : "허공";

@@ -24,7 +24,7 @@ namespace Allike.Enemy
         /// <summary>남은 공격 대기시간 (초).</summary>
         public float CooldownRemaining => cooldownRemaining;
 
-        /// <summary>한 번 휘둘렀다 (맞았든 빗나갔든). 공격 모션(EnemyAttackMotion)이 구독한다.</summary>
+        /// <summary>한 번 휘둘렀다 (맞았든 빗나갔든). 공격 모션(EnemyBodyMotion)이 구독한다.</summary>
         public event Action OnAttacked;
 
         private void Awake()

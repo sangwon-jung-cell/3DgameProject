@@ -10,49 +10,104 @@ namespace Allike.EditorTools.Mountain
     /// </summary>
     internal sealed class MountainLayout
     {
-        public const float Size = 240f;
-        public const float MaxHeight = 90f;
+        public const float Size = 340f;
+        public const float MaxHeight = 110f;
 
         /// <summary>흙길 반폭 (m).</summary>
         public const float TrailHalfWidth = 1.2f;
 
         /// <summary>한 칸 = 거리표 간격 (m).</summary>
-        private const int FieldResolution = 481;
+        private const int FieldResolution = 601;
 
         private const float BaseHeight = 12f;
-        private const float MountainDrop = 40f;
+        private const float MountainDrop = 56f;
         private const float EdgeBand = 16f;
         private const int Seed = 20261222;
 
-        public static readonly Vector2 Start = new Vector2(120f, 214f);
-        public static readonly Vector2 Exit = new Vector2(104f, 10f);
+        public static readonly Vector2 Start = new Vector2(176f, 312f);
+        public static readonly Vector2 Exit = new Vector2(156f, 12f);
 
-        /// <summary>본길: 출발 → 탈출. 탈출 지점을 지나 맵 끝까지 이어져서 산을 빠져나가는 길처럼 보인다.</summary>
+        // 갈림길
+        private static readonly Vector2 West = new Vector2(66f, 210f);
+        private static readonly Vector2 Center = new Vector2(178f, 220f);
+        private static readonly Vector2 East = new Vector2(216f, 214f);
+        private static readonly Vector2 OldTrailEnd = new Vector2(184f, 130f);
+        private static readonly Vector2 HutFork = new Vector2(222f, 122f);
+        private static readonly Vector2 HutLoop = new Vector2(284f, 96f);
+        private static readonly Vector2 SouthWest = new Vector2(78f, 76f);
+        private static readonly Vector2 SouthMerge = new Vector2(140f, 50f);
+
+        // 막다른 길 끝의 볼거리
+        public static readonly Vector2 Camp = new Vector2(36f, 128f);
+        public static readonly Vector2 Lookout = new Vector2(252f, 294f);
+        public static readonly Vector2 Hut = new Vector2(298f, 38f);
+        public static readonly Vector2 Cairns = new Vector2(32f, 26f);
+
+        /// <summary>본길: 출발 → 탈출 (약 790m). 탈출 지점을 지나 맵 끝까지 이어져서 산을 빠져나가는 길처럼 보인다.</summary>
         private static readonly Vector2[] MainTrail =
         {
-            Start, new Vector2(98f, 202f), new Vector2(76f, 186f), new Vector2(60f, 166f), new Vector2(66f, 144f),
-            new Vector2(90f, 130f), new Vector2(118f, 124f), new Vector2(146f, 116f), new Vector2(166f, 98f), new Vector2(158f, 74f),
-            new Vector2(134f, 60f), new Vector2(108f, 52f), new Vector2(94f, 34f), Exit, new Vector2(108f, 1f),
+            Start, new Vector2(140f, 304f), new Vector2(102f, 292f), new Vector2(66f, 272f), new Vector2(48f, 240f), West,
+            new Vector2(102f, 202f), new Vector2(140f, 212f), Center, East, new Vector2(250f, 196f), new Vector2(272f, 166f),
+            new Vector2(258f, 134f), HutFork, OldTrailEnd, new Vector2(148f, 138f), new Vector2(112f, 130f), new Vector2(84f, 108f),
+            SouthWest, new Vector2(104f, 54f), SouthMerge, new Vector2(164f, 34f), Exit, new Vector2(158f, 1f),
         };
 
         /// <summary>갈림길들. 첫 점과 (돌아오는 길은) 끝 점이 다른 길 위에 있다.</summary>
         private static readonly Vector2[][] SideTrails =
         {
-            // 서쪽으로 내려가다 막다른 공터
-            new[] { new Vector2(66f, 144f), new Vector2(44f, 130f), new Vector2(30f, 108f), new Vector2(34f, 82f), new Vector2(46f, 62f) },
-            // 서쪽 길에서 갈라져 본길로 되돌아온다 (빙빙 돌게 하는 길)
-            new[] { new Vector2(30f, 108f), new Vector2(54f, 100f), new Vector2(82f, 96f), new Vector2(106f, 104f), new Vector2(118f, 124f) },
-            // 동쪽으로 다시 올라가는 막다른 길
-            new[] { new Vector2(146f, 116f), new Vector2(172f, 126f), new Vector2(196f, 144f), new Vector2(204f, 170f), new Vector2(190f, 194f) },
-            // 탈출구 근처에서 동쪽으로 빠지는 막다른 길
-            new[] { new Vector2(158f, 74f), new Vector2(184f, 64f), new Vector2(206f, 46f), new Vector2(202f, 24f) },
+            // 서쪽 야영지 (막다른 길)
+            new[] { West, new Vector2(40f, 192f), new Vector2(28f, 162f), Camp },
+            // 옛길: 본길보다 130m쯤 짧지만 좀비가 모여 있다
+            new[] { Center, new Vector2(170f, 196f), new Vector2(186f, 172f), new Vector2(174f, 150f), OldTrailEnd },
+            // 북동쪽으로 다시 올라가는 전망대 (막다른 길)
+            new[] { East, new Vector2(240f, 236f), new Vector2(264f, 262f), Lookout },
+            // 남동쪽 산장 (막다른 길)
+            new[] { HutFork, new Vector2(250f, 104f), HutLoop, new Vector2(308f, 70f), Hut },
+            // 산장 길에서 갈라져 남쪽 본길로 이어지는 다른 길
+            new[] { HutLoop, new Vector2(256f, 70f), new Vector2(220f, 60f), new Vector2(182f, 72f), SouthMerge },
+            // 남서쪽 돌탑 (막다른 길)
+            new[] { SouthWest, new Vector2(48f, 70f), new Vector2(26f, 50f), Cairns },
         };
+
+        /// <summary>옛길의 번호 (Trails에서). 좀비가 모이는 곳을 정할 때 쓴다.</summary>
+        public const int OldTrailIndex = 2;
 
         /// <summary>둥근 공터 (자리, 반지름).</summary>
         private static readonly (Vector2 Center, float Radius)[] Clearings =
         {
-            (Start, 6f), (Exit, 5f), (new Vector2(46f, 62f), 6f), (new Vector2(190f, 194f), 6.5f), (new Vector2(202f, 24f), 5.5f),
-            (new Vector2(66f, 144f), 3.6f), (new Vector2(118f, 124f), 3.6f), (new Vector2(146f, 116f), 3.6f), (new Vector2(158f, 74f), 3.6f), (new Vector2(30f, 108f), 3.2f),
+            (Start, 6f), (Exit, 5f), (Camp, 7f), (Lookout, 6.5f), (Hut, 7.5f), (Cairns, 6.5f),
+            (West, 3.6f), (Center, 3.6f), (East, 3.6f), (OldTrailEnd, 3.6f), (HutFork, 3.6f), (HutLoop, 3.4f), (SouthWest, 3.6f), (SouthMerge, 3.6f),
+        };
+
+        /// <summary>갈림길 표지판 하나: 어디에 서 있고, 판마다 무슨 글자가 어느 길을 가리키는지.</summary>
+        public readonly struct Sign
+        {
+            public readonly string Name;
+            public readonly Vector2 At;
+            public readonly bool Fallen;
+            public readonly (string Text, Vector2 Toward, Vector2? DistanceTo)[] Boards;
+
+            public Sign(string name, Vector2 at, bool fallen, params (string, Vector2, Vector2?)[] boards)
+            {
+                Name = name;
+                At = at;
+                Fallen = fallen;
+                Boards = boards;
+            }
+        }
+
+        /// <summary>갈림길마다 하나. 쓰러진 표지판(Fallen)은 방향을 못 믿으니 나침반을 봐야 한다.</summary>
+        public static readonly Sign[] Signs =
+        {
+            new Sign("Start", Start, false, ("EXIT", new Vector2(140f, 304f), Exit)),
+            new Sign("West", West, false, ("EXIT", new Vector2(102f, 202f), Exit), ("CAMPSITE", new Vector2(40f, 192f), Camp)),
+            new Sign("Center", Center, false, ("EXIT", East, Exit), ("OLD TRAIL", new Vector2(170f, 196f), null), ("CLOSED", new Vector2(170f, 196f), null)),
+            new Sign("East", East, false, ("EXIT", new Vector2(250f, 196f), Exit), ("LOOKOUT", new Vector2(240f, 236f), Lookout)),
+            new Sign("HutFork", HutFork, false, ("EXIT", OldTrailEnd, Exit), ("RANGER HUT", new Vector2(250f, 104f), Hut)),
+            new Sign("OldTrailEnd", OldTrailEnd, false, ("EXIT", new Vector2(148f, 138f), Exit), ("OLD TRAIL", new Vector2(174f, 150f), null)),
+            new Sign("HutLoop", HutLoop, true, ("EXIT", new Vector2(256f, 70f), Exit), ("RANGER HUT", new Vector2(308f, 70f), Hut)),
+            new Sign("SouthWest", SouthWest, false, ("EXIT", new Vector2(104f, 54f), Exit), ("CAIRNS", new Vector2(48f, 70f), Cairns)),
+            new Sign("SouthMerge", SouthMerge, false, ("EXIT", new Vector2(164f, 34f), Exit), ("RANGER HUT", new Vector2(182f, 72f), Hut)),
         };
 
         /// <summary>1m 간격으로 자른 길 하나.</summary>
@@ -68,14 +123,18 @@ namespace Allike.EditorTools.Mountain
         {
             yield return ("Start", Start);
             yield return ("Exit", Exit);
-            yield return ("Junction_West", new Vector2(66f, 144f));
-            yield return ("Junction_Center", new Vector2(118f, 124f));
-            yield return ("Junction_East", new Vector2(146f, 116f));
-            yield return ("Junction_South", new Vector2(158f, 74f));
-            yield return ("Junction_WestLoop", new Vector2(30f, 108f));
-            yield return ("DeadEnd_West", new Vector2(46f, 62f));
-            yield return ("DeadEnd_NorthEast", new Vector2(190f, 194f));
-            yield return ("DeadEnd_SouthEast", new Vector2(202f, 24f));
+            yield return ("Junction_West", West);
+            yield return ("Junction_Center", Center);
+            yield return ("Junction_East", East);
+            yield return ("Junction_HutFork", HutFork);
+            yield return ("Junction_OldTrailEnd", OldTrailEnd);
+            yield return ("Junction_HutLoop", HutLoop);
+            yield return ("Junction_SouthWest", SouthWest);
+            yield return ("Junction_SouthMerge", SouthMerge);
+            yield return ("DeadEnd_Camp", Camp);
+            yield return ("DeadEnd_Lookout", Lookout);
+            yield return ("DeadEnd_Hut", Hut);
+            yield return ("DeadEnd_Cairns", Cairns);
         }
 
         private readonly float[,] distances = new float[FieldResolution, FieldResolution];
@@ -90,6 +149,74 @@ namespace Allike.EditorTools.Mountain
 
         /// <summary>가장 가까운 길(또는 공터)의 가운데까지 거리 (m). 공터 안은 길 위로 친다.</summary>
         public float TrailDistance(float x, float z) => Sample(distances, x, z);
+
+        /// <summary>길을 따라 걸을 때 from에서 to까지 가장 짧은 길 (1m 간격 점들). 표지판의 거리와 시험용 봇이 쓴다.</summary>
+        /// <param name="allowOldTrail">false면 옛길(지름길)은 빼고 찾는다</param>
+        public List<Vector2> ShortestPath(Vector2 from, Vector2 to, bool allowOldTrail)
+        {
+            // 점마다 이웃 = 같은 길의 앞뒤 점 + 다른 길의 아주 가까운 점(갈림길).
+            const float JunctionReach = 2.2f;
+            var points = new List<Vector2>();
+            var owners = new List<int>();
+            for (int t = 0; t < Trails.Count; t++)
+            {
+                if (t == OldTrailIndex && !allowOldTrail) { continue; }
+                foreach (Vector2 p in Trails[t].Points) { points.Add(p); owners.Add(t); }
+            }
+
+            int count = points.Count, start = Nearest(points, from), goal = Nearest(points, to);
+            var cost = new float[count];
+            var previous = new int[count];
+            var done = new bool[count];
+            for (int i = 0; i < count; i++) { cost[i] = float.MaxValue; previous[i] = -1; }
+            cost[start] = 0f;
+            for (int round = 0; round < count; round++)
+            {
+                int current = -1;
+                for (int i = 0; i < count; i++)
+                {
+                    if (!done[i] && cost[i] < float.MaxValue && (current < 0 || cost[i] < cost[current])) { current = i; }
+                }
+
+                if (current < 0 || current == goal) { break; }
+
+                done[current] = true;
+                for (int i = 0; i < count; i++)
+                {
+                    if (done[i]) { continue; }
+
+                    float step = Vector2.Distance(points[i], points[current]);
+                    bool neighbour = owners[i] == owners[current] ? Mathf.Abs(i - current) == 1 : step < JunctionReach;
+                    if (!neighbour || cost[current] + step >= cost[i]) { continue; }
+
+                    cost[i] = cost[current] + step;
+                    previous[i] = current;
+                }
+            }
+
+            var path = new List<Vector2>();
+            for (int i = goal; i >= 0; i = previous[i]) { path.Add(points[i]); }
+            path.Reverse();
+            return path;
+        }
+
+        public static float Length(List<Vector2> path)
+        {
+            float sum = 0f;
+            for (int i = 1; i < path.Count; i++) { sum += Vector2.Distance(path[i], path[i - 1]); }
+            return sum;
+        }
+
+        private static int Nearest(List<Vector2> points, Vector2 to)
+        {
+            int best = 0;
+            for (int i = 1; i < points.Count; i++)
+            {
+                if ((points[i] - to).sqrMagnitude < (points[best] - to).sqrMagnitude) { best = i; }
+            }
+
+            return best;
+        }
 
         /// <summary>땅 높이 (m).</summary>
         public float HeightAt(float x, float z)
@@ -115,6 +242,9 @@ namespace Allike.EditorTools.Mountain
             float wall = 1f - Mathf.Clamp01(edge / EdgeBand);
             return wall * wall * 17f * MapNoise.Smooth(3f, 9f, trailDistance);
         }
+
+        /// <summary>산의 큰 모양만 본 높이 (지도판의 등고선용).</summary>
+        public static float MacroHeightAt(float x, float z) => MacroHeight(x, z);
 
         private static float MacroHeight(float x, float z)
         {

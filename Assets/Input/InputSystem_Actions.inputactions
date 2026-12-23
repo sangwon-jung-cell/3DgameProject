@@ -177,9 +177,19 @@
                     "priority": 0
                 },
                 {
-                    "name": "PlaceTurret",
+                    "name": "Flashlight",
                     "type": "Button",
-                    "id": "848c03ed-b92e-410d-9c46-bcb2d3ff546d",
+                    "id": "dc674f48-eea6-473d-9e60-8f685705801a",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Pause",
+                    "type": "Button",
+                    "id": "1e707f51-4fec-47d7-8d72-99460e4c582d",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -674,12 +684,23 @@
                 },
                 {
                     "name": "",
-                    "id": "2a9cdf44-4833-4374-8f1a-506071523d57",
-                    "path": "<Keyboard>/t",
+                    "id": "c5983b2c-fdb3-4cc3-95e5-3692f3a1c838",
+                    "path": "<Keyboard>/f",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
-                    "action": "PlaceTurret",
+                    "action": "Flashlight",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "2dd9901b-7972-4b09-854d-0e524fbeaa51",
+                    "path": "<Keyboard>/escape",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Pause",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

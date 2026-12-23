@@ -8,8 +8,8 @@ namespace Allike.Player
     /// <summary>
     /// 1인칭 화면을 위한 플레이어 쪽 준비: 마우스 커서를 잠그고, 카메라를 가리는 내 몸을 숨긴다 (그림자는 남김).
     /// 커서도 여기서만 다룬다:
-    /// - 상점 같은 화면이 열리면(SetUiOpen) 커서를 풀고 게임 조작을 막는다
-    /// - 화면이 없는데 커서가 풀려 있으면(웹에서 Esc를 누른 경우 등) 게임 조작을 막고, 클릭하면 다시 잠근다 (OnCursorFreeChanged → "CLICK TO PLAY")
+    /// - 일시정지·결과 화면이 열리면(SetUiOpen) 커서를 풀고 게임 조작을 막는다
+    /// - 화면이 없는데 커서가 풀려 있으면(다른 창에 다녀온 경우 등) 게임 조작을 막고, 클릭하면 다시 잠근다 (OnCursorFreeChanged → "CLICK TO PLAY")
     /// 시선·사격·카메라 위치는 PlayerMover·PlayerGunner·FirstPersonCameraFollow가 맡는다.
     /// </summary>
     [DisallowMultipleComponent]
@@ -21,7 +21,7 @@ namespace Allike.Player
         [Tooltip("비워두면 같은 오브젝트의 PlayerInputReader. 커서가 풀려 있는 동안 게임 조작을 막는다")]
         [SerializeField] private PlayerInputReader inputReader;
 
-        /// <summary>상점 화면이 막고 있음을 나타내는 표 (PlayerInputReader.AddBlock에 넘김).</summary>
+        /// <summary>열린 화면이 막고 있음을 나타내는 표 (PlayerInputReader.AddBlock에 넘김).</summary>
         private readonly object uiBlockToken = new object();
 
         /// <summary>커서가 풀려 있어 막고 있음을 나타내는 표.</summary>
@@ -30,7 +30,7 @@ namespace Allike.Player
         private bool isUiOpen;
         private bool isCursorFree;
 
-        /// <summary>화면(상점 등)이 열려 있지 않은데 커서가 풀려 있어 클릭을 기다리는 중인지.</summary>
+        /// <summary>화면(일시정지 등)이 열려 있지 않은데 커서가 풀려 있어 클릭을 기다리는 중인지.</summary>
         public bool IsCursorFree => isCursorFree;
 
         /// <summary>커서가 풀려 클릭을 기다리는 상태가 바뀌었다 (HUD의 CLICK TO PLAY 안내).</summary>
@@ -70,11 +70,11 @@ namespace Allike.Player
             bool free = Cursor.lockState != CursorLockMode.Locked;
             SetCursorFree(free);
 
-            // 웹에선 잠금 요청이 다음 클릭 때 이뤄진다. 그 클릭은 막혀 있어서 총이 나가지 않는다.
+            // 다른 창에 다녀오면 커서가 풀려 있다. 클릭하면 다시 잠근다. 그 클릭은 막혀 있어서 총이 나가지 않는다.
             if (free && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) { SetCursorLocked(true); }
         }
 
-        /// <summary>상점 같은 화면을 열고 닫는다. 열려 있는 동안 커서가 보이고 이동·시선·사격이 막힌다.</summary>
+        /// <summary>일시정지·결과 화면을 열고 닫는다. 열려 있는 동안 커서가 보이고 이동·시선·사격이 막힌다.</summary>
         public void SetUiOpen(bool open)
         {
             if (open == isUiOpen) { return; }

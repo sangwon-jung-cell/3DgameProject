@@ -20,6 +20,18 @@ namespace Allike.Combat
         [Min(0.1f)]
         [SerializeField] private float radius = 3f;
 
+        [Tooltip("앞쪽 부채꼴의 전체 각도 (°). 360이면 사방")]
+        [Range(10f, 360f)]
+        [SerializeField] private float arcAngle = 360f;
+
+        [Tooltip("맞은 대상을 잠깐 느리게 하는 비율 (0 = 안 느려짐)")]
+        [Range(0f, 1f)]
+        [SerializeField] private float slow;
+
+        [Tooltip("느려졌다가 원래 속도로 돌아오는 시간 (초)")]
+        [Min(0f)]
+        [SerializeField] private float slowDuration;
+
         [Tooltip("한 번에 때릴 수 있는 최대 대상 수. 히트 판정 버퍼 크기를 겸한다")]
         [Min(1)]
         [SerializeField] private int maxTargets = 16;
@@ -43,6 +55,9 @@ namespace Allike.Combat
         public float Damage => damage;
         public float Radius => radius;
         public int MaxTargets => maxTargets;
+        public float ArcAngle => arcAngle;
+        public float Slow => slow;
+        public float SlowDuration => slowDuration;
         public float Cooldown => cooldown;
         public LayerMask TargetMask => targetMask;
         public LayerMask ObstacleMask => obstacleMask;

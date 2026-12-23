@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Allike.UI
 {
     /// <summary>
-    /// 커서가 풀려 게임 조작이 멈춘 동안(웹에서 Esc 등) 화면 가운데에 "CLICK TO PLAY"를 띄운다.
+    /// 커서가 풀려 게임 조작이 멈춘 동안(에디터에서 Esc 등) 화면 가운데에 "CLICK TO PLAY"를 띄운다.
     /// PlayerFirstPersonView.OnCursorFreeChanged에만 반응한다. 안내 오브젝트(hint)만 켜고 끈다.
     /// </summary>
     [DisallowMultipleComponent]

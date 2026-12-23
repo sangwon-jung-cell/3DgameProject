@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace Allike.Stage
 {
-    /// <summary>후보 자리 중에서 이번 판에 좀비가 설 곳을 무작위로 고른다. 판마다 달라서 외울 수 없다.</summary>
-    public static class ZombieSpotPicker
+    /// <summary>후보 자리 중에서 이번 판에 쓸 곳(좀비·줍는 물건)을 무작위로 고른다. 판마다 달라서 외울 수 없다.</summary>
+    public static class SpotPicker
     {
         /// <summary>자리가 모자랄 때 간격을 이만큼씩 줄여 다시 고른다.</summary>
         private const float SpacingStep = 0.75f;

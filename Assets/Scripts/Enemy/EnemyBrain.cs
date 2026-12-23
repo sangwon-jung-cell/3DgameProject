@@ -1,3 +1,4 @@
+using System;
 using Allike.Core;
 using UnityEngine;
 using UnityEngine.AI;
@@ -9,19 +10,20 @@ namespace Allike.Enemy
     {
         /// <summary>
         /// 플레이어를 아직 발견하지 못했다. 무작위 방향으로 잠깐씩 걷기를 반복한다.
-        /// 각을 지키는 몬스터(holdsAngle)는 걷지 않고 배치된 방향을 계속 본다.
         /// </summary>
         Patrol,
 
         /// <summary>
-        /// 플레이어를 향해 NavMesh 경로로 이동한다.
-        /// 각을 지키는 몬스터는 제자리에서 플레이어를 마지막으로 본 곳을 바라보기만 한다.
+        /// 소리를 들었거나 쫓던 플레이어를 놓쳤다. 그 자리로 가서 잠깐 두리번거린 뒤 거기서부터 다시 배회한다.
+        /// 가는 길에 플레이어를 보면 바로 쫓는다.
         /// </summary>
+        Investigate,
+
+        /// <summary>플레이어를 향해 NavMesh 경로로 이동한다.</summary>
         Chase,
 
         /// <summary>
-        /// 공격 거리 안이다. 멈춰서 플레이어를 바라본다.
-        /// 탄이 남았으면 사격 거리(사선이 열려 있을 때), 다 썼으면 근접 거리에서 멈춘다 (근접은 벽에 가리지 않아야 함).
+        /// 공격 거리 안이고 사이에 가리는 것이 없다. 멈춰서 플레이어를 바라보며 할퀸다.
         /// </summary>
         Attack,
 
@@ -30,14 +32,12 @@ namespace Allike.Enemy
     }
 
     /// <summary>
-    /// 몬스터 단일 상태 머신: Patrol → Chase → Attack → Dead.
+    /// 몬스터 단일 상태 머신: Patrol → (Investigate) → Chase → Attack → Dead.
+    /// 소리(NoiseBus)를 들으면 살피러 가고, 손전등(IVisibility)에 비춰지면 곧 알아챈다. 불을 끈 플레이어는 가까이 와야 보인다.
     /// 발견은 눈앞 부채꼴 시야(SightCone)로 한다: 거리·각도 안이고 벽에 가리지 않아야 한다.
     /// 순찰 중에는 걷는 방향이 곧 시선이라, 등 뒤로 몰래 다가갈 수 있다 (방향이 자주 바뀌니 운도 따른다).
     /// 일단 발견하면 추적은 거리만 본다 (모퉁이로 숨어도 쫓아오고, 우회는 NavMesh가 처리).
-    /// 사격 위치에 멈출 때는 벽에 대고 쏘지 않도록 EnemyGunner에 사선을 물어본다.
-    /// EnemyGunner가 없거나 꺼진 몬스터(지금의 Enemy_Grunt, 2026-12-09부터 꺼 둠)는 근접만 한다: 공격 거리까지 붙어서 할퀸다.
-    /// holdsAngle을 켠 몬스터는 각 쪼개기 연습용 '각 지키는 적'이다: 배치된 자리·방향에서 절대 움직이지 않고,
-    /// 발견하면 제자리에서 돌아서 쏜다. 시야에서 사라지면 마지막으로 본 곳을 계속 겨누고 있다 (같은 각 재피크 금지).
+    /// 공격은 근접뿐이다: 공격 거리까지 붙어서 할퀸다 (EnemyAttacker).
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NavMeshAgent))]
@@ -64,32 +64,40 @@ namespace Allike.Enemy
         /// <summary>배치 위치를 NavMesh 위로 찾을 때 허용하는 오차 (m). 캡슐 중심이 바닥에서 1m 떠 있다.</summary>
         private const float NavMeshSampleRadius = 2f;
 
-        /// <summary>
-        /// 각을 지키는 몬스터가 '지금 플레이어가 보이는지' 판정할 때 쓰는 시야각. 이미 교전 중이라 부채꼴 제한 없이 본다.
-        /// </summary>
-        private const float HoldTrackingViewAngle = 360f;
+        /// <summary>방향을 따지지 않고 가려졌는지만 볼 때 쓰는 시야각 (°). 이미 쫓는 중이거나 불빛에 비춰졌을 때.</summary>
+        private const float AllAroundViewAngle = 360f;
 
-        /// <summary>
-        /// 각을 지키는 몬스터의 회피 우선순위 (0 = 가장 높음). 다른 몬스터가 비켜 가게 해서 지키는 자리에서 밀려나지 않는다.
-        /// </summary>
-        private const int HoldAvoidancePriority = 0;
+        /// <summary>쫓는 동안 플레이어가 보이는지 다시 확인하는 간격 (초).</summary>
+        private const float SightCheckInterval = 0.25f;
+
+        /// <summary>소리 난 곳에 이만큼(m) 가까이 가면 도착한 것으로 친다.</summary>
+        private const float InvestigateArriveDistance = 1.3f;
+
+        /// <summary>소리 난 곳을 정확히는 모른다: 거리의 이 비율만큼 어긋난 자리로 간다 (한 점에 겹쳐 서지 않게도 한다).</summary>
+        private const float HearingErrorRatio = 0.15f;
+        private const float MinHearingError = 1.5f;
+
+        /// <summary>먼 길은 한 번에 끝까지 못 찾는다(PathPartial). 도중에 멈추면 이만큼까지 다시 찾는다.</summary>
+        private const int InvestigateRepathTries = 6;
+        private const float InvestigateSampleRadius = 6f;
+
+        /// <summary>두리번거릴 때 좌우로 도는 각도(°)와 빠르기.</summary>
+        private const float LookAroundAngle = 70f;
+        private const float LookAroundSpeed = 1.6f;
+
+        /// <summary>듣고 나서 움직이기까지 걸리는 시간 (초). 여럿이 한꺼번에 돌아서면 기계 같다.</summary>
+        private const float MaxReactionDelay = 0.8f;
 
         [SerializeField] private EnemyStats stats;
 
-        /// <summary>이 몬스터의 튜닝값. 사격(EnemyGunner)이 쏘기 시작하는 거리를 여기서 읽는다.</summary>
+        /// <summary>이 몬스터의 튜닝값.</summary>
         public EnemyStats Stats => stats;
-
-        [Tooltip("켜면 배치된 자리에서 움직이지 않고, 씬에 놓인 방향(파란 화살표)을 계속 지킨다. 발견하면 제자리에서 돌아서 쏜다")]
-        [SerializeField] private bool holdsAngle;
 
         [Tooltip("비워두면 Awake에서 Player 태그를 가진 오브젝트를 찾는다.")]
         [SerializeField] private Transform target;
 
         private NavMeshAgent agent;
         private Health health;
-
-        /// <summary>없으면(또는 꺼져 있으면) 처음부터 근접 전용 몬스터로 동작한다.</summary>
-        private EnemyGunner gunner;
         private float repathTimer;
 
         /// <summary>지금 상태의 최고 속도 (순찰·추적). 총에 맞아 느려지면 여기에 감속을 곱해 에이전트에 넣는다.</summary>
@@ -109,22 +117,36 @@ namespace Allike.Enemy
         /// <summary>한 번이라도 맞았는지. 맞은 몬스터는 거리가 멀어져도 추적을 포기하지 않는다.</summary>
         private bool isAlerted;
 
-        /// <summary>각을 지키는 몬스터가 평소 바라보는 방향 (씬에 배치된 회전).</summary>
-        private Quaternion holdRotation;
-
-        /// <summary>각을 지키는 몬스터가 플레이어를 마지막으로 본(또는 맞은) 위치. 교전 중엔 여기를 겨눈다.</summary>
+        /// <summary>쫓는 동안 플레이어를 마지막으로 본 위치. 놓치면 여기를 살피러 간다.</summary>
         private Vector3 lastKnownTargetPosition;
 
         /// <summary>플레이어의 Health. 죽은 플레이어는 쫓지 않는다.</summary>
         private Health targetHealth;
 
+        /// <summary>플레이어가 얼마나 눈에 띄는지 (손전등). 없으면 늘 그대로 보인다.</summary>
+        private IVisibility targetVisibility;
+
+        private float lightExposure;
+        private float sightCheckRemaining;
+        private float unseenTime;
+        private Vector3 investigatePoint;
+        private Quaternion lookAroundBase;
+        private float reactionRemaining;
+        private float lookRemaining;
+        private int repathTriesLeft;
+        private bool isLookingAround;
+
         public EnemyState State { get; private set; } = EnemyState.Patrol;
 
-        /// <summary>배치된 자리에서 움직이지 않고 각을 지키는 몬스터인지.</summary>
-        public bool HoldsAngle => holdsAngle;
+        /// <summary>지금 플레이어를 쫓거나 때리는 좀비들. 긴장 음악이 수를 본다.</summary>
+        private static readonly System.Collections.Generic.HashSet<EnemyBrain> Hunters = new System.Collections.Generic.HashSet<EnemyBrain>();
+        public static int HuntingCount => Hunters.Count;
 
-        /// <summary>탄이 남아 있어 멀리서 쏘는 중인지. 다 쓰면(또는 총이 없으면) 근접 거리까지 다가간다.</summary>
-        public bool IsRangedMode => gunner != null && gunner.isActiveAndEnabled && gunner.HasAmmo;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetForPlaySession() => Hunters.Clear();
+
+        /// <summary>상태가 바뀌었다 (목소리·긴장 음악).</summary>
+        public event Action<EnemyState> OnStateChanged;
 
         /// <summary>추적 대상 (보통 플레이어). 없으면 null.</summary>
         public Transform Target => target;
@@ -168,10 +190,9 @@ namespace Allike.Enemy
         {
             agent = GetComponent<NavMeshAgent>();
             health = GetComponent<Health>();
-            gunner = GetComponent<EnemyGunner>();
 
             if (target == null) { TryResolveTargetByTag(); }
-            if (target != null) { targetHealth = target.GetComponent<Health>(); }
+            if (target != null) { targetHealth = target.GetComponent<Health>(); targetVisibility = target.GetComponent<IVisibility>(); }
 
             ApplyStats();
         }
@@ -182,32 +203,26 @@ namespace Allike.Enemy
             hasPatrolHome = NavMesh.SamplePosition(transform.position, out NavMeshHit home, NavMeshSampleRadius, NavMesh.AllAreas);
             patrolHome = home.position;
 
-            if (holdsAngle)
-            {
-                holdRotation = transform.rotation;
-                lastKnownTargetPosition = transform.position + transform.forward;
-                agent.avoidancePriority = HoldAvoidancePriority;
-                StopAgent();
-                return;
-            }
-
             if (State != EnemyState.Patrol) { return; }
 
             ResumePatrol();
 
             // 모두 같은 박자로 방향을 바꾸면 어색하므로 첫 구간 길이만 흩뜨린다.
-            patrolLegRemaining *= Random.value;
+            patrolLegRemaining *= UnityEngine.Random.value;
         }
 
         private void OnEnable()
         {
             health.OnDamaged += HandleDamaged;
+            NoiseBus.OnNoise += HandleNoise;
             health.OnDied += HandleDied;
         }
 
         private void OnDisable()
         {
             health.OnDamaged -= HandleDamaged;
+            NoiseBus.OnNoise -= HandleNoise;
+            Hunters.Remove(this);
             health.OnDied -= HandleDied;
         }
 
@@ -235,12 +250,13 @@ namespace Allike.Enemy
             switch (State)
             {
                 case EnemyState.Patrol:
-                    if (CanSeeTarget(distanceToTarget)) { EnterState(EnemyState.Chase); }
+                case EnemyState.Investigate:
+                    if (CanSeeTarget(distanceToTarget) || NoticesLight(distanceToTarget)) { EnterState(EnemyState.Chase); }
                     break;
 
                 case EnemyState.Chase:
                     // 맞아서 경계된 몬스터는 사거리 밖으로 벗어나도 끝까지 쫓아온다.
-                    if (!isAlerted && distanceToTarget > stats.LoseTargetRange) { EnterState(EnemyState.Patrol); }
+                    if (!isAlerted && HasLostTarget(distanceToTarget)) { Investigate(lastKnownTargetPosition); }
                     else if (CanStartAttack(distanceToTarget)) { EnterState(EnemyState.Attack); }
                     break;
 
@@ -255,19 +271,120 @@ namespace Allike.Enemy
         private bool CanSeeTarget(float distanceToTarget)
         {
             // 레이캐스트 전에 거리로 먼저 거른다. 멀리 있는 몬스터는 매 프레임 레이를 쏘지 않는다.
-            if (distanceToTarget > stats.DetectionRange) { return false; }
+            float range = stats.DetectionRange * Visibility;
+            if (distanceToTarget > range) { return false; }
 
-            return SightCone.CanSee(transform.position, transform.forward, target,
-                stats.DetectionRange, stats.ViewAngle, stats.SightMask);
+            return SightCone.CanSee(transform.position, transform.forward, target, range, stats.ViewAngle, stats.SightMask);
+        }
+
+        private float Visibility => targetVisibility != null ? targetVisibility.VisibilityMultiplier : 1f;
+
+        /// <summary>손전등에 계속 비춰지면 등을 돌리고 있어도 알아챈다.</summary>
+        private bool NoticesLight(float distanceToTarget)
+        {
+            bool isLit = targetVisibility != null && targetVisibility.IsShiningOn(transform.position)
+                && SightCone.CanSee(transform.position, transform.forward, target, distanceToTarget + 1f, AllAroundViewAngle, stats.SightMask);
+            lightExposure = isLit ? lightExposure + Time.deltaTime : 0f;
+            return isLit && lightExposure >= stats.LightNoticeTime;
+        }
+
+        /// <summary>쫓던 플레이어를 놓쳤는지: 너무 멀거나, 한동안 못 봤다. 불을 끄면 못 보는 거리가 짧아져 따돌리기 쉽다.</summary>
+        private bool HasLostTarget(float distanceToTarget)
+        {
+            if (distanceToTarget > stats.LoseTargetRange) { return true; }
+
+            unseenTime += Time.deltaTime;
+            sightCheckRemaining -= Time.deltaTime;
+            if (sightCheckRemaining <= 0f)
+            {
+                sightCheckRemaining = SightCheckInterval;
+                float range = stats.LoseTargetRange * Visibility;
+                if (SightCone.CanSee(transform.position, transform.forward, target, range, AllAroundViewAngle, stats.SightMask))
+                {
+                    unseenTime = 0f;
+                    lastKnownTargetPosition = target.position;
+                }
+            }
+
+            return unseenTime > stats.LoseSightTime;
+        }
+
+        /// <summary>소리를 들었다. 쫓는 중이면 무시한다.</summary>
+        private void HandleNoise(Vector3 position, float radius)
+        {
+            if (State != EnemyState.Patrol && State != EnemyState.Investigate) { return; }
+
+            float distance = Vector3.Distance(transform.position, position);
+            if (distance > radius) { return; }
+
+            Vector2 error = UnityEngine.Random.insideUnitCircle * Mathf.Max(MinHearingError, distance * HearingErrorRatio);
+            Investigate(position + new Vector3(error.x, 0f, error.y));
+        }
+
+        /// <summary>그 자리로 살피러 간다.</summary>
+        private void Investigate(Vector3 point)
+        {
+            // 가는 중에 새 소리가 나면 목적지만 바꾼다. 이미 움직이고 있으면 다시 머뭇거리지 않는다.
+            bool alreadyMoving = State == EnemyState.Investigate && reactionRemaining <= 0f;
+            investigatePoint = NavMesh.SamplePosition(point, out NavMeshHit hit, InvestigateSampleRadius, NavMesh.AllAreas) ? hit.position : point;
+            repathTriesLeft = InvestigateRepathTries;
+            isLookingAround = false;
+            reactionRemaining = alreadyMoving ? 0f : UnityEngine.Random.Range(0.1f, MaxReactionDelay);
+            EnterState(EnemyState.Investigate);
+            if (alreadyMoving) { GoToInvestigatePoint(); }
+        }
+
+        private void GoToInvestigatePoint()
+        {
+            if (!agent.isOnNavMesh) { return; }
+
+            agent.isStopped = false;
+            agent.SetDestination(investigatePoint);
+        }
+
+        private void TickInvestigate()
+        {
+            if (!agent.isOnNavMesh) { return; }
+
+            if (reactionRemaining > 0f)
+            {
+                reactionRemaining -= Time.deltaTime;
+                FacePosition(investigatePoint);
+                if (reactionRemaining <= 0f) { GoToInvestigatePoint(); }
+                return;
+            }
+
+            if (isLookingAround)
+            {
+                lookRemaining -= Time.deltaTime;
+                float yaw = Mathf.Sin((stats.InvestigateLookTime - lookRemaining) * LookAroundSpeed) * LookAroundAngle;
+                RotateTowards(lookAroundBase * Quaternion.Euler(0f, yaw, 0f));
+                if (lookRemaining <= 0f)
+                {
+                    // 여기서부터 다시 배회한다 → 소리를 낸 곳 둘레에 좀비가 모인다.
+                    patrolHome = transform.position;
+                    EnterState(EnemyState.Patrol);
+                }
+
+                return;
+            }
+
+            if (agent.pathPending || agent.remainingDistance > InvestigateArriveDistance) { return; }
+
+            if (Vector3.Distance(transform.position, investigatePoint) > InvestigateArriveDistance * 3f && repathTriesLeft-- > 0)
+            {
+                GoToInvestigatePoint();
+                return;
+            }
+
+            StopAgent();
+            isLookingAround = true;
+            lookRemaining = stats.InvestigateLookTime;
+            lookAroundBase = transform.rotation;
         }
 
         private bool CanStartAttack(float distanceToTarget)
         {
-            if (IsRangedMode)
-            {
-                return distanceToTarget <= stats.ShootRange && gunner.HasLineOfFire();
-            }
-
             return distanceToTarget <= stats.AttackRange && HasMeleeLineOfSight(stats.AttackRange);
         }
 
@@ -277,18 +394,12 @@ namespace Allike.Enemy
         /// </summary>
         private bool HasMeleeLineOfSight(float range)
         {
-            return SightCone.CanSee(transform.position, transform.forward, target, range, HoldTrackingViewAngle, stats.SightMask);
+            return SightCone.CanSee(transform.position, transform.forward, target, range, AllAroundViewAngle, stats.SightMask);
         }
 
         /// <summary>멈춘 자리를 지킬지. 들어올 때보다 여유를 둬서 경계에서 깜빡이지 않게 한다.</summary>
         private bool CanKeepAttacking(float distanceToTarget)
         {
-            if (IsRangedMode)
-            {
-                // 플레이어가 기둥 뒤로 숨으면 사선이 막히므로 다시 쫓아간다.
-                return distanceToTarget <= stats.ShootRange + AttackRangeBuffer && gunner.HasLineOfFire();
-            }
-
             float keepRange = stats.AttackRange + AttackRangeBuffer;
             return distanceToTarget <= keepRange && HasMeleeLineOfSight(keepRange);
         }
@@ -299,6 +410,10 @@ namespace Allike.Enemy
             {
                 case EnemyState.Patrol:
                     TickPatrol();
+                    break;
+
+                case EnemyState.Investigate:
+                    TickInvestigate();
                     break;
 
                 case EnemyState.Chase:
@@ -313,12 +428,6 @@ namespace Allike.Enemy
 
         private void TickChase()
         {
-            if (holdsAngle)
-            {
-                TickHoldChase();
-                return;
-            }
-
             // 매 프레임 SetDestination을 부르면 경로를 계속 다시 깐다. 간격을 두고 갱신한다.
             repathTimer -= Time.deltaTime;
             if (repathTimer > 0f) { return; }
@@ -331,13 +440,6 @@ namespace Allike.Enemy
         /// <summary>정해진 시간 동안 한 방향으로 걷고, 시간이 다 되면 새 방향을 뽑는다.</summary>
         private void TickPatrol()
         {
-            if (holdsAngle)
-            {
-                // 추적을 포기했으면 원래 지키던 각으로 천천히 돌아선다.
-                RotateTowards(holdRotation);
-                return;
-            }
-
             if (!hasPatrolHome || !agent.isOnNavMesh) { return; }
 
             patrolLegRemaining -= Time.deltaTime;
@@ -348,12 +450,6 @@ namespace Allike.Enemy
         private void ResumePatrol()
         {
             SetBaseSpeed(stats.PatrolSpeed);
-
-            if (holdsAngle)
-            {
-                StopAgent();
-                return;
-            }
 
             if (!hasPatrolHome)
             {
@@ -415,7 +511,7 @@ namespace Allike.Enemy
         /// </summary>
         private Vector3 PickPatrolDirection(Vector3 origin)
         {
-            float yaw = Random.Range(0f, 360f);
+            float yaw = UnityEngine.Random.Range(0f, 360f);
 
             Vector3 toHome = patrolHome - origin;
             toHome.y = 0f;
@@ -423,34 +519,14 @@ namespace Allike.Enemy
             if (stats.PatrolLeashRadius > 0f && toHome.magnitude > stats.PatrolLeashRadius)
             {
                 float homeYaw = Mathf.Atan2(toHome.x, toHome.z) * Mathf.Rad2Deg;
-                yaw = homeYaw + Random.Range(-PatrolReturnHalfAngle, PatrolReturnHalfAngle);
+                yaw = homeYaw + UnityEngine.Random.Range(-PatrolReturnHalfAngle, PatrolReturnHalfAngle);
             }
 
             return Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
         }
 
-        /// <summary>
-        /// 각을 지키는 몬스터의 추적: 걷지 않는다. 플레이어가 보이면 그쪽을 따라 돌고,
-        /// 숨으면 마지막으로 본 곳을 계속 겨눈다 (벽 너머로 플레이어를 따라 돌지 않는다).
-        /// </summary>
-        private void TickHoldChase()
-        {
-            if (SightCone.CanSee(transform.position, transform.forward, target,
-                    stats.DetectionRange, HoldTrackingViewAngle, stats.SightMask))
-            {
-                lastKnownTargetPosition = target.position;
-            }
-
-            FacePosition(lastKnownTargetPosition);
-        }
-
         /// <summary>Y축만 돌려 플레이어 쪽을 본다. 기울어지면 캡슐이 바닥을 파고든다.</summary>
-        private void FaceTarget()
-        {
-            if (holdsAngle) { lastKnownTargetPosition = target.position; }
-
-            FacePosition(target.position);
-        }
+        private void FaceTarget() => FacePosition(target.position);
 
         private void FacePosition(Vector3 position)
         {
@@ -480,15 +556,17 @@ namespace Allike.Enemy
                     ResumePatrol();
                     break;
 
-                case EnemyState.Chase:
-                    if (holdsAngle)
-                    {
-                        StopAgent();
-                        break;
-                    }
+                case EnemyState.Investigate:
+                    SetBaseSpeed(stats.InvestigateSpeed);
+                    StopAgent();
+                    break;
 
+                case EnemyState.Chase:
                     // 즉시 경로를 깔도록 타이머를 비운다.
                     repathTimer = 0f;
+                    unseenTime = 0f;
+                    lightExposure = 0f;
+                    if (target != null) { lastKnownTargetPosition = target.position; }
                     SetBaseSpeed(stats.MoveSpeed);
                     if (agent.isOnNavMesh) { agent.isStopped = false; }
                     break;
@@ -508,6 +586,11 @@ namespace Allike.Enemy
                     }
                     break;
             }
+
+            if (next == EnemyState.Chase || next == EnemyState.Attack) { Hunters.Add(this); }
+            else { Hunters.Remove(this); }
+
+            OnStateChanged?.Invoke(next);
         }
 
         private void StopAgent()
@@ -528,8 +611,7 @@ namespace Allike.Enemy
             if (State == EnemyState.Dead) { return; }
 
             isAlerted = true;
-            if (holdsAngle && target != null) { lastKnownTargetPosition = target.position; }
-            if (State == EnemyState.Patrol) { EnterState(EnemyState.Chase); }
+            if (State == EnemyState.Patrol || State == EnemyState.Investigate) { EnterState(EnemyState.Chase); }
         }
 
         /// <summary>
@@ -538,7 +620,6 @@ namespace Allike.Enemy
         /// </summary>
         private void HandleDamaged(float amount)
         {
-            // 각을 지키는 몬스터도 어디서 맞았는지는 안다 (Alert가 그쪽으로 돌려세운다).
             Alert();
             ApplyTagSlow(health.LastHit);
         }
@@ -625,8 +706,8 @@ namespace Allike.Enemy
             // 초록 = 배회 반경 (이 밖으로 나가면 배치 위치 쪽으로 돌아온다). Play 중엔 지금 향하는 지점도 잇는다
             Gizmos.color = new Color(0.4f, 1f, 0.4f, 0.9f);
             Vector3 home = Application.isPlaying && hasPatrolHome ? patrolHome : transform.position;
-            if (!holdsAngle && stats.PatrolLeashRadius > 0f) { DrawCircleGizmo(home, stats.PatrolLeashRadius); }
-            if (Application.isPlaying && !holdsAngle && State == EnemyState.Patrol)
+            if (stats.PatrolLeashRadius > 0f) { DrawCircleGizmo(home, stats.PatrolLeashRadius); }
+            if (Application.isPlaying && State == EnemyState.Patrol)
             {
                 Gizmos.DrawLine(transform.position, patrolDestination);
             }
@@ -635,15 +716,7 @@ namespace Allike.Enemy
             Gizmos.color = new Color(1f, 0.6f, 0.1f, 0.4f);
             Gizmos.DrawWireSphere(transform.position, stats.LoseTargetRange);
 
-            // 하늘색 = 탄이 남았을 때 멈춰서 쏘는 거리 (총을 가진 몬스터만)
-            EnemyGunner gizmoGunner = GetComponent<EnemyGunner>();
-            if (gizmoGunner != null && gizmoGunner.enabled)
-            {
-                Gizmos.color = new Color(0.3f, 0.8f, 1f, 0.7f);
-                Gizmos.DrawWireSphere(transform.position, stats.ShootRange);
-            }
-
-            // 빨강 = 근접하려고 멈추는 거리 (총이 있으면 탄을 다 쓴 뒤) (실제 타격 범위는 EnemyAttacker가 그린다)
+            // 빨강 = 근접하려고 멈추는 거리 (실제 타격 범위는 EnemyAttacker가 그린다)
             Gizmos.color = new Color(1f, 0.2f, 0.2f, 0.9f);
             Gizmos.DrawWireSphere(transform.position, stats.AttackRange);
         }

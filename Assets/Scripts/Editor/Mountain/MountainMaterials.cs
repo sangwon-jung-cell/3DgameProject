@@ -24,6 +24,12 @@ namespace Allike.EditorTools.Mountain
         public static Material MoonBeam => Load("M_MoonBeam");
         public static Material Lantern => Load("M_Lantern");
         public static Material Terrain => Load("M_MountainTerrain");
+        public static Material Planks => Load("M_Planks");
+        public static Material SignPaint => Load("M_SignPaint");
+        public static Material TrailMap => Load("M_TrailMap");
+        public static Material TentCloth => Load("M_TentCloth");
+        public static Material Charred => Load("M_Charred");
+        public static Material Ember => Load("M_Ember");
 
         public static void BuildAll()
         {
@@ -36,6 +42,13 @@ namespace Allike.EditorTools.Mountain
             Leaf("M_GrassTuft", "T_GrassTuft");
             BuildMoonBeam();
             BuildLantern();
+            Solid("M_Planks", "T_Planks", 1f);
+            Plain("M_SignPaint", new Color(0.92f, 0.88f, 0.74f), false);
+            Plain("M_TentCloth", new Color(0.4f, 0.31f, 0.16f), true);
+            Plain("M_Charred", new Color(0.035f, 0.03f, 0.028f), false);
+            Material ember = GetOrCreate("M_Ember", "Universal Render Pipeline/Unlit");
+            ember.SetColor("_BaseColor", new Color(1f, 0.34f, 0.08f));
+            EditorUtility.SetDirty(ember);
             GetOrCreate("M_MountainTerrain", "Universal Render Pipeline/Terrain/Lit");
 
             Layer("TL_ForestFloor", "T_ForestFloor", 2.2f);
@@ -60,6 +73,28 @@ namespace Allike.EditorTools.Mountain
             material.EnableKeyword("_NORMALMAP");
             material.SetFloat("_Smoothness", 0.12f);
             material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+        }
+
+        /// <summary>무늬 없는 단색 (페인트·천·숯).</summary>
+        private static void Plain(string name, Color color, bool twoSided)
+        {
+            Material material = GetOrCreate(name, "Universal Render Pipeline/Lit");
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Smoothness", 0.05f);
+            material.SetFloat("_Cull", (float)(twoSided ? CullMode.Off : CullMode.Back));
+            material.doubleSidedGI = twoSided;
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+        }
+
+        /// <summary>지도판 그림은 길 모양이 정해진 뒤에 그려지므로 따로 만든다.</summary>
+        public static void BuildTrailMap()
+        {
+            Material material = GetOrCreate("M_TrailMap", "Universal Render Pipeline/Lit");
+            material.SetTexture("_BaseMap", MountainTextures.Load("T_TrailMap"));
+            material.SetColor("_BaseColor", new Color(0.8f, 0.8f, 0.8f));
+            material.SetFloat("_Smoothness", 0.05f);
             EditorUtility.SetDirty(material);
         }
 

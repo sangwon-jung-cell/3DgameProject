@@ -23,14 +23,6 @@ namespace Allike.Stage
         [Min(0.5f)]
         [SerializeField] private float exitRadius = 2.5f;
 
-        [Tooltip("탈출한 뒤 타이틀로 돌아가기까지 (초)")]
-        [Min(0f)]
-        [SerializeField] private float escapeReturnDelay = 7f;
-
-        [Tooltip("죽은 뒤 타이틀로 돌아가기까지 (초)")]
-        [Min(0f)]
-        [SerializeField] private float deathReturnDelay = 5f;
-
         [Header("좀비")]
         [Tooltip("종류별 마릿수. 판을 시작할 때 한꺼번에 길 여기저기에 놓이고, 죽여도 다시 나오지 않는다")]
         [SerializeField] private List<ZombieGroup> zombies = new List<ZombieGroup>();
@@ -43,9 +35,17 @@ namespace Allike.Stage
         [Min(0f)]
         [SerializeField] private float zombieSpacing = 18f;
 
+        [Header("좀비가 모여 있는 곳 (옛길·볼거리 둘레)")]
+        [Tooltip("종류별 마릿수. 길의 좀비와 따로 놓인다")]
+        [SerializeField] private List<ZombieGroup> denZombies = new List<ZombieGroup>();
+
+        [Tooltip("모여 있는 곳에서 좀비끼리 떨어져 있는 거리 (m)")]
+        [Min(0f)]
+        [SerializeField] private float denSpacing = 7f;
+
         public float ExitRadius => exitRadius;
-        public float EscapeReturnDelay => escapeReturnDelay;
-        public float DeathReturnDelay => deathReturnDelay;
+        public IReadOnlyList<ZombieGroup> DenZombies => denZombies;
+        public float DenSpacing => denSpacing;
         public IReadOnlyList<ZombieGroup> Zombies => zombies;
         public float SafeStartRadius => safeStartRadius;
         public float ZombieSpacing => zombieSpacing;
