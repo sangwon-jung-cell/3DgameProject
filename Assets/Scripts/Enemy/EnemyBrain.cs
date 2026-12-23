@@ -25,12 +25,6 @@ namespace Allike.Enemy
         /// </summary>
         Attack,
 
-        /// <summary>지킬 집이 있을 때: 집 둘레의 두드리는 자리로 걸어간다 (플레이어가 가까우면 대신 Chase).</summary>
-        MoveToBase,
-
-        /// <summary>두드리는 자리에 도착했다. 멈춰서 집을 바라보고 EnemyAttacker가 집을 할퀸다.</summary>
-        AttackBase,
-
         /// <summary>사망. 더 이상 어떤 전이도 일어나지 않는다.</summary>
         Dead
     }
@@ -42,9 +36,6 @@ namespace Allike.Enemy
     /// 일단 발견하면 추적은 거리만 본다 (모퉁이로 숨어도 쫓아오고, 우회는 NavMesh가 처리).
     /// 사격 위치에 멈출 때는 벽에 대고 쏘지 않도록 EnemyGunner에 사선을 물어본다.
     /// EnemyGunner가 없거나 꺼진 몬스터(지금의 Enemy_Grunt, 2026-12-09부터 꺼 둠)는 근접만 한다: 공격 거리까지 붙어서 할퀸다.
-    /// 지킬 집(SetBaseTarget)이 있으면 평소엔 집으로 가서 벽을 두드리고(MoveToBase → AttackBase),
-    /// 플레이어가 PlayerAggroRange 안에서 보이면(벽에 가리지 않으면) 플레이어를 쫓는다(Chase → Attack).
-    /// 창문 너머로 본 집 안의 플레이어에겐 문으로 돌아 들어온다.
     /// holdsAngle을 켠 몬스터는 각 쪼개기 연습용 '각 지키는 적'이다: 배치된 자리·방향에서 절대 움직이지 않고,
     /// 발견하면 제자리에서 돌아서 쏜다. 시야에서 사라지면 마지막으로 본 곳을 계속 겨누고 있다 (같은 각 재피크 금지).
     /// </summary>
@@ -57,15 +48,6 @@ namespace Allike.Enemy
 
         /// <summary>공격 사거리 경계에서 Chase↔Attack이 깜빡이지 않도록 두는 여유 (m).</summary>
         private const float AttackRangeBuffer = 0.5f;
-
-        /// <summary>두드리는 자리에서 이 거리(m, 수평) 안이면 도착한 것으로 보고 집을 할퀸다. 다른 좀비에 밀려도 벽에 닿는 거리.</summary>
-        private const float BaseArriveDistance = 1.2f;
-
-        /// <summary>집을 두드리다 이만큼(m) 더 밀려나면 다시 자리로 걸어간다 (경계에서 깜빡이지 않게).</summary>
-        private const float BaseLeaveBuffer = 0.6f;
-
-        /// <summary>플레이어를 쫓기 시작한 뒤엔 PlayerAggroRange보다 이만큼(m) 더 멀어져야 집으로 돌아간다 (경계에서 깜빡이지 않게).</summary>
-        private const float AggroReleaseBuffer = 2f;
 
         /// <summary>순찰 방향이 벽(NavMesh 경계)에 막혔을 때 벽에서 이만큼(m) 떨어진 곳에서 멈춘다.</summary>
         private const float PatrolWallMargin = 0.3f;
@@ -136,15 +118,6 @@ namespace Allike.Enemy
         /// <summary>플레이어의 Health. 죽은 플레이어는 쫓지 않는다.</summary>
         private Health targetHealth;
 
-        /// <summary>지킬 집의 HP. 없으면 예전처럼 플레이어만 쫓는다.</summary>
-        private Health baseTarget;
-
-        /// <summary>이 좀비가 서서 집을 두드릴 자리 (NavMesh 위).</summary>
-        private Vector3 baseAttackPoint;
-
-        /// <summary>집 가운데. 두드릴 때 이쪽을 본다.</summary>
-        private Vector3 baseCenter;
-
         public EnemyState State { get; private set; } = EnemyState.Patrol;
 
         /// <summary>배치된 자리에서 움직이지 않고 각을 지키는 몬스터인지.</summary>
@@ -156,16 +129,7 @@ namespace Allike.Enemy
         /// <summary>추적 대상 (보통 플레이어). 없으면 null.</summary>
         public Transform Target => target;
 
-        /// <summary>지킬 집의 HP. AttackBase 상태에서 EnemyAttacker가 여기를 할퀸다. 집이 없으면 null.</summary>
-        public Health BaseTarget => baseTarget;
-
-        /// <summary>살아 있는 집이 있어 평소엔 집으로 가는지.</summary>
-        private bool HasBaseObjective => baseTarget != null && baseTarget.IsAlive;
-
-        /// <summary>
-        /// 현재 속도 ÷ 추적(최고) 속도 (0~1). 0이면 멈춤. 플레이어의 PlayerMover.NormalizedSpeed와 같은 의미라
-        /// 탄 퍼짐 규칙을 그대로 공유한다. 순찰 속도가 바뀌어도 기준이 흔들리지 않게 스탯의 이동 속도로 나눈다.
-        /// </summary>
+        /// <summary>총에 맞아 느려진 비율을 곱한 값 (1 = 그대로).</summary>
         public float TagSpeedMultiplier => tagSlow.SpeedMultiplier;
 
         /// <summary>살아서 NavMesh 위를 걷고 있는지 (발자국 소리용). 좀비는 뛰지 않으니 죽기 전까진 늘 땅 위.</summary>
@@ -184,6 +148,10 @@ namespace Allike.Enemy
             }
         }
 
+        /// <summary>
+        /// 현재 속도 ÷ 추적(최고) 속도 (0~1). 0이면 멈춤. 플레이어의 PlayerMover.NormalizedSpeed와 같은 의미라
+        /// 탄 퍼짐 규칙을 그대로 공유한다. 순찰 속도가 바뀌어도 기준이 흔들리지 않게 스탯의 이동 속도로 나눈다.
+        /// </summary>
         public float NormalizedSpeed
         {
             get
@@ -249,18 +217,6 @@ namespace Allike.Enemy
 
             TickTagSlow(Time.deltaTime);
 
-            // 집이 있으면 평소엔 집으로 간다. 플레이어가 가까이 오면 아래 플레이어 상태 머신으로 넘어간다.
-            if (HasBaseObjective)
-            {
-                if (!IsPlayerNearForBase())
-                {
-                    TickBaseObjective();
-                    return;
-                }
-
-                if (State == EnemyState.MoveToBase || State == EnemyState.AttackBase) { EnterState(EnemyState.Chase); }
-            }
-
             if (target == null)
             {
                 EnterState(EnemyState.Patrol);
@@ -295,72 +251,6 @@ namespace Allike.Enemy
             }
         }
 
-        /// <summary>
-        /// 집을 노리는 좀비가 플레이어 쪽으로 돌아설지.
-        /// 시작: PlayerAggroRange 안이고 벽에 가리지 않아야 한다 (밖에 나온 플레이어, 창문·문 너머로 보이는 플레이어).
-        /// 막힌 벽 앞의 좀비는 집 안 플레이어를 못 보니 계속 벽을 두드린다 → 집 안에만 있으면 집이 깎인다.
-        /// 한번 쫓기 시작하면 벽에 가려져도(문으로 돌아가는 길) 조금 더 멀어질 때까지 놓지 않는다.
-        /// </summary>
-        private bool IsPlayerNearForBase()
-        {
-            if (target == null || (targetHealth != null && !targetHealth.IsAlive)) { return false; }
-
-            Vector3 toPlayer = target.position - transform.position;
-            toPlayer.y = 0f;
-            float distance = toPlayer.magnitude;
-
-            bool engaged = State == EnemyState.Chase || State == EnemyState.Attack;
-            if (engaged) { return distance <= stats.PlayerAggroRange + AggroReleaseBuffer; }
-
-            return distance <= stats.PlayerAggroRange && HasMeleeLineOfSight(stats.PlayerAggroRange);
-        }
-
-        /// <summary>집 둘레의 자기 자리로 걸어가고, 도착하면 멈춰서 집을 바라본다 (할퀴기는 EnemyAttacker).</summary>
-        private void TickBaseObjective()
-        {
-            Vector3 toSpot = baseAttackPoint - transform.position;
-            toSpot.y = 0f;
-            float distance = toSpot.magnitude;
-
-            if (State == EnemyState.AttackBase)
-            {
-                if (distance <= BaseArriveDistance + BaseLeaveBuffer)
-                {
-                    FacePosition(baseCenter);
-                    return;
-                }
-
-                EnterState(EnemyState.MoveToBase);
-            }
-
-            if (State != EnemyState.MoveToBase) { EnterState(EnemyState.MoveToBase); }
-
-            if (distance <= BaseArriveDistance)
-            {
-                EnterState(EnemyState.AttackBase);
-                FacePosition(baseCenter);
-                return;
-            }
-
-            // 다른 좀비에 밀리거나 플레이어를 쫓다 돌아온 경우에도 길이 이어지도록 간격을 두고 다시 깐다.
-            repathTimer -= Time.deltaTime;
-            if (repathTimer > 0f) { return; }
-
-            repathTimer = stats.RepathInterval;
-            if (agent.isOnNavMesh) { agent.SetDestination(baseAttackPoint); }
-        }
-
-        /// <summary>
-        /// 지킬 집을 정해 준다. 이 좀비는 평소엔 attackPoint로 가서 집(baseHealth)을 할퀴고,
-        /// 플레이어가 가까이 오면 플레이어를 쫓는다. WaveDirector가 좀비를 만든 직후 부른다.
-        /// </summary>
-        public void SetBaseTarget(Health baseHealth, Vector3 attackPoint, Vector3 center)
-        {
-            baseTarget = baseHealth;
-            baseAttackPoint = attackPoint;
-            baseCenter = center;
-        }
-
         /// <summary>눈앞 부채꼴 안에서 벽에 가리지 않고 플레이어가 보이는지.</summary>
         private bool CanSeeTarget(float distanceToTarget)
         {
@@ -382,8 +272,8 @@ namespace Allike.Enemy
         }
 
         /// <summary>
-        /// 근접으로 닿는지: 플레이어까지 벽이 막지 않는지 (창문처럼 뚫린 곳은 통과).
-        /// 막혀 있으면 멈추지 않고 경로대로 계속 걸어가 문으로 돌아 들어온다.
+        /// 근접으로 닿는지: 플레이어까지 나무·바위가 막지 않는지.
+        /// 막혀 있으면 멈추지 않고 경로대로 계속 걸어 돌아온다.
         /// </summary>
         private bool HasMeleeLineOfSight(float range)
         {
@@ -607,16 +497,6 @@ namespace Allike.Enemy
                     StopAgent();
                     break;
 
-                case EnemyState.MoveToBase:
-                    repathTimer = 0f;
-                    SetBaseSpeed(stats.MoveSpeed);
-                    if (agent.isOnNavMesh) { agent.isStopped = false; }
-                    break;
-
-                case EnemyState.AttackBase:
-                    StopAgent();
-                    break;
-
                 case EnemyState.Dead:
                     StopAgent();
                     agent.enabled = false;
@@ -641,7 +521,7 @@ namespace Allike.Enemy
 
         /// <summary>
         /// 시야·거리와 무관하게 플레이어 위치를 알고 끝까지 쫓게 한다 (맞았을 때와 같은 상태).
-        /// 웨이브로 나온 적(WaveDirector)이 나오자마자 부른다.
+        /// 맞았을 때 부른다. 나중에 총소리에 모여들게 할 때도 쓸 수 있다.
         /// </summary>
         public void Alert()
         {
@@ -761,13 +641,6 @@ namespace Allike.Enemy
             {
                 Gizmos.color = new Color(0.3f, 0.8f, 1f, 0.7f);
                 Gizmos.DrawWireSphere(transform.position, stats.ShootRange);
-            }
-
-            // 주황 선 = 집을 노릴 때 가는 두드리는 자리
-            if (Application.isPlaying && baseTarget != null)
-            {
-                Gizmos.color = new Color(1f, 0.55f, 0.1f, 0.9f);
-                Gizmos.DrawLine(transform.position, baseAttackPoint);
             }
 
             // 빨강 = 근접하려고 멈추는 거리 (총이 있으면 탄을 다 쓴 뒤) (실제 타격 범위는 EnemyAttacker가 그린다)

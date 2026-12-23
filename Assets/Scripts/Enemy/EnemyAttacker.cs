@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Allike.Enemy
 {
     /// <summary>
-    /// EnemyBrain이 Attack 상태일 때 주기적으로 공격한다. AttackBase 상태면 지킬 집을 할퀸다.
+    /// EnemyBrain이 Attack 상태일 때 주기적으로 공격한다.
     /// 사거리 판정은 이미 Brain이 했으므로 여기서는 '언제 때릴지'(쿨다운)만 본다.
     /// 히트 판정은 플레이어와 같은 SkillExecutor를 재사용한다.
     /// </summary>
@@ -24,7 +24,7 @@ namespace Allike.Enemy
         /// <summary>남은 공격 대기시간 (초).</summary>
         public float CooldownRemaining => cooldownRemaining;
 
-        /// <summary>한 번 휘둘렀다 (플레이어를 할퀴든 집을 두드리든, 맞았든 빗나갔든). 공격 모션(EnemyAttackMotion)이 구독한다.</summary>
+        /// <summary>한 번 휘둘렀다 (맞았든 빗나갔든). 공격 모션(EnemyAttackMotion)이 구독한다.</summary>
         public event Action OnAttacked;
 
         private void Awake()
@@ -54,15 +54,7 @@ namespace Allike.Enemy
 
             if (cooldownRemaining > 0f) { return; }
 
-            // 집 벽을 두드리는 중이면 집을 할퀸다. 집은 콜라이더 판정 없이 바로 깎는다
-            // (벽은 Default 레이어라 플레이어 근접 대상 레이어에 넣을 수 없다).
-            if (brain.State == EnemyState.AttackBase)
-            {
-                AttackBase();
-                return;
-            }
-
-            // Patrol/Chase/MoveToBase는 아직 사거리 밖, Dead는 이미 죽은 상태다.
+            // Patrol/Chase는 아직 사거리 밖, Dead는 이미 죽은 상태다.
             if (brain.State != EnemyState.Attack) { return; }
 
             Attack();
@@ -79,17 +71,6 @@ namespace Allike.Enemy
             {
                 Debug.Log($"[{nameof(EnemyAttacker)}] {name}의 {attackSkill.DisplayName} — 데미지 {attackSkill.Damage}", this);
             }
-        }
-
-        private void AttackBase()
-        {
-            cooldownRemaining = attackSkill.Cooldown;
-
-            Health baseHealth = brain.BaseTarget;
-            if (baseHealth == null || !baseHealth.IsAlive) { return; }
-
-            baseHealth.TakeDamage(new DamageInfo(attackSkill.Damage, BodyPart.Body, DamageKind.Melee));
-            OnAttacked?.Invoke();
         }
 
         private void OnDrawGizmosSelected()

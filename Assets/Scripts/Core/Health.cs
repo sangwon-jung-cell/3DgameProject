@@ -91,7 +91,7 @@ namespace Allike.Core
 
         /// <summary>
         /// 살아 있으면 amount만큼 HP를 올린다 (최대 HP를 넘지 않음). 실제로 오른 양을 돌려준다.
-        /// 죽은 대상은 살리지 않는다. 상점의 HP 회복·집 수리가 쓴다.
+        /// 죽은 대상은 살리지 않는다. HP를 회복할 때 쓴다.
         /// </summary>
         public float Heal(float amount)
         {

@@ -29,6 +29,7 @@ namespace Allike.EditorTools.Mountain
         public static GameObject ThinTree(int index) => Load($"Tree_Thin_{index + 1}");
         public static GameObject Rock(int index) => Load($"Rock_Mossy_{index + 1}");
         public static GameObject Log => Load("Log_Mossy");
+        public static GameObject ExitGate => Load("ExitGate");
         public static GameObject FernDetail => Load("Detail_Fern");
         public static GameObject FernSmallDetail => Load("Detail_FernSmall");
         public static GameObject GrassDetail => Load("Detail_Grass");
@@ -54,6 +55,7 @@ namespace Allike.EditorTools.Mountain
 
             for (int i = 0; i < RockCount; i++) { BuildRock($"Rock_Mossy_{i + 1}", 3000 + i * 11, RockSize(i)); }
             BuildLog();
+            BuildExitGate();
             BuildFern("Detail_Fern", 4001, 10, 1.05f, 0.19f);
             BuildFern("Detail_FernSmall", 4002, 7, 0.6f, 0.12f);
             BuildGrass();
@@ -292,6 +294,59 @@ namespace Allike.EditorTools.Mountain
             capsule.radius = Radius;
             capsule.height = Length;
             NotWalkable(root);
+            SavePrefab(root, Name);
+        }
+
+        /// <summary>산길 입구에 서 있는 낡은 나무 문. 기둥 둘에 가로대, 양쪽에 등불. 통과할 수 있고 기둥만 충돌이 있다.</summary>
+        private static void BuildExitGate()
+        {
+            const string Name = "ExitGate";
+            const float HalfWidth = 2.3f, Height = 3.3f, PostRadius = 0.13f;
+            var builder = new MeshBuilder();
+            void Beam(Vector3 from, Vector3 to, float radius, int seed)
+            {
+                const int Steps = 6;
+                var path = new List<Vector3>();
+                for (int i = 0; i <= Steps; i++) { path.Add(Vector3.Lerp(from, to, i / (float)Steps)); }
+                builder.Tube(path, i => i == 0 || i == Steps ? radius * 0.85f : radius, 8, null,
+                    (i, a) => 1f + MapNoise.WorldFbm(Mathf.Cos(a) + i * 0.3f + 40f, Mathf.Sin(a) + 40f, 1f, 2, seed) * 0.16f);
+            }
+
+            Beam(new Vector3(-HalfWidth, -0.5f, 0f), new Vector3(-HalfWidth, Height, 0f), PostRadius, 61);
+            Beam(new Vector3(HalfWidth, -0.5f, 0f), new Vector3(HalfWidth, Height, 0f), PostRadius, 62);
+            Beam(new Vector3(-HalfWidth - 0.45f, Height - 0.2f, 0f), new Vector3(HalfWidth + 0.45f, Height - 0.12f, 0f), PostRadius * 0.9f, 63);
+            Beam(new Vector3(-HalfWidth, Height - 0.75f, 0f), new Vector3(HalfWidth, Height - 0.72f, 0f), PostRadius * 0.6f, 64);
+            Mesh mesh = builder.Save(MeshPath(Name), true);
+
+            var root = new GameObject(Name);
+            AddPart(root.transform, "Wood", mesh, MountainMaterials.Bark, true);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var post = root.AddComponent<CapsuleCollider>();
+                post.center = new Vector3(side * HalfWidth, Height * 0.5f, 0f);
+                post.radius = PostRadius;
+                post.height = Height;
+
+                GameObject lantern = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.DestroyImmediate(lantern.GetComponent<Collider>());
+                lantern.name = side < 0 ? "Lantern_L" : "Lantern_R";
+                lantern.transform.SetParent(root.transform, false);
+                lantern.transform.localPosition = new Vector3(side * (HalfWidth - 0.45f), Height - 1.05f, 0f);
+                lantern.transform.localScale = new Vector3(0.17f, 0.26f, 0.17f);
+                SetUpRenderer(lantern.GetComponent<MeshRenderer>(), MountainMaterials.Lantern, false);
+            }
+
+            // 빛은 하나로 모은다 (웹은 물체 하나를 비추는 조명 수가 적다).
+            var glow = new GameObject("Glow");
+            glow.transform.SetParent(root.transform, false);
+            glow.transform.localPosition = new Vector3(0f, Height - 1f, 0f);
+            var light = glow.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.68f, 0.34f);
+            light.intensity = 22f;
+            light.range = 15f;
+            light.shadows = LightShadows.None;
+            glow.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
             SavePrefab(root, Name);
         }
 

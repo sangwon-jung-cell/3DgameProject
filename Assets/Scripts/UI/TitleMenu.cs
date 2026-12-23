@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace Allike.UI
 {
     /// <summary>
-    /// 게임을 켜면 처음 나오는 타이틀 화면. START는 숲 맵(웨이브 생존)을 불러오고, QUIT는 게임을 끈다.
-    /// 웹(WebGL)에선 끌 수 없어서 QUIT를 숨긴다. 상점은 판 안(웨이브 사이)에만 있다 (2026-12-13 타이틀 상점 없앰).
+    /// 게임을 켜면 처음 나오는 타이틀 화면. START는 산 맵(산속 탈출)을 불러오고, QUIT는 게임을 끈다.
+    /// 웹(WebGL)에선 끌 수 없어서 QUIT를 숨긴다.
     /// 버튼 연결은 코드에서 한다 (인스펙터의 OnClick 목록은 비워 둔다).
     /// 문구는 영어로 둔다 — 현재 TMP 기본 폰트(LiberationSans)에 한글 글리프가 없다.
     /// </summary>
@@ -57,7 +57,7 @@ namespace Allike.UI
         {
             if (SceneManager.sceneCountInBuildSettings <= StageOrder.GameBuildIndex)
             {
-                Debug.LogError($"[{nameof(TitleMenu)}] 빌드 설정에 게임(숲) 씬이 없습니다 (buildIndex {StageOrder.GameBuildIndex}).", this);
+                Debug.LogError($"[{nameof(TitleMenu)}] 빌드 설정에 게임(산) 씬이 없습니다 (buildIndex {StageOrder.GameBuildIndex}).", this);
                 return;
             }
 

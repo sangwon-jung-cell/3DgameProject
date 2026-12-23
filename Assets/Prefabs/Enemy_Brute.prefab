@@ -12,10 +12,6 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 37eb7f15534244d60926cc8fa0ec4453, type: 2}
-    - target: {fileID: 2944638141786236298, guid: d9621917728f24404be6d40f15d10a77, type: 3}
-      propertyPath: rewardMultiplier
-      value: 5
-      objectReference: {fileID: 0}
     - target: {fileID: 3150426030049080899, guid: d9621917728f24404be6d40f15d10a77, type: 3}
       propertyPath: m_LocalScale.x
       value: 1.4

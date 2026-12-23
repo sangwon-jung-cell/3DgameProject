@@ -388,9 +388,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '<color=#FFDB59>WASD</color> MOVE    <color=#FFDB59>SHIFT</color> WALK    <color=#FFDB59>SPACE</color> JUMP    <color=#FFDB59>LMB</color> FIRE    <color=#FFDB59>RMB</color> SCOPE    <color=#FFDB59>R</color> RELOAD    <color=#FFDB59>1 / 2</color> WEAPON    <color=#FFDB59>V</color> MELEE
-
-    BETWEEN WAVES:  <color=#FFDB59>B</color> SHOP    <color=#FFDB59>F</color> START WAVE        ANYTIME:  <color=#FFDB59>G</color> PLACE MINE    <color=#FFDB59>T</color> PLACE TURRET'
+  m_text: <color=#FFDB59>WASD</color> MOVE    <color=#FFDB59>SHIFT</color> WALK    <color=#FFDB59>SPACE</color> JUMP    <color=#FFDB59>LMB</color> FIRE    <color=#FFDB59>RMB</color> SCOPE    <color=#FFDB59>R</color> RELOAD    <color=#FFDB59>1 / 2</color> WEAPON    <color=#FFDB59>V</color> MELEE
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -1134,7 +1132,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: DEFEND THE HOUSE  -  10 WAVES OF ZOMBIES
+  m_text: LOST IN THE MOUNTAINS  -  FIND THE WAY OUT
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

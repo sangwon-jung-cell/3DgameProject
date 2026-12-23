@@ -11,7 +11,7 @@ namespace Allike.Defense
     public class TurretData : ScriptableObject
     {
         [Header("설치")]
-        [Tooltip("한 번에 들고 다닐 수 있는 포탑 수 (상점에서 이보다 많이 못 삼)")]
+        [Tooltip("한 번에 들고 다닐 수 있는 포탑 수")]
         [Min(1)]
         [SerializeField] private int maxCarried = 2;
 

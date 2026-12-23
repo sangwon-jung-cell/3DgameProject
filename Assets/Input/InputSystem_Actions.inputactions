@@ -167,26 +167,6 @@
                     "priority": 0
                 },
                 {
-                    "name": "Ready",
-                    "type": "Button",
-                    "id": "83fb1993-5d9b-4e2a-a078-a608885b97a8",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false,
-                    "priority": 0
-                },
-                {
-                    "name": "Shop",
-                    "type": "Button",
-                    "id": "4ebe1c48-868d-4c58-97e0-4b77fcd54d72",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false,
-                    "priority": 0
-                },
-                {
                     "name": "PlaceMine",
                     "type": "Button",
                     "id": "8199bbba-0233-4026-9470-4d1c38552b3a",
@@ -678,28 +658,6 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Aim",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "b2c774bc-7bd9-494c-8fb4-f9093386b731",
-                    "path": "<Keyboard>/f",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard&Mouse",
-                    "action": "Ready",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "c736bd3c-26ad-45ef-8815-ea682385f5f3",
-                    "path": "<Keyboard>/b",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard&Mouse",
-                    "action": "Shop",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

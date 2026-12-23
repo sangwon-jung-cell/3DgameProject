@@ -1,9 +1,9 @@
 # 프로젝트 개요
 - 프로젝트명: allike
-- **웹(WebGL)에서 하는 1인칭 FPS 디펜스**. 안개 낀 숲 가운데 거처(집)를 지키며 숲에서 몰려오는 좀비 10웨이브를 버틴다. 좀비를 잡아 동전을 모으고, 웨이브 사이 상점에서 총·탄약·HP·집 수리·지뢰·기관총 포탑을 산다
-- 최종 목표는 **1~3명 협동** (2026-12-13 사용자 결정). 멀티플레이는 접속 중계(Unity Relay 등 계정 연결 필요) 때문에 **지금은 만들지 않고 혼자 하는 버전만** 있다. 나중에 붙일 때를 위해 준비 투표·지갑은 여러 명 기준으로 짜 둠 (아래 '멀티플레이 (나중에)')
-- 흐름: ARPG 슬라이스(2026-11-30) → 쿼터뷰 슈터(12-01) → 1인칭 + 동전·상점(12-03) → 숲 맵 하나 + 10웨이브 생존(12-09) → 지킬 집(12-12) → **웹 FPS 디펜스: 웨이브 사이 상점·준비 투표·지뢰·포탑·좀비 3종, 타이틀 상점·저장 삭제(12-13, 커밋 41)**. 옛 방향의 내용은 지웠다 (필요하면 git 기록 참고)
-- **2026-12-19 방향 전환 결정: 밤 산속 탈출** (아래 '새 방향: 산속 탈출'). 지금은 2단계(밤·손전등 커밋 42, 산 맵 커밋 43)까지 했고 산 맵은 아직 START와 연결 안 됨. 이 문서의 집 지키기·웨이브·상점·동전 설명은 아직 지금 코드 그대로다. 단계마다 바꾸면서 고쳐 쓴다
+- **웹(WebGL)에서 하는 1인칭 밤 산속 탈출**. 밤에 산에서 길을 잃었다. 손전등 하나로 좀비를 피하거나 잡으며 등산로를 찾아 내려가 출구 문에 닿으면 탈출
+- 최종 목표는 **1~3명 협동** (2026-12-13 사용자 결정). 멀티플레이는 접속 중계(Unity Relay 등 계정 연결 필요) 때문에 **지금은 만들지 않고 혼자 하는 버전만** 있다.
+- 흐름: ARPG 슬라이스(2026-11-30) → 쿼터뷰 슈터(12-01) → 1인칭 + 동전·상점(12-03) → 숲 맵 하나 + 10웨이브 생존(12-09) → 지킬 집(12-12) → 웹 FPS 디펜스(12-13, 커밋 41) → **밤 산속 탈출(12-19~, 커밋 42~44)**. 옛 방향의 내용은 지웠다 (필요하면 git 기록 참고)
+- 집·웨이브·준비 투표·동전·상점은 커밋 44에서 코드째 지웠다 (2026-12-22). 필요하면 커밋 43(`af4f37e`)에서 되살린다
 - Unity 6000.6.1f1 / URP 17.6, MacBook Air (Apple Silicon) 개발. 칩 내장 GPU이고 팬이 없어 열이 쌓이면 성능이 떨어진다 → 그래픽 설정은 가볍게 유지 (에디터·맥 60fps 상한, SSAO 끔, 그림자 2단계 30m. 웹은 Mobile 품질: 렌더 0.8배, 그림자 1단계)
 - 1인 개발, 바이브코딩으로 진행 중
 
@@ -29,11 +29,21 @@
   - 총은 `Weapon` > `ViewModelLight`(Point, Weapon 레이어만 비춤, 세기 0.35 · 1.5m, 그림자 없음)가 은은하게 밝힌다 (안 그러면 총·재장전 모션이 어둠에 묻힘)
 - 좀비 눈(Unlit 노랑)은 빛을 안 받아도 보여서 어둠 속 노란 눈이 먼저 보인다. 다만 안개는 받아서 20m쯤이면 눈도 거의 사라짐
 - Play 확인 (빈터 남쪽에서 손전등 앞 좀비): 5m·10m 또렷 · 15m 윤곽 + 눈 · 20m 눈만 희미. 손전등 밖은 거의 검정. 에디터 59.4fps(60 상한). 웹 빌드(앱 내장 브라우저)에서도 손전등·그림자가 보이고 그래픽 오류 없음 (fps·웹은 거리를 늘리기 전 값으로 확인)
-- 지금은 집 지키기 게임 그대로에 밤만 입힌 시험이다 (HUD·웨이브·상점 그대로)
+
+## 탈출 한 판 (커밋 44, 2026-12-22)
+- 타이틀 START → 산(`Mountain`, 빌드 1번) 북쪽에서 권총 하나로 시작 → 길을 따라 내려가 **출구 문**(등불 켜진 나무 문)에 닿으면 `YOU ESCAPED`, 죽으면 `YOU DIED`. 걸린 시간·잡은 좀비 수를 보여 주고 7초 / 5초 뒤 타이틀. 중간에 나가기는 없음
+- `EscapeDirector`(산 씬에 하나, 프리팹)가 진행, 숫자는 `EscapeSettings`(`Data/Stage/`). 맵 쪽 정보(출구, 좀비 후보 자리 78곳)는 `TrailMap`(씬 `Mountain`)에서 읽는다 → 규칙은 맵 모양을 모른다
+  - 탈출: 출구에서 수평 2.5m 안. 탈출하면 좀비를 모두 끄고 조작을 막는다 (결과 화면에서 죽지 않게)
+  - 좀비: 시작할 때 16마리(일반 12 · 빠른 3 · 덩치 1)를 후보 자리에서 무작위로 골라 한꺼번에 놓는다 (`ZombieSpotPicker`: 출발점 35m 안은 비움, 서로 18m 이상). 판마다 자리가 다르고, 죽여도 다시 안 나온다
+- 화면: `EscapeHud`(UI 프리팹 루트) 중앙 알림 `BannerLabel` 하나. 시작 때 `LOST IN THE MOUNTAINS / FOLLOW THE TRAIL DOWN AND GET OUT` 5초
+- 난이도 가늠 (길을 다 아는 봇이 총 없이 본길만 달림, 3판): 모두 61초에 탈출, HP 64~76 남음, 최대 3마리에게 쫓김
+- 타이틀(`Title` 씬, 빌드 0번): `TitleMenu`가 START(→ 산)·QUIT 버튼을 코드에서 연결 (웹에선 QUIT 숨김). START를 골라 둬서 Enter·패드로도 시작. 부제 `LOST IN THE MOUNTAINS - FIND THE WAY OUT`, 아래에 조작 안내 한 줄. 빌드 순서 상수는 `StageOrder`
+- HUD 배치 (UI 프리팹, 1920×1080 기준): 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 총 이름·탄약 / 좌하단 지뢰·포탑 수 (없으면 숨김) / 중앙 조준점·히트마커·알림(`BannerLabel`) / 조준점 아래 짧은 알림 / 맨 위 커서 안내. 프리팹은 씬 오브젝트를 못 가리키므로 각 스크립트가 시작할 때 태그·타입으로 찾는다
+- 시험할 때: 산 씬에서 바로 Play하면 된다. 출구 근처로 옮기려면 `NavMeshAgent.Warp`. 죽는 시험은 `Health.Initialize(20)`
 
 ## 산 맵 (`Mountain` 씬, 커밋 43, 2026-12-22)
 - 사용자가 준 사진(이끼 낀 굵고 휜 나무, 고사리, 보라색 꽃, 뿌리 낀 좁은 흙길, 나무 사이 빛줄기)의 느낌을 **밤**으로 옮김. 받은 파일 없이 무늬·식물·지형을 모두 코드로 만든다
-- **시험: `Assets/Scenes/Mountain.unity`를 열고 Play.** 빌드 설정엔 아직 없고 START는 여전히 숲으로 간다 (44에서 연결)
+- **시험: `Assets/Scenes/Mountain.unity`를 열고 Play.** 산을 만드는 도구는 플레이어·카메라·UI·`EscapeDirector`는 건드리지 않는다
 - **메뉴 Allike → Map → Rebuild Mountain**이 처음부터 다시 만든다 (약 30초). 씬의 `Mountain` 아래가 통째로 새로 생기니 손으로 놓은 것은 그 밖에 둔다. 값을 안 바꾸면 늘 같은 산 (seed 고정)
   - 코드 `Scripts/Editor/Mountain/`: `MountainLayout`(길 좌표·땅 높이) · `MountainMapBuilder`(지형 칠하기·심기·달빛·굽기) · `MountainPlants`(나무·바위·고사리 모양) · `MountainTextures`(무늬 그리기) · `MountainMaterials` · `MeshBuilder` · `MapNoise`
 - 크기 240×240m. 북쪽(높이 약 45m) `Start`에서 남쪽(약 16m) `Exit`로 내려간다. 본길 약 360m = 권총 들고 쉬지 않고 달리면 약 1분
@@ -43,67 +53,38 @@
 - 나뭇잎 법선은 일부러 아래를 보게 했다: 빛이 늘 손전등(아래)에서 오기 때문
 - 밤 조명은 숲과 같고 안개(보이는 거리 17m)도 같다. 다른 점: 달 세기 0.22, 주변광 하늘 (0.075, 0.1, 0.145), **손전등 세기 70** (이 씬의 Player에서만 덮어씀, 프리팹은 28). 흙·이끼 색이 어두워 같은 값이면 안 보임
 - 달빛 줄기 `MoonBeams` 71개: 더하기 투명 카드 3장, 카메라 1.5~7m에서 옅어짐 (빛 안에 들어가면 잘린 면이 보이던 것). 실제 조명은 아님
-- UI: 이 씬에서만 웨이브·집·동전·상점 화면을 끄고 `WaveHud`를 뗐다 (UI 프리팹은 그대로)
+- 출구 문 `ExitGate`: 기둥 2 + 가로대 2 + 등불 2, 따뜻한 점광원 하나(세기 22 · 15m, 그림자 없음). 둘레 9m엔 나무를 안 심는다. 17m쯤에서 등불이 보이기 시작
 - NavMesh: `Scenes/Mountain/NavMesh-Mountain.asset`, Height Mesh 켬 (발 높이가 지형과 0.00m 차이). **나무가 빽빽해 출발→탈출처럼 먼 길은 `CalculatePath`가 도중에 멈춘다(PathPartial)** — 길이 끊긴 게 아니라 한 번에 찾는 양을 넘은 것. 짧게 나누면 이어진다. 좀비를 먼 곳에서 추적시킬 때(47) 주의
 - 웹 확인 (산만 따로 빌드, 앱 내장 브라우저): 에디터와 같게 보이고 오류 없음. 압축 전체 약 28MB. 새 셰이더 조합 때문에 산이 든 첫 웹 빌드는 오래 걸려 MCP가 5분에서 끊긴다 → 빌드는 계속 도니 `Logs/Editor.log`의 `Build Finished`를 기다릴 것
 - Play 확인: 출발→탈출 61초에 한 번도 안 걸림, 60fps. 비탈 36°에서 점프: 제자리 0.68초 · 내리막 0.89초 · 오르막 0.41초
 
-## 한 판의 흐름 (커밋 41, 2026-12-13 사용자 결정 — 산속 탈출로 바뀔 예정)
-1. 타이틀 화면: START / QUIT (웹에선 QUIT 숨김). 상점·저장은 없다 — **매 판 동전 0, 권총 하나로 시작**
-2. START → 숲(`Forest`) 가운데 **지킬 집** 안에서 시작. **준비 단계**: F(준비)를 누르면 3초 세고 1웨이브 시작
-3. 웨이브마다 숲 가장자리에서 좀비가 나와 **집으로 몰려가 벽을 두드리고**, 가까이서 보이는 플레이어는 쫓아와 할퀸다. 잡으면 동전이 떨어진다. 지뢰(G)·포탑(T)은 언제든 놓을 수 있다
-4. 웨이브의 적을 다 잡으면 **쉬는 시간 — 시간 제한 없음**. 바닥 동전은 지갑으로 빨려 오고, **B로 상점**을 열어 사고, **F로 준비**하면 다음 웨이브 (여럿이면 과반수가 준비해야 시작). **탄약·HP·집은 저절로 채워지지 않는다** (2026-12-13 사용자 결정 — 전엔 탄약을 채워 줬음)
-5. **10웨이브를 다 깨면 승리**, **죽거나 집이 무너지면 패배** → 몇 초 뒤 타이틀 (중간에 나가기는 없음)
-
-## 동전
-- 적을 처치하면 그 자리 바닥에 동전이 떨어지고, 플레이어가 가까이 가면 빨려 들어온다 (지뢰·포탑이 잡아도 떨어짐)
-- 동전 개수는 **막타가 맞은 부위**로 정한다: 머리 2개 / 몸통·다리·근접·폭발 1개 × 좀비 종류 배수(`CoinDropper.rewardMultiplier`: 일반·빠른 1, 덩치 5). **동전 1개 = 5** (`CoinSettings.valuePerCoin`) → 일반 좀비 몸통 처치 5, 머리 10, 덩치 25~50
-- 구현 (커밋 30): 적의 `CoinDropper`가 `Health.OnDied`에서 `Health.LastHit`을 보고 `CoinSettings.GetCoinCount × rewardMultiplier`만큼 `Coin` 프리팹을 만든다. 동전은 죽은 자리 둘레 0.42~0.7m의 NavMesh 위로 포물선을 그리며 튀고(0.45초), 바닥 0.25m 위에서 돌며 떠 있다가, 플레이어 가슴이 3m 안에 오면 가속하며 날아와 0.35m 안에 닿으면 `Wallet`에 들어간다. 콜라이더가 없어 사격·이동 판정에 끼지 않는다
-- **웨이브를 깨는 순간 바닥에 남은 동전은 바로 지갑에 들어간다** (`Coin.CollectAllRemaining`, `WaveDirector`가 부름)
-- `Wallet`(static) = 이번 판 동전 하나뿐 (`Coins`, `Add`, `CanAfford`, `TrySpend`, `ResetForNewRun`). `WaveDirector.Awake`가 0으로 비운다. 판을 넘어 남지 않고 파일에 저장하지 않는다. 죽은 뒤엔 동전이 빨려 오지 않는다
-- 한 판(10웨이브)에 좀비 188마리 (일반 140 · 빠른 36 · 덩치 12) → 전부 몸통이면 약 1180, 머리를 섞으면 1500~2000
-
 ## 무기 칸
-- 2칸: **1번 = 주무기**(상점에서 삼), **2번 = 보조무기**(시작 권총). 3번 칼은 없다 (V 근접 할퀴기가 그 역할)
-- **처음엔 권총만** 든다 (1번 칸 비어 있음). 상점에서 주무기를 사면 **1번 칸의 원래 총은 버리고** 새 총을 처음 탄약 가득 들고 바로 꺼낸다 (`PlayerGunner.EquipPrimary`)
-- 총 5종 (`GunCatalog` 순서 = 상점 순서): 기관단총 `Gun_SMG` · 산탄총 `Gun_Shotgun` · 소총 `Gun_Rifle` · 저격총 `Gun_Sniper` (주무기) / 권총 `Gun_Pistol` (시작 보조, 팔지 않음). 포탑 총 `Gun_Turret`·적 권총 `Gun_EnemyPistol`은 목록에 없음
+- 2칸: **1번 = 주무기**(처음엔 비어 있음), **2번 = 보조무기**(시작 권총). 3번 칼은 없다 (V 근접 할퀴기가 그 역할)
+- **처음엔 권총만** 든다 (1번 칸 비어 있음). 주무기를 얻으면(지금은 얻을 방법이 없음, 46에서 길에서 줍기) **1번 칸의 원래 총은 버리고** 새 총을 처음 탄약 가득 들고 바로 꺼낸다 (`PlayerGunner.EquipPrimary`)
+- 총 5종 (`GunCatalog`): 기관단총 `Gun_SMG` · 산탄총 `Gun_Shotgun` · 소총 `Gun_Rifle` · 저격총 `Gun_Sniper` (주무기) / 권총 `Gun_Pistol` (시작 보조). 포탑 총 `Gun_Turret`·적 권총 `Gun_EnemyPistol`은 목록에 없음
   - 산탄총: 한 발에 탄알 12개(`GunData.pelletsPerShot`, 사용자가 Inspector에서 8 → 12로 바꿈, 커밋 41.5에 들어감), 이동·연사 퍼짐으로 가운데 방향을 한 번 정하고 탄알마다 4°(`pelletSpreadAngle`) 안에서 따로 퍼짐. 탄은 1발만 줄고 데미지는 탄알마다. 예광선도 탄알마다 (`HitscanTracer`가 선을 최대 12개까지 복제해 돌려 씀)
-  - 저격총: **우클릭(Aim) 한 번에 조준 켜기 / 다시 누르면 끄기** (2026-12-13 사용자 요청, 전엔 누르고 있는 동안만) — 시야각 75 → 25°(`zoomFieldOfView`, `FirstPersonCameraFollow`가 빠르게 좁힘), 손에 든 총 숨김(`WeaponHolder`), 마우스 감도 0.35배(`zoomLookSensitivity`, `PlayerMover.SetLookSensitivityMultiplier`). 조준 없이 쏘면 퍼짐 +6°(`unzoomedExtraSpread`). 쏘고 나도 조준은 유지. 재장전·총 바꾸기·상점 열기·커서 풀림·사망 때 풀리고, 끝나도 저절로 다시 켜지지 않는다 (`PlayerGunner.UpdateZoom`, `zoomToggledOn`). 조준 화면 테두리(스코프 그림)는 없다
+  - 저격총: **우클릭(Aim) 한 번에 조준 켜기 / 다시 누르면 끄기** (2026-12-13 사용자 요청, 전엔 누르고 있는 동안만) — 시야각 75 → 25°(`zoomFieldOfView`, `FirstPersonCameraFollow`가 빠르게 좁힘), 손에 든 총 숨김(`WeaponHolder`), 마우스 감도 0.35배(`zoomLookSensitivity`, `PlayerMover.SetLookSensitivityMultiplier`). 조준 없이 쏘면 퍼짐 +6°(`unzoomedExtraSpread`). 쏘고 나도 조준은 유지. 재장전·총 바꾸기·커서 풀림·사망 때 풀리고, 끝나도 저절로 다시 켜지지 않는다 (`PlayerGunner.UpdateZoom`, `zoomToggledOn`). 조준 화면 테두리(스코프 그림)는 없다
   - 같은 소리 파일을 다른 총에 쓸 때 `GunData.firePitch`로 기본 음높이를 바꿈 (기관단총 1.18 = 소총 소리를 가볍게, 저격총 0.72 = 묵직하게, 포탑 0.9)
 - 구현 (커밋 32에서 이어짐):
-  - `GunData`: `gunId`(로그·시험용 고정 ID: smg / shotgun / rifle / sniper / pistol / turret / enemy_pistol), `slot`, `viewModelPrefab`, `equipDuration`, 상점 값(`price`, `ammoPackSize`·`ammoPackPrice` = 탄약 한 묶음, `maxReserveAmmo` = 예비 탄 최대치)
-  - `GunCatalog`(SO, `Data/Skills/GunCatalog.asset`) = 상점에서 파는 총 목록 + 시작 권총
-  - `PlayerGunner`: 판 시작(Awake) 때 시작 권총만 가득 장전해 든다. 칸마다 탄을 따로 기억. 숫자키 1·2(`TrySwitchTo`): 빈 칸·같은 칸이면 무시, 재장전 취소, 꺼내는 동안 쏘기·재장전 불가, 연사 퍼짐 처음부터, 이동 배율 새 총 기준. `OnWeaponChanged(GunData)`·`OnZoomChanged(bool)` 발행. 상점용 `EquipPrimary`·`AddReserveAmmo`·`GetMagazine`·`GetReserve`·`IsReserveFull`
+  - `GunData`: `gunId`(로그·시험용 고정 ID: smg / shotgun / rifle / sniper / pistol / turret / enemy_pistol), `slot`, `viewModelPrefab`, `equipDuration`, 옛 상점 값(`price`·`ammoPackPrice`는 안 씀, `ammoPackSize` = 탄약 한 묶음 · `maxReserveAmmo` = 예비 탄 최대치는 46에서 줍기에 쓸 것)
+  - `GunCatalog`(SO, `Data/Skills/GunCatalog.asset`) = 주무기 목록 + 시작 권총
+  - `PlayerGunner`: 판 시작(Awake) 때 시작 권총만 가득 장전해 든다. 칸마다 탄을 따로 기억. 숫자키 1·2(`TrySwitchTo`): 빈 칸·같은 칸이면 무시, 재장전 취소, 꺼내는 동안 쏘기·재장전 불가, 연사 퍼짐 처음부터, 이동 배율 새 총 기준. `OnWeaponChanged(GunData)`·`OnZoomChanged(bool)` 발행. 총·탄약 얻기용 `EquipPrimary`·`AddReserveAmmo`·`GetMagazine`·`GetReserve`·`IsReserveFull`
   - `WeaponHolder`가 처음 드는 총의 모델을 `Weapon/Mount` 아래 만들어 두고 바꿔 들면 켜고 끈다 (새로 산 총은 그때 만듦). 바꿔 들면 꺼내는 시간의 60% 동안 아래 15cm·총구 30° 숙인 자세에서 올라온다
   - HUD: 탄약 위에 `1  SMG` / `2  PISTOL` (`WeaponNameLabel`, `AmmoHud.weaponLabel`). GunData 이름은 영어 (TMP 한글 없음)
 
-## 웨이브 사이 상점 (커밋 41)
-- **웨이브 사이(준비 단계·쉬는 시간)에만** B로 연다 (싸우는 중엔 "SHOP OPENS BETWEEN WAVES" 알림). B·Esc·CLOSE로 닫고, 웨이브가 시작되거나 죽으면 저절로 닫힌다. 열려 있는 동안 커서가 보이고 이동·시선·사격이 막힌다 (`PlayerFirstPersonView.SetUiOpen` → `PlayerInputReader.AddBlock`). 게임 시간은 멈추지 않음
-- 화면 (`UI` 프리팹 `BreakShop` > `ShopPanel`, `BreakShopMenu`): 위 = 다음 웨이브·가진 동전 / 왼쪽 열 = WEAPONS(주무기 4종) + AMMO(주무기 탄·권총 탄) / 오른쪽 열 = SUPPLIES(HP 회복·집 수리) + DEFENSES(지뢰·포탑) / 아래 = CLOSE [B] · 안내 · READY [F] (F와 같음, 준비 수 표시)
-- 한 줄 = 이름 · 설명(성능 또는 지금 상태: RESERVE 36 / 60, HP 75 / 100, CARRYING 1 / 10 …) · 가격 · 버튼. 버튼: BUY(살 수 있음, 가격 노랑) / BUY 꺼짐(돈 모자람, 가격 빨강) / 꺼진 이유(EQUIPPED·FULL·MAX·-)
-- 줄은 `BreakShopMenu.Start`에서 숨겨 둔 견본 줄(`RowTemplate`, `ShopItemRow`)·견본 제목(`HeaderTemplate`)을 복제해 만든다. 새 주무기는 `GunCatalog`에 넣기만 하면 뜬다
-- 상품 규칙은 `Allike.Shop`(`Scripts/Shop/`)의 `ShopItem`들: `GunItem` · `AmmoItem`(칸별) · `HealItem` · `RepairItem` · `MineItem` · `TurretItem`. 각자 `Availability`(Buyable / TooExpensive / Blocked + 이유)를 알려 주고 `TryBuy`가 스스로 다시 검사한 뒤 `Wallet.TrySpend` → 전달. 죽었으면 못 삼
-- 가격·양: 총·탄약은 각 `GunData`, 나머지는 `ShopSettings`(`Data/Shop/ShopSettings.asset`), 들고 다닐 수 있는 지뢰·포탑 수는 `MineData`·`TurretData` (아래 '현재 튜닝값')
-
-## 준비 투표 (웨이브 시작)
-- `ReadyVote`(일반 C# 클래스, Stage): 플레이어 ID별 준비를 켜고 끈다. **과반수(절반 초과)**가 준비하면 시작 — 혼자 1/1, 둘이면 2/2, 셋이면 2/3
-- `WaveDirector`가 웨이브 사이에 F(`Ready` 액션) 또는 상점의 READY 버튼(`ToggleLocalReady`)을 받는다. 과반수가 되면 `WaveSettings.startCountdown`(3초) 세고 시작, 세는 동안 과반수가 깨지면(F 다시 누름) 취소. 웨이브가 시작되면 투표를 비운다
-- 지금은 `PlayerCount = 1`, 로컬 플레이어 ID 0 고정
-- HUD (`WaveHud.promptLabel`, 화면 아래 가운데): `[F] START WAVE (0/1)   [B] SHOP` / `WAITING FOR OTHERS (1/2)` / `WAVE 3 STARTS IN 2   [F] CANCEL (1/1)`. 싸우는 동안엔 숨김
-
 ## 멀티플레이 (나중에, 2026-12-13 사용자 결정)
 - 웹에서 1~3명 협동. 접속은 계정 연결이 필요한 중계(Unity Relay + 방 코드 등)를 써야 해서 **지금은 만들지 않기로 함** — 다시 꺼낼 때 방식부터 정한다
-- 정해 둔 규칙: **동전은 각자 지갑** (자기가 잡은 좀비 동전은 자기 것, 집 수리·포탑·지뢰도 누구든 자기 돈으로) / **죽으면 관전하다 그 웨이브가 끝나면 집 안에서 HP 50으로 부활**, 모두 죽거나 집이 무너지면 패배 (혼자면 죽으면 바로 패배) / 다음 웨이브는 **과반수 준비**로 시작
-- 붙일 때 바꿀 곳: `Wallet`(static 하나 → 플레이어별), `WaveDirector.PlayerCount`·로컬 ID, 좀비가 노리는 플레이어(지금은 Player 태그 하나), 적 수를 인원에 맞게 늘리기, 부활
+- 예전(집 지키기) 규칙은 무효. 산속 탈출에 맞춰 다시 정한다: 죽은 사람 처리(관전·부활), 전원 탈출해야 하는지, 주운 물건 나누기
+- 붙일 때 바꿀 곳: `EscapeDirector`(플레이어 하나를 태그로 찾음), 좀비가 노리는 플레이어(Player 태그 하나), 좀비 수
 
 ## 넣지 않는 것
-- 레벨·경험치·스킬 트리. 성장은 한 판 안의 동전 + 상점뿐
-- 판을 넘는 저장 (동전·총 모두 매 판 처음부터 — 2026-12-13 타이틀 상점·저장 파일 삭제. 예전 `save.json`은 이 Mac의 `~/Library/Application Support/DefaultCompany/allike/`에 남아 있지만 아무도 안 읽음)
-- 탄약·HP·집의 자동 회복 (전부 상점에서 삼)
+- 레벨·경험치·스킬 트리, 동전·상점 (2026-12-19 "일단" 없앰 — 장비는 길에서 줍는다, 46)
+- 판을 넘는 저장 (매 판 처음부터)
+- 탄약·HP의 자동 회복
 - **1인칭 팔·손** (2026-12-13): 도형으로 총을 쥔 팔을 만들어 봤지만(상자 + 갈색 장갑 → 둥근 캡슐 손가락 + 맨손) "너무 이상하다"고 해서 지웠다. 총만 떠 있는 지금 모습 그대로 둔다
 - 애니메이터·애니메이션 클립 (프리미티브 도형으로 진행. 움직임은 코드로 짧게 — 총 킥 `WeaponHolder`, 권총·소총 재장전 `ViewModelReloadMotion`, 좀비 공격 숙이기 `EnemyAttackMotion`, 폭발 `ExplosionEffect`), 파티클 VFX
 - 소리는 **플레이어 총소리·재장전·꺼내기·빈 탄창 딸깍 + 포탑 총소리 + 지뢰 폭발음 + 플레이어·좀비 발소리 + 적을 맞힌 소리**만 있다. 좀비 목소리·내가 맞았을 때 소리·배경음 없음
-- 게임 매니저 싱글톤, 오브젝트 풀링 (웨이브 적은 `WaveDirector`가 그때그때 Instantiate하고 죽으면 Destroy. 동시에 최대 10마리)
+- 게임 매니저 싱글톤, 오브젝트 풀링
 - 앉기, 중간에 나가기(일시정지 메뉴)
 
 # 환경
@@ -121,7 +102,7 @@
   - **`Mobile_RPAsset`의 추가 조명 그림자(Additional Lights > Cast Shadows)는 켜 둬야 한다** (2026-12-13): 끄면 URP가 그림자 자리에 일반 텍스처(16×16 sRGB)를 끼워 넣고, WebGL이 이걸 그림자 샘플러로 읽는 그리기를 전부 거부해 숲·집·총이 하나도 안 보인다 (콘솔 `GL_INVALID_OPERATION: Mismatch between texture format and sampler type`). 맥 에디터(Metal)에선 멀쩡해서 웹에서만 드러남. 그림자를 쓰는 추가 조명이 없으면 실제로 더 그리는 건 없다
   - 템플릿의 `errorHandler`가 마우스 잠금 거절 오류(Esc로 푼 직후 다시 클릭 등)를 삼킨다. 없으면 Unity가 "An error occurred running the Unity content" 창을 띄움
   - 빌드하면 URP가 `*_RPAsset`·`UniversalRenderPipelineGlobalSettings`의 셰이더 정리 값(`m_Prefilter*`)을, Input System이 `ProjectSettings`의 `preloadedAssets`를 다시 쓴다 (빌드의 일부라 같이 커밋). 루트 `Data/Plugins`(Burst 찌꺼기)는 git 제외
-  - 확인 (2026-12-13, 앱의 내장 브라우저 패널): 타이틀 → START → 숲·HUD·준비 투표·상점이 웹에서 돈다. 패널은 마우스 잠금을 못 하고 숨겨진 상태라 프레임(약 32fps)은 참고만. **실제 브라우저(Chrome·Safari)에서 마우스 잠금·프레임은 아직 확인 안 함**
+  - 확인 (2026-12-13, 앱의 내장 브라우저 패널): 타이틀 → START → 산 맵·HUD가 웹에서 돈다 (2026-12-22 다시 확인). 패널은 마우스 잠금을 못 하고 숨겨진 상태라 프레임(약 32fps)은 참고만. **실제 브라우저(Chrome·Safari)에서 마우스 잠금·프레임은 아직 확인 안 함**
   - 웹은 커서 잠금을 클릭 때만 걸 수 있고 Esc가 잠금을 푼다 → 화면 없이 커서가 풀리면 조작을 막고 `CLICK TO PLAY`를 띄워 클릭으로 다시 잠근다 (`PlayerFirstPersonView`, `CursorHintHud`). 타이틀의 QUIT는 웹에서 숨김
 
 ## 조작 (InputSystem_Actions의 Player 맵)
@@ -136,10 +117,8 @@
 | Walk | 왼쪽 Shift (누르는 동안) / 패드 왼쪽 스틱 누르기 | 걷기 (빈손 4.1m/s × 총 이동 배율). 걷기 퍼짐이 적용됨 |
 | SelectPrimary / SelectSecondary | 1 / 2 | 1번 칸(주무기) / 2번 칸(권총)으로 바꿔 들기. 빈 칸이면 무시 |
 | Aim | 우클릭 (누를 때마다 켜고 끄기) | 조준경 확대 (저격총만) |
-| Ready | F | 웨이브 사이: 준비 켜기/끄기 (과반수면 3초 뒤 웨이브 시작). 상점이 열려 있어도 됨 |
-| Shop | B | 웨이브 사이: 상점 열기/닫기 |
 | PlaceMine / PlaceTurret | G / T | 조준한 바닥(5m 안)에 지뢰 / 기관총 포탑 놓기. 언제든 |
-- 상점이 열려 있거나 커서가 풀려 있으면 `PlayerInputReader.AddBlock`으로 이동·시선·사격·설치 입력이 0/false가 된다 (Ready·Shop은 막혀도 읽힘)
+- 커서가 풀려 있거나 탈출한 뒤엔 `PlayerInputReader.AddBlock`으로 이동·시선·사격·설치 입력이 0/false가 된다
 - 템플릿에 원래 있던 `Attack`(좌클릭)·`Sprint`(Shift) 액션은 같은 키를 쓰지만 코드에서 읽지 않으므로 무시해도 됨
 
 # 폴더 구조
@@ -149,29 +128,27 @@ Assets/
 │   ├── Core/       Health(HP + 회복 Heal), IDamageable, DamageInfo(데미지량 + 부위 + 총/근접/폭발, BodyPart·DamageKind enum), FrameRateLimiter(static, 60fps 상한·웹은 브라우저), GameMessage(static, 화면 아래 짧은 알림), MovementSlow(맞으면 잠깐 느려지는 감속, 일반 C# 클래스), AudioClipPicker(static, 소리 목록에서 무작위로 고르되 연달아 같은 것 피하기),
 │   │               발자국: FootstepData(SO), FootstepEmitter, FootstepCadence(걸음 시점, 일반 C# 클래스), IFootstepMotion(PlayerMover·EnemyBrain이 구현), FootstepSurfaceArea(바닥별 소리 영역)
 │   ├── Player/     PlayerInputReader(입력 + 막기), PlayerMover, PlayerSkillCaster,
-│   │               PlayerGunner, PlayerStats(SO), PlayerFirstPersonView(커서·몸 숨기기·상점 화면 모드), WeaponHolder, PlayerGunAudio(총소리·재장전·꺼내기·딸깍 소리),
+│   │               PlayerGunner, PlayerStats(SO), PlayerFirstPersonView(커서·몸 숨기기), WeaponHolder, PlayerGunAudio(총소리·재장전·꺼내기·딸깍 소리),
 │   │               ViewModelReloadMotion(총 모델에 붙는 재장전 모션) + ReloadMotionTimeline(재장전 진행도 → 자세 계산, 일반 C# 클래스),
 │   │               PlayerDeployer(지뢰·포탑 들고 다니기·놓기), PlayerHitFeedback(적을 맞힌 소리 + 히트마커에 알림) + HitFeedbackSettings(SO)
 │   ├── Combat/     SkillData(SO), SkillExecutor, GunData(SO), GunCatalog(SO), WeaponSlot(enum), TimedSound(재장전 소리 하나 = 소리 + 시점), HitscanShooter(static), HitscanTracer, HitZone(콜라이더의 부위 표시), HitConfirm(한 번의 공격이 맞혔는지·머리인지·죽였는지)
 │   ├── Enemy/      EnemyStats(SO), EnemyBrain, EnemyAttacker, EnemyAttackMotion(공격 때 윗몸 숙이기), EnemyGunner(지금 Enemy_Grunt에선 꺼 둠), SightCone(static)
 │   ├── Camera/     FirstPersonCameraFollow
-│   ├── Stage/      WaveDirector(한 판 진행·준비 투표 받기), WaveSettings(SO, 좀비 종류별 마릿수 EnemySpawnGroup), ReadyVote(과반수 준비), EdgeSpawnPicker(static, 나올 자리), DefenseBase(지킬 집), StageOrder(static, 빌드 순서 상수). 폴더·네임스페이스 이름은 스테이지 시절 그대로 둠
-│   ├── Economy/    Wallet(static, 이번 판 동전), CoinSettings(SO), Coin, CoinDropper(적에 붙음)
+│   ├── Stage/      EscapeDirector(탈출 한 판 진행), EscapeSettings(SO, 좀비 마릿수·시간), TrailMap(맵이 알려 주는 출구·좀비 자리), ZombieSpotPicker(static), StageOrder(static, 빌드 순서 상수). 폴더·네임스페이스 이름은 스테이지 시절 그대로 둠
 │   ├── Defense/    MineData(SO), LandMine, TurretData(SO), AutoTurret, ExplosionEffect(지뢰 폭발 연출)
-│   ├── Shop/       ShopSettings(SO, 회복·수리·지뢰·포탑 가격), ShopItems(ShopItem과 상품 6종, ShopContext)
-│   ├── Editor/     TestCheatsMenu(Allike → Test → Add 500 Coins, Play 중), WebBuildMenu(Allike → Build → WebGL), Mountain/(산 맵 생성기, Allike → Map → Rebuild Mountain) (에디터 전용, `Allike.EditorTools`)
-│   └── UI/         AmmoHud, WaveHud(웨이브·준비 안내·알림), HealthHud, CoinHud, TitleMenu, BreakShopMenu, ShopItemRow, InventoryHud(지뢰·포탑 수), MessageHud(GameMessage 표시), CursorHintHud(CLICK TO PLAY), HitMarkerHud(조준점 둘레 X 히트마커) (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
-├── Data/           SO 인스턴스(.asset) — Player/(PlayerStats·발소리·HitFeedbackSettings), Enemy/(Grunt·Runner·Brute, 발소리 FootstepData_* 포함), Skills/(스킬·총·GunCatalog), Economy/(CoinSettings), Stage/(WaveSettings), Defense/(MineData·TurretData), Shop/(ShopSettings)
-├── Prefabs/        Player, Enemy_Grunt(일반 좀비) + 변형 Enemy_Runner(빠른)·Enemy_Brute(덩치), MainCamera, UI, WaveDirector, House(지킬 집, 아래 '지킬 집'), Coin(루트에 Coin, 자식 Visual = 콜라이더 없는 원기둥 0.3m 동전, 그림자 없음)
+│   ├── Editor/     WebBuildMenu(Allike → Build → WebGL), Mountain/(산 맵 생성기, Allike → Map → Rebuild Mountain) (에디터 전용, `Allike.EditorTools`)
+│   └── UI/         AmmoHud, EscapeHud(시작·탈출·사망 알림), HealthHud, TitleMenu, InventoryHud(지뢰·포탑 수), MessageHud(GameMessage 표시), CursorHintHud(CLICK TO PLAY), HitMarkerHud(조준점 둘레 X 히트마커) (조준점은 UI 프리팹의 항상 켜진 `Crosshair` 오브젝트)
+├── Data/           SO 인스턴스(.asset) — Player/(PlayerStats·발소리·HitFeedbackSettings), Enemy/(Grunt·Runner·Brute, 발소리 FootstepData_* 포함), Skills/(스킬·총·GunCatalog), Stage/(EscapeSettings), Defense/(MineData·TurretData)
+├── Prefabs/        Player, Enemy_Grunt(일반 좀비) + 변형 Enemy_Runner(빠른)·Enemy_Brute(덩치), MainCamera, UI, EscapeDirector
 │                   Defense/: Mine(지뢰), Turret(기관총 포탑), Explosion(폭발 연출) — 모두 콜라이더 없음
-│                   Forest/: 숲 프리팹 Tree_Pine·Tree_Broadleaf·Bush·Rock_Low·Rock_Tall·Log + Meshes/Mesh_Cone(침엽수 잎용 10각 원뿔, 밑면 반지름 1·높이 1)·Mesh_GableRoof(집 박공 지붕 삼각기둥, 1×1×1, 아랫면 = 천장)
+│                   Forest/: 숲 프리팹 Tree_Pine·Tree_Broadleaf·Bush·Rock_Low·Rock_Tall·Log + Meshes/Mesh_Cone(침엽수 잎용 10각 원뿔, 밑면 반지름 1·높이 1)
 │                   Player·Enemy_Grunt는 자식 `Tracer`(LineRenderer + HitscanTracer)에 예광선을 둔다 (Enemy_Grunt 것은 총과 함께 꺼 둠)
 │                   Player는 자식 `Weapon`(기준점) > `Mount`(받침, 실행 중 총 모델이 여기 생김)
 │                   Weapons/VM_SMG·VM_Shotgun·VM_Rifle·VM_Sniper·VM_Pistol: 1인칭 총 모델 (Weapon 레이어, 콜라이더·그림자 없음, 자식 `Muzzle` = 총구 끝). VM_Pistol은 재장전 모션용 `Magazine`(Body·BasePlate, 손잡이 안에 숨음)·`SlideAssembly`(Slide·Sight) + 루트 `ViewModelReloadMotion`. VM_Rifle은 `Magazine`(원래 있던 상자, M_GunMagazine)·`ChargingHandle`(받침틀 뒤쪽 위 AR식 T자 장전 손잡이, 6 × 1 × 2cm, M_GunMagazine) + 루트 `ViewModelReloadMotion`
 │                   Enemy_Grunt·Player 몸은 루트에 메시·콜라이더 없이 자식 Head(구)·Body(상자)·Leg_L/R(상자), 각각 HitZone. 적만 판정 없는 Eye_L/R
 │                   Enemy_Grunt는 Head·Body·Eye_L/R·Arm_L/R(앞으로 뻗은 팔, 판정 없음)가 허리 축 `UpperBody`(루트 -0.15 = 바닥 0.85m, 다리 꼭대기) 아래에 있다 (공격 모션용)
 │                   Mountain/: 산 맵 식물·바위 (Rebuild Mountain이 만듦)
-├── Scenes/         Title(빌드 0번), Forest(빌드 1번, 숲 맵. `Forest/NavMesh-Level.asset`), Mountain(산 맵, 빌드엔 아직 없음. `Mountain/` = 지형·NavMesh·길 뿌리 메시)
+├── Scenes/         Title(빌드 0번), Mountain(빌드 1번, 산 맵. `Mountain/` = 지형·NavMesh·길 뿌리 메시), Forest(옛 숲 맵, 빌드에서 뺌. 평평한 시험장으로만 남김)
 ├── Textures/Mountain/   산 맵 무늬 PNG (Rebuild Mountain이 만듦, 직접 고치면 덮어씀)
 ├── Settings/       URP 설정 (PC_RPAsset·PC_Renderer = 에디터·맥: SSAO 끔, 그림자 2단계 30m / Mobile_RPAsset = 웹)
 ├── WebGLTemplates/ FullWindow (웹 빌드 페이지)
@@ -180,14 +157,13 @@ Assets/
 │                   Footsteps/: Kenney "Impact Sounds"(CC0, kenney.nl)에서 고른 발소리 footstep_grass_000~004(0.6~0.8초) · footstep_wood_000~004(0.25초) + 라이선스 txt. 모노 · Vorbis 70% · 불러올 때 풀어 둠
 │                   HitConfirm/: 같은 Kenney 팩의 맞힌 소리 impactGeneric_light(몸통, 0.14초) · impactMetal_light(머리, 0.24~0.35초) · impactPunch_heavy(처치, 0.45~0.65초) 각 5개. 설정은 발소리와 같음 (라이선스 txt는 Footsteps/에)
 ├── FreeWeaponSFX_v1.1/   Asset Store 무료 팩 "Free Weapon Sound Effects"(SoundLab1, Standard Asset Store EULA) 그대로. AssaultRifle·Handgun·Shotgun·GrenadeLauncher 폴더마다 Gunshots(총소리 3 + 꼬리 2)·Reload·Foley(꺼내기·조준). 스테레오 44.1kHz. 직접 고치지 말고 쓸 파일의 가져오기 설정만 바꿈
-├── Materials/      구분용 단색 머티리얼 (M_Tracer·M_TracerEnemy·M_EnemyEye·M_MineLight는 URP Unlit, M_Explosion은 Unlit 투명, 적 예광선은 붉은색, 적 눈은 노랑, M_Gun은 어두운 회색 Lit, M_GunWood 나무, M_Coin은 금색 Lit + 발광. 숲: M_Grass·M_Dirt·M_Bark·M_PineNeedles·M_Leaves·M_Bush·M_Rock, 집: M_HouseWall·M_HouseRoof·M_HouseFloor, 좀비: M_ZombieSkin·M_ZombieShirt·M_ZombiePants·M_RunnerShirt·M_BruteShirt·M_BruteSkin, 설치물: M_MineBody·M_TurretMetal, 총 탄창·소총 장전 손잡이: M_GunMagazine(M_Gun보다 밝은 회색 = 포탑 금속 색), 모두 Lit 거의 무광)
+├── Materials/      구분용 단색 머티리얼 (M_Tracer·M_TracerEnemy·M_EnemyEye·M_MineLight는 URP Unlit, M_Explosion은 Unlit 투명, 적 예광선은 붉은색, 적 눈은 노랑, M_Gun은 어두운 회색 Lit, M_GunWood 나무, 숲: M_Grass·M_Dirt·M_Bark·M_PineNeedles·M_Leaves·M_Bush·M_Rock, 좀비: M_ZombieSkin·M_ZombieShirt·M_ZombiePants·M_RunnerShirt·M_BruteShirt·M_BruteSkin, 설치물: M_MineBody·M_TurretMetal, 총 탄창·소총 장전 손잡이: M_GunMagazine(M_Gun보다 밝은 회색 = 포탑 금속 색), 모두 Lit 거의 무광)
 ├── TextMesh Pro/   TMP Essentials (자동 생성, 직접 편집 금지)
 ├── Editor/TemporaryGeneratedScripts/   임시 에디터 스크립트 전용
 └── Plugins/        MCP 플러그인
 ```
 - 네임스페이스는 Scripts 하위 폴더와 1:1 대응: `Allike.Core`, `Allike.Player`, `Allike.Combat`, `Allike.Enemy`, `Allike.CameraSystem`, `Allike.Stage`, `Allike.UI` (`Allike.Camera`는 `UnityEngine.Camera`와 충돌하므로 사용 금지)
-  - 동전·지갑은 `Scripts/Economy/` + `Allike.Economy`. Economy는 Core·Combat만 참조하고, Stage·UI·Shop이 Economy를 참조한다
-  - 지뢰·포탑은 `Allike.Defense` (Core·Combat만 참조, Player가 참조). 상점 상품 규칙은 `Allike.Shop` (Core·Combat·Economy·Player 참조, UI가 참조)
+  - 지뢰·포탑은 `Allike.Defense` (Core·Combat만 참조, Player가 참조)
 - Assembly Definition은 사용하지 않음
 
 ## 레이어
@@ -213,7 +189,7 @@ Assets/
   - `Health.LastHit`에 마지막으로 들어간 공격이 남는다. `OnDied`를 받는 시점엔 막타라서 처치 보상(머리 2 / 그 외 1)을 여기서 읽는다. 근접(`SkillExecutor`)은 부위를 가리지 않아 몸통 + `Melee`로 넘긴다
   - 적이 죽으면 콘솔에 `막타: Head / Body / Legs / Melee`만 찍힌다 (`DamageInfo.HitLabel`, 데미지 숫자는 띄우지 않기로 함 — 2026-12-03 사용자 요청)
 - UI는 폴링하지 않고 이벤트 구독으로 갱신 (`OnAmmoChanged`, `Health.OnDamaged` 등). 초기 표시는 `Awake` 순서가 보장되지 않으므로 `Start`에서 맞춤
-- 자원을 소모하는 메서드는 호출자를 믿지 말고 스스로 검사 (예: `PlayerGunner.Fire`의 탄약 가드. 동전 쓰기도 같은 원칙)
+- 자원을 소모하는 메서드는 호출자를 믿지 말고 스스로 검사 (예: `PlayerGunner.Fire`의 탄약 가드.)
 
 ## 공격
 - **범위 근접**: 시전자 주변 원형 히트 (`Physics.OverlapSphere`). `SkillData` + `SkillExecutor`. 플레이어 근접(할퀴기)과 몬스터 공격이 같은 코드를 공유. 콜라이더가 여러 개여도 대상당 한 번만 때리고, 버퍼는 대상 수 × 4로 잡음
@@ -286,21 +262,19 @@ Assets/
 - **이동 반지름 0.3**: NavMesh 굽기용 에이전트 타입 Humanoid(`ProjectSettings/NavMeshAreas.asset`)와 Player·Enemy_Grunt의 NavMeshAgent 반지름이 모두 0.3. 벽에서 0.3~0.4m까지 붙고, 플레이어 몸 막기 SphereCast도 이 반지름이라 적과 중심 0.5m까지 붙음. 굽기 높이·경사는 2m, 45°
 
 ## 몬스터 AI
-- **좀비 3종** (커밋 41). 모두 같은 `EnemyBrain`이고 스탯·공격·겉모습만 다르다. `Enemy_Runner`·`Enemy_Brute`는 `Enemy_Grunt`의 프리팹 변형 (스탯·스킬·동전 배수·셔츠/피부 머티리얼·크기만 덮어씀)
-  - 일반 `Enemy_Grunt`: HP 150, 4.0m/s, `Skill_EnemyClaw` 8 데미지 / 1.2초. 초록 피부·회청색 셔츠·갈색 바지, 앞으로 뻗은 팔(판정 없음), 노란 눈
-  - 빠른 `Enemy_Runner`: HP 80, 6.2m/s (소총 들고 달리기 5.4보다 빠름), 플레이어 알아채는 거리 8m, `Skill_RunnerClaw` 6 / 0.8초. 붉은 셔츠, 0.95배
-  - 덩치 `Enemy_Brute`: HP 800, 2.8m/s, 근접 정지 2.6m, `Skill_BruteSmash` 25 / 1.8초 (집도 같은 값으로 깎음), 동전 ×5. 1.4배 크기 (키 약 2.56m). **NavMeshAgent의 baseOffset·반지름도 루트 크기를 따라가서** 발이 땅에 정확히 닿는다 (Play 확인)
-- **좀비는 집을 노린다** (커밋 38, 2026-12-12 사용자 결정 "집으로 가되 가까운 나는 공격"): `WaveDirector`가 좀비를 만들 때 `EnemyBrain.SetBaseTarget(집 Health, 두드리는 자리, 집 가운데)`를 부른다
-  - 평소: `MoveToBase`(자리로 걸어감) → 자리에서 1.2m 안이면 `AttackBase`(멈춰서 집을 보고 `EnemyAttacker`가 1.2초마다 집 Health를 8씩 직접 깎음, 콜라이더 판정 없음). 1.8m 넘게 밀리면 다시 걸어감
-  - 플레이어로 돌아서기: 플레이어가 `EnemyStats.playerAggroRange`(6m, 수평) 안이고 **벽에 가리지 않으면**(`SightCone` 360°) `Chase` → `Attack`. 한번 쫓으면 8m(6 + 2) 넘게 멀어져야 집으로 돌아감 (그동안은 벽에 가려져도 쫓음 → 창문으로 본 집 안 플레이어에겐 문으로 돌아 들어온다)
-  - → 막힌 벽 앞의 좀비는 집 안 플레이어를 못 봐서 계속 벽을 두드린다. 집 안에만 숨어 있으면 집이 깎이므로 창문·문으로 쏘거나 나가서 처리해야 함
-  - 근접 `Attack` 시작·유지에도 벽에 가리지 않아야 한다 (`HasMeleeLineOfSight`). 막혀 있으면 멈추지 않고 경로대로 계속 걸어감
-  - 집이 없는 씬이면(`DefenseBase` 없음) 예전처럼 플레이어만 쫓는다
+- **좀비 3종** (커밋 41). 모두 같은 `EnemyBrain`이고 스탯·공격·겉모습만 다르다. `Enemy_Runner`·`Enemy_Brute`는 `Enemy_Grunt`의 프리팹 변형 (스탯·스킬·셔츠/피부 머티리얼·크기만 덮어씀)
+  - 일반 `Enemy_Grunt`: HP 150, 3.4m/s, `Skill_EnemyClaw` 8 데미지 / 1.2초. 초록 피부·회청색 셔츠·갈색 바지, 앞으로 뻗은 팔(판정 없음), 노란 눈
+  - 빠른 `Enemy_Runner`: HP 80, 5.3m/s (권총 들고 달리는 플레이어 5.7보다 조금 느림), `Skill_RunnerClaw` 6 / 0.8초. 붉은 셔츠, 0.95배
+  - 덩치 `Enemy_Brute`: HP 800, 2.4m/s, 근접 정지 2.6m, `Skill_BruteSmash` 25 / 1.8초. 1.4배 크기 (키 약 2.56m). **NavMeshAgent의 baseOffset·반지름도 루트 크기를 따라가서** 발이 땅에 정확히 닿는다 (Play 확인)
+- **돌아다니다가 보이거나 맞으면 쫓는다** (커밋 44): 평소엔 놓인 자리 둘레 6m를 어슬렁거린다(Patrol, 2초마다 방향 바꿈). 정면 135° 안, 13m(빠른 15 · 덩치 11) 안에서 나무·땅에 가리지 않고 보이면 쫓고(Chase), 22m 넘게 멀어지면 포기한다. **총에 맞은 좀비는 포기하지 않는다** (`Alert`)
+  - 등 뒤로 지나가면 못 본다. 소리(발소리·총소리)에는 아직 반응하지 않는다 (47)
+  - 시야 레이(`SightCone`)는 가슴 높이에서 상대 가슴으로 **비탈을 따라 3D로** 쏜다. 전엔 수평으로만 쏴서 비탈에선 바로 앞도 못 봤다 (Play: 6~10m 앞 8마리 중 7마리가 발견)
+  - 근접 `Attack`은 나무에 가리지 않아야 시작·유지한다 (`HasMeleeLineOfSight`)
 - **지금 몬스터는 근접만 한다** (2026-12-09 사용자 결정): `Enemy_Grunt` 프리팹의 `EnemyGunner` 컴포넌트와 자식 `Tracer`를 **꺼 두었다** (지우지 않음 — 나중에 총 쏘는 적 종류를 만들면 다시 켜면 된다). `EnemyBrain.IsRangedMode`가 false라 `AttackRange`(2m)까지 붙어 `EnemyAttacker`로 할퀸다 (`Skill_EnemyClaw` 8 데미지 · 반경 2.2m · 1.2초)
-- **공격 모션** (커밋 39, 사용자 요청 "간단하게"): `EnemyAttacker`가 휘두를 때마다(플레이어 할퀴기·집 두드리기, 빗나가도) `OnAttacked`를 발행하고, `EnemyAttackMotion`이 `UpperBody`를 허리 축으로 앞으로 35° 숙이고 0.12m 내민다. 0.08초에 확 숙이고(감속) 0.06초 멈췄다가 0.3초에 부드럽게 선다 (합 0.44초 < 공격 간격 1.2초). 데미지는 휘두르는 순간 이미 들어가고 모션은 그때 시작 (예고 동작 없음, 타이밍 그대로). 머리·몸통 콜라이더도 같이 움직여 숙인 동안 머리 판정이 앞으로 약 0.5m 나온다. 값은 Enemy_Grunt 프리팹 EnemyAttackMotion Inspector
-- **몬스터는 씬에 배치하지 않고 웨이브로만 나온다** (`WaveDirector`가 `WaveSettings.spawnGroups`의 프리팹을 Instantiate). 나오자마자 `EnemyBrain.Alert()`로 맞았을 때와 같은 경계 상태가 된다 (맞아도 같은 상태가 됨)
-- `EnemyBrain` 단일 상태 머신: Patrol / MoveToBase → AttackBase / Chase → Attack / Dead
-- 스테이지 시절 코드가 남아 있지만 웨이브 적은 쓰지 않는 것: 순찰(Patrol, 배치 자리 둘레 6m를 2초마다 방향 바꿔 걷기), 부채꼴 시야 발견(`SightCone` 20m · 135°), 추적 포기 25m, 각 지키기(`EnemyBrain.holdsAngle`). 자세한 동작은 git 기록의 옛 CLAUDE.md 참고
+- **공격 모션** (커밋 39, 사용자 요청 "간단하게"): `EnemyAttacker`가 휘두를 때마다(빗나가도) `OnAttacked`를 발행하고, `EnemyAttackMotion`이 `UpperBody`를 허리 축으로 앞으로 35° 숙이고 0.12m 내민다. 0.08초에 확 숙이고(감속) 0.06초 멈췄다가 0.3초에 부드럽게 선다 (합 0.44초 < 공격 간격 1.2초). 데미지는 휘두르는 순간 이미 들어가고 모션은 그때 시작 (예고 동작 없음, 타이밍 그대로). 머리·몸통 콜라이더도 같이 움직여 숙인 동안 머리 판정이 앞으로 약 0.5m 나온다. 값은 Enemy_Grunt 프리팹 EnemyAttackMotion Inspector
+- 몬스터는 씬에 배치하지 않고 `EscapeDirector`가 시작할 때 만든다
+- `EnemyBrain` 단일 상태 머신: Patrol → Chase → Attack / Dead
+- 코드만 남고 안 쓰는 것: 각 지키기(`EnemyBrain.holdsAngle`), 총 쏘기(`EnemyGunner`)
 
 ## 플레이어 (1인칭)
 - 몸의 회전은 `PlayerMover`만 건드린다 (마우스 좌우). `PlayerGunner`는 발사 방향만 계산
@@ -345,7 +319,7 @@ Assets/
 - 총 모델은 총마다 `GunData.viewModelPrefab`. 위의 오프셋 (0.15, -0.19, 0.42)은 받침(`Mount`) 위치이고, 소총 기울기 (-2°, -3°)와 권총 자세(받침에서 (-0.02, 0.03, -0.06), 기울기 (-2°, -4°))는 각 프리팹 루트에 있다
 
 ## 숲 맵 (`Forest` 씬, 2026-12-09)
-- 100×100m (x·z -50~50), 흐린 안개 낀 숲. 웨이브 생존을 염두에 둔 배치: **가운데 빈터**(반지름 13m 흙바닥, 가운데에 지킬 집 8×8m, 플레이어 시작점은 집 안 (0, 0, 1) 문(남쪽) 보기) + 빈터 엄폐물(키 큰 바위 2, 낮은 바위 2, 통나무 2) / **사방 오솔길 4개**(폭 3m 흙길, 양옆 3.5m는 나무 없음 — 나중에 적이 몰려올 길) / **안쪽 숲**(빈터~30m, 나무 간격 5.5m) / **바깥 숲**(30~50m, 간격 3.6m)
+- 100×100m (x·z -50~50), 흐린 안개 낀 숲. 웨이브 생존을 염두에 둔 배치: **가운데 빈터**(반지름 13m 흙바닥, 가운데 있던 지킬 집은 2026-12-22 뺌) + 빈터 엄폐물(키 큰 바위 2, 낮은 바위 2, 통나무 2) / **사방 오솔길 4개**(폭 3m 흙길, 양옆 3.5m는 나무 없음 — 나중에 적이 몰려올 길) / **안쪽 숲**(빈터~30m, 나무 간격 5.5m) / **바깥 숲**(30~50m, 간격 3.6m)
 - 배치는 시드 20261209로 무작위 생성 (나무 391: 침엽수 246·활엽수 145, 바위 26, 통나무 5, 덤불 90). 생성 코드는 남기지 않았고 씬에 결과만 저장
 - 계층: `Level`(NavMeshSurface, 자식 콜라이더로 굽기) > Ground(Plane ×10, M_Grass) · Paths(빈터·오솔길, 콜라이더 없음) · ClearingCover · Trees · Rocks · Logs · Bushes / `Backdrop`(Level 밖 → NavMesh에 안 들어감) > BackdropGround(Plane ×26, y -0.05) · Trees(맵 밖 50~63m 배경 나무 445그루, 그림자 끔)
 - 맵 끝(50m)은 NavMesh가 끝나는 곳이라 걸어 나갈 수 없다. 바깥도 빽빽한 숲 + 안개라 벽이 보이지 않음
@@ -359,71 +333,32 @@ Assets/
 - 성능 (에디터 Play, 빈터 가운데): 58.8fps(60 상한), 가장 느린 프레임 24ms, 드로우콜 약 1640 · SetPass 36 · 그림자 캐스터 349
 - 다시 굽기: MCP로 `surface.BuildNavMesh()` → 기존 `Assets/Scenes/Forest/NavMesh-Level.asset` 삭제 → 같은 경로에 `AssetDatabase.CreateAsset` → `surface.navMeshData`에 다시 넣고 씬 저장. 같은 경로라 GUID가 유지돼 씬 참조가 안 바뀐다
 
-## 지킬 집 (커밋 38, 2026-12-12 사용자 결정: 들어갈 수 있는 집, 무너지거나 내가 죽으면 패배. 커밋 41부터 상점에서 수리)
-- `House` 프리팹(숲 씬 `Level/House`, 가운데 (0, 0, 0)). 바깥 8×8m · 벽 두께 0.25 · 높이 2.7m. 벽은 상자 조각(BoxCollider, Default 레이어 → 탄·근접·NavMesh를 막음) 33개
-  - 남쪽 벽: 가운데 **문**(폭 1.6 · 높이 2.2) + 양옆 창문. 북쪽 창문 3개, 동·서 창문 2개씩. 창문은 폭 1.4 · 창턱 0.85m ~ 위 1.95m (눈높이 1.75에서 밖을 쏠 수 있고, 좀비 몸 중심(1.0m) 높이의 시선·할퀴기도 통과)
-  - 지붕 `Roof`(Mesh_GableRoof, 8.8×1.8×8.8, 충돌 없음 → 지붕 위 NavMesh 없음), 마루 `Floor`(보여주기만, 충돌·그림자 없음)
-  - `WoodFloorSteps`(커밋 41.7): 집 안 발소리를 나무 소리로 바꾸는 영역 (`FootstepSurfaceArea`, 콜라이더 없음, 위 '발자국 소리')
-  - 천장 `Ceiling`(커밋 38.5): 렌더러 없는 BoxCollider 8×0.1×8, 높이 2.7~2.8m, `NavMeshModifier` Not Walkable (없으면 천장 위에 걸을 곳이 구워짐). 집 안에서 뛰면 머리가 여기 막혀 최고 0.74m까지만 뜸 (눈 2.44m < 천장 2.7m) → 카메라가 지붕을 뚫고 나가지 않음
-- HP는 콜라이더 없는 자식 `HouseCore`의 `Health`. **벽 콜라이더의 부모 줄에 두면 안 된다** — 플레이어 탄·근접이 벽에 맞을 때 `GetComponentInParent`로 집 Health를 찾아 집이 깎임
-- 루트 `DefenseBase`: `Health`·`AttackSpots` 참조. `AttackSpots` 자식 17개 = 좀비가 서서 두드리는 자리 (벽 바깥 0.75m, 1.6m 간격, 남쪽 문 앞 |x| < 1.8은 비움). `PickAttackPoint(나온 자리)` = 가까운 4개 중 무작위 → 같은 쪽에서 온 좀비가 벽을 따라 퍼짐
-- 최대 HP는 `WaveSettings.houseMaxHealth`(1500)를 `WaveDirector.Awake`가 넣는다. 저절로 회복되지 않고 **상점의 REPAIR HOUSE(+200)**로만 오른다 (`Health.Heal`, 최대를 넘지 않음, 무너진 뒤엔 안 됨). 0이 되면 패배 (`OnHouseDestroyed`, 플레이어 사망과 같은 처리 `TryEnterDefeat`, 같은 프레임에 겹쳐도 한 번만)
-- HUD: 위쪽 가운데 `HOUSE 1500 / 1500` + 막대 (UI 프리팹 `HousePanel`, `HealthHud`의 `source = House`, `labelPrefix = HOUSE`. 플레이어 HP와 같은 스크립트, 맞을 때·회복할 때 갱신). 집이 없는 씬이면 스스로 숨음. 무너지면 중앙 알림 `HOUSE DESTROYED` + `WAVE n - N ZOMBIES`(빨강)
-- NavMesh는 집을 놓고 구웠다 (벽 위·지붕 위 걸을 곳 없음, 집 안은 문으로만 이어짐)
-
 ## 지뢰·기관총 포탑 (커밋 41, 2026-12-13 사용자 요청)
-- 상점에서 사서 들고 다니다가(`PlayerDeployer`: 지뢰 최대 10개, 포탑 최대 2개) **G = 지뢰 / T = 포탑**을 누르면 조준한 곳에 놓는다. 언제든(싸우는 중에도) 된다
+- **지금은 얻을 방법이 없다** (상점을 없앰. 46에서 줍기로 넣을지 정함). 코드와 키(G·T)는 그대로 — 들고 다니다가(`PlayerDeployer`: 지뢰 최대 10개, 포탑 최대 2개) **G = 지뢰 / T = 포탑**을 누르면 조준한 곳에 놓는다. 언제든(싸우는 중에도) 된다
   - 놓을 곳: 눈에서 시선 방향 5m 안에 닿은 평평한 면(법선 y ≥ 0.7)의 NavMesh 위 (0.5m 안). 집 안·밖 모두 됨. 벽·하늘·천장을 보면 `CAN'T PLACE THERE` / `AIM AT THE GROUND NEARBY`
   - 숲에 동시에 지뢰 15개 · 포탑 4개까지, 지뢰끼리 1.2m · 포탑끼리 1.5m 안엔 못 놓음. 결과·이유는 화면 알림(`GameMessage` → `MessageHud`, 조준점 아래 1.6초)
   - 놓은 것은 `Deployed`(실행 중에 만드는 빈 오브젝트) 아래 생긴다. 판이 끝나면 씬과 함께 사라짐
   - HUD 왼쪽 아래 `[G] MINE x2     [T] TURRET x1` (`InventoryHud`, 둘 다 없으면 숨김)
 - **지뢰** (`Prefabs/Defense/Mine`, `LandMine` + `MineData`): 납작한 원판 + 깜빡이는 빨간 불. 놓고 1초 뒤 준비(그때부터 불이 깜빡임). 좀비 몸이 1m(수평, 바닥 위 1m 높이 구) 안에 들어오면 0.2초(불이 빨리 깜빡임) 뒤 터져 반경 4.5m 안의 좀비에게 가운데 400 → 가장자리 100 데미지(`DamageKind.Explosion`, 동전은 몸통 처치와 같음). **플레이어·집은 안 다침** (같이 하는 게임이라). 벽 너머도 맞음. 콜라이더 없음
 - **포탑** (`Prefabs/Defense/Turret`, `AutoTurret` + `TurretData`): 받침·다리 3개·기둥 + 좌우로 도는 머리(총구 높이 약 1.17m = 집 창턱 0.85~1.95m 사이라 집 안 창가에 두면 창문으로 쏜다). 0.25초마다 24m 안에서 **벽에 가리지 않은**(`Linecast`, Default) 가장 가까운 좀비를 골라 300°/초로 돌고, 6° 안이면 연사. 총은 `Gun_Turret`(22 데미지 · 7발/초 · 퍼짐 1.5° · Default+Enemy만 맞음 → 플레이어를 통과), 탄 무한. 예광선(플레이어 Tracer 복제), 3D 총소리(소총 소리 0.9 음높이). 콜라이더 없음 → 탄·이동을 막지 않고 좀비도 포탑을 노리지 않는다
-  - 1웨이브 시험: 북쪽 창가 포탑이 창문으로 다가오는 좀비 2마리를 깎고 1마리 처치 (Play 확인). 벽 바로 앞에서 두드리는 좀비는 벽에 가려 못 쏨
 - **폭발 연출** (`Prefabs/Defense/Explosion`, `ExplosionEffect`): 주황 반투명 구가 0.45초 동안 반경 × 1.1 크기로 커지며 옅어짐 + 주황 점광원 0.35초 + 3D 폭발음(`GrenadeLauncher/sfx_wpn_gl_explosion`, 2초). 3초 뒤 스스로 지움
-
-## 웨이브 진행 (커밋 37 → 41)
-- 숲 씬의 `WaveDirector`(공용 프리팹, 씬을 넘어 살아남는 싱글톤 아님)가 한 판을 맡는다. 규칙 숫자는 `WaveSettings`(`Data/Stage/WaveSettings.asset`)
-  - 단계(`Phase`): Preparing(숲에 들어와 준비 기다림) → Fighting → Break(준비 기다림, 시간 제한 없음) → Fighting … → Victory / Defeated. `IsBetweenWaves` = Preparing 또는 Break (상점·투표 가능)
-  - 준비 투표 → 과반수 → 3초 → 웨이브 시작 (위 '준비 투표')
-  - Fighting: `WaveSettings.spawnGroups`(좀비 종류별 `EnemySpawnGroup`: 프리팹 · 처음 나오는 웨이브 · 그때 마릿수 · 웨이브마다 늘어나는 수(소수 내림))를 합쳐 섞은 순서로 1.2초마다 한 마리씩, 숲에 동시에 최대 10마리. 자리를 못 찾으면 쿨다운을 쓰지 않고 다음 프레임에 다시. 남은 적(`RemainingEnemies`) = 아직 안 나온 적 + 살아 있는 적
-  - 웨이브 구성: 일반 5 + 2×(n-1) / 빠른 3웨이브부터 1 + (n-3) / 덩치 5웨이브부터 1 + 0.5×(n-5) → 1웨이브 5마리, 5웨이브 17, 10웨이브 34 (일반 23 · 빠른 8 · 덩치 3), 한 판 188마리
-  - 웨이브 클리어: 바닥 동전 끌어오기 → 마지막 웨이브면 승리, 아니면 Break. **탄약·HP는 채우지 않는다** (예전 `PlayerGunner.RefillAllAmmo`는 지움)
-  - 승리: 6초 뒤 타이틀. 사망·집 붕괴: 5초 뒤 타이틀 (씬 재시작 아님). 판에서 잡은 좀비 수는 `TotalKills`(지뢰·포탑 포함)
-  - 적은 `Enemies`(실행 중에 만드는 빈 오브젝트) 아래 `Enemy_Grunt_W{웨이브}_{번호}` 이름으로 생긴다
-- **나올 자리** (`EdgeSpawnPicker`): 정사각형 맵(반폭 50m)의 네 변 중 하나에서 안쪽 1.5~6m 띠의 무작위 점 → NavMesh 위로 (반경 2m) → 플레이어에게서 30m 이상 → 플레이어가 보는 방향 ±50°는 25번째 시도까지 피함 → **플레이어까지 NavMesh 길이 이어져야**(PathComplete) 통과. 40번 시도. 길이 끊긴 나무 틈에서 나오면 갇혀서 웨이브가 영영 안 끝나기 때문
-- 이벤트: `OnStatusChanged`(단계·준비 수·카운트다운·남은 적이 바뀜 — HUD가 다시 그림), `OnWaveStarted(n)`, `OnWaveCleared(n)`, `OnVictory`, `OnPlayerDied`, `OnHouseDestroyed`
-- HUD (`WaveHud`, UI 프리팹 루트. 텍스트 오브젝트 이름은 스테이지 시절 그대로 `StageStatusLabel`·`StageBannerLabel`, 아래 안내는 `PromptLabel`):
-  - 좌상단: 싸울 땐 `WAVE 3 / 10` + `ZOMBIES 7`, 웨이브 사이엔 다음 웨이브 번호 + `GET READY`
-  - 아래 가운데(웨이브 사이만): 준비 안내 (위 '준비 투표')
-  - 중앙 알림: `WAVE 3`(흰색 1.5초) / `WAVE 3 CLEAR` + 작게 `[B] SHOP   [F] NEXT WAVE`(초록 3초) / `VICTORY` + `ALL 10 WAVES SURVIVED - N ZOMBIES`(노랑, 계속) / `YOU DIED` 또는 `HOUSE DESTROYED` + `WAVE 3 - N ZOMBIES`(빨강, 계속)
-- `StageOrder`: `TitleBuildIndex` 0, `GameBuildIndex` 1(숲). START와 끝난 뒤 돌아가기가 이 값을 쓴다
-- 시험할 때: 승리는 `CurrentWave`(private set)를 리플렉션으로 9로 바꾸면 다음이 마지막 웨이브. 동전은 메뉴 **Allike → Test → Add 500 Coins** (Play 중). 웨이브 시작은 `WaveDirector.ToggleLocalReady()`, 상점은 `BreakShopMenu.TryOpen()`, 설치는 `PlayerMover`의 private `lookPitch`(음수 = 아래)를 바꾼 뒤 `PlayerDeployer`의 private `TryPlaceMine`/`TryPlaceTurret`
-- **타이틀 화면**(`Title` 씬, 빌드 0번): `TitleMenu`가 START(→ 숲)·QUIT 버튼을 코드에서 연결 (웹에선 QUIT 숨김). 시작 시 START를 선택해 두어 Enter·패드로도 시작. 제목 아래 `DEFEND THE HOUSE - 10 WAVES OF ZOMBIES`, 하단에 조작 안내 두 줄. 씬 전용 UI라 프리팹화하지 않음
-  - 구조: `TitleUI`(Canvas, TitleMenu) > `MainMenu`(제목·부제·버튼 2개·조작 안내)
-  - UI 버튼을 쓰는 씬엔 EventSystem + `InputSystemUIInputModule`(패키지의 DefaultInputActions 참조)이 필요하다. 숲 씬에도 같은 구성의 EventSystem이 있다 (상점 화면이 씀)
-- HUD 배치 (UI 프리팹, 1920×1080 기준): 좌상단 웨이브·남은 적 / 위쪽 가운데 집 HP 숫자 + 막대(`HousePanel`) / 우상단 HP 숫자 + 막대 (50% 이하 노랑, 25% 이하 빨강) / 우하단 탄약 / 좌하단 지뢰·포탑 수(`InventoryLabel`) / 아래 가운데 준비 안내(`PromptLabel`) / 중앙 조준점·그 둘레 히트마커(`HitMarker`)·웨이브 알림 배너 / 조준점 아래 짧은 알림(`MessageLabel`) / 맨 위에 커서 안내(`CursorHint`)·상점(`BreakShop`). HP 막대는 스프라이트 없이 채움 RectTransform의 `anchorMax.x`를 HP 비율로 줄임. 우상단 HP 막대 아래 `COINS n`(노랑, `CoinLabel` + `CoinHud`, 늘 때 0.15초 동안 1.25배로 커졌다 돌아옴)
-- 카메라·UI·WaveDirector는 공용 프리팹. 씬 오브젝트를 가리키는 참조(카메라→플레이어, HUD→플레이어/WaveDirector)는 프리팹에 저장할 수 없어 비워두고, 각 스크립트가 Awake/Start에서 태그·타입으로 찾는다
-- 맵 씬을 새로 만들 땐: 기존 씬 복사 → **NavMeshSurface의 navMeshData를 먼저 null로 끊고** 굽기 (끊지 않으면 Bake가 원본 씬의 NavMesh 에셋을 지울 수 있음) → 빌드 설정에 추가
 
 # 현재 튜닝값
 | 대상 | 값 |
 |---|---|
 | PlayerStats | HP 100, 달리기 6.75 · 걷기 4.1 (빈손 기준, 들고 있는 총의 이동 배율을 곱함), 가속 67.5 · 감속 42, 점프 높이 1.15m · 체공 0.672초 (중력 20.4 · 뛰는 속도 6.85) · 공중 가속 5m/s², 눈높이 +0.7m, 마우스 감도 0.12°/px. 출발 0.1초, 정지 0.167초, 좌↔우 전환 0.27초 (회전 속도 1080°/s는 NavMeshAgent에만 넣고 실제 몸 회전엔 안 씀. StoppingDistance는 미사용) |
-| EnemyStats_Grunt (일반) | HP 150 (소총 몸통 4발, 근접 10번), 추적 속도 4.0, 근접 정지 2m, 집 대신 플레이어를 쫓는 거리 6m(보일 때, 놓는 건 8m), 경로갱신 0.2초, 소멸 0.4초. (웨이브에서 안 쓰는 값: 순찰 1.6m/s · 반경 6m, 시야 20m · 135°, 포기 25m, 사격 정지 10m · 시작 12m) |
-| EnemyStats_Runner (빠른) | HP 80, 추적 6.2, 가속 30, 근접 정지 1.8m, 플레이어를 쫓는 거리 8m. 공격 `Skill_RunnerClaw` 6 · 반경 2.0 · 0.8초 |
-| EnemyStats_Brute (덩치) | HP 800, 추적 2.8, 가속 12, 근접 정지 2.6m, 플레이어를 쫓는 거리 5m, 소멸 0.6초. 공격 `Skill_BruteSmash` 25 · 반경 2.9 · 1.8초. 크기 1.4배, 동전 ×5 |
-| WaveSettings | 10웨이브, 좀비 구성 위 '웨이브 진행' (한 판 188), 동시에 최대 10, 1.2초마다 1마리, 집 HP 1500, 과반수 준비 뒤 3초, 승리 후 6초·패배 후 5초 뒤 타이틀, 맵 반폭 50m, 가장자리 안쪽 1.5~6m에서 등장, 플레이어에게서 30m 이상, 시야 ±50° 피함 |
-| CoinSettings | 머리 처치 2개 / 그 외·근접·폭발 1개, **동전 1개 = 5**, 흩어짐 0.7m, 끌림 3m, 줍기 0.35m, 클리어 때 날아오는 가속 80m/s² |
-| ShopSettings | HP 회복 +25 = 15 / 집 수리 +200 = 25 / 지뢰 1개 = 15 / 포탑 1개 = 120 |
-| 총 가격·탄약 묶음 | 권총 시작(탄 +12 = 5, 예비 최대 60) / 기관단총 60 (탄 +30 = 10, 최대 150) / 산탄총 90 (+8 = 10, 최대 40) / 소총 130 (+25 = 15, 최대 100) / 저격총 160 (+5 = 15, 최대 25) |
+| EnemyStats_Grunt (일반) | HP 150 (소총 몸통 4발, 권총 머리 2발), 추적 **3.4** · 배회 1.4m/s, 근접 정지 2m, 시야 13m · 135°, 포기 22m, 소멸 0.4초. 추적 속도는 3종 모두 2026-12-22 사용자 요청 "조금만 느리게"로 약 15% 낮춤 (전 4.0 / 6.2 / 2.8) |
+| EnemyStats_Runner (빠른) | HP 80, 추적 **5.3** · 배회 1.5, 가속 30, 근접 정지 1.8m, 시야 15m. 공격 `Skill_RunnerClaw` 6 · 반경 2.0 · 0.8초 |
+| EnemyStats_Brute (덩치) | HP 800, 추적 **2.4** · 배회 1.2, 가속 12, 근접 정지 2.6m, 시야 11m, 소멸 0.6초. 공격 `Skill_BruteSmash` 25 · 반경 2.9 · 1.8초. 크기 1.4배 |
+| EscapeSettings | 출구 2.5m, 탈출 뒤 7초 · 죽은 뒤 5초, 좀비 일반 12 · 빠른 3 · 덩치 1, 출발점 35m 안 비움, 좀비 간격 18m |
+| 탄약 묶음 (46에서 줍기에 쓸 값) | 권총 +12 (예비 최대 60) / 기관단총 +30 (150) / 산탄총 +8 (40) / 소총 +25 (100) / 저격총 +5 (25) |
 | MineData | 들고 10 · 깔기 15 · 간격 1.2m, 준비 1초, 밟는 반경 1m, 0.2초 뒤 폭발, 반경 4.5m, 데미지 400 → 100, Enemy만 |
 | TurretData | 들고 2 · 놓기 4 · 간격 1.5m, 사거리 24m, 과녁 다시 고르기 0.25초, 회전 300°/초, 6° 안이면 사격, 몸통 가운데(기준점 +0.2m) 조준, 시선 막는 것 Default |
 | 태깅 (총에 맞은 적 감속) | 권총·기관단총·소총·저격총 72.5% · 0.5초 / 산탄총 10m 안 72.5%, 밖 30% · 0.5초 / 포탑 50% · 0.5초 (적 권총은 72.5%지만 지금 안 씀) |
 | FootstepData (발소리) | 보폭 / 소리 나는 최소 속도 비율 / 크기 / 음높이: 플레이어 1.9m / 0.75 / 0.35 / 1.0 (2D, 착지 0.55 · 0.85배) · 일반 좀비 1.3m / 0.1 / 0.55 / 0.9 · 빠른 1.6m / 0.1 / 0.5 / 1.08 · 덩치 1.6m / 0.1 / 0.9 / 0.65 (좀비는 3D 30m). 집 안 나무 소리 크기 ×0.45 |
 | HitFeedbackSettings (맞힌 손맛) | 크기 몸통 0.5 · 머리 0.5 · 처치 0.6, 음높이 ±5% / 색 몸통 흰색 · 머리·처치 빨강 (1, 0.25, 0.2) / 표시 0.22초 · 처치 0.4초 · 처치 크기 1.35배 / 튀기 1.4배 → 0.06초 |
 | Skill_Swing (플레이어 근접, V) | 데미지 15, 반경 3m, 쿨다운 0.6초 |
-| Skill_EnemyClaw (일반 좀비) | 데미지 8, 반경 2.2m, 쿨다운 1.2초, 벽 너머 안 맞음 (obstacleMask Default). 집도 같은 데미지·쿨다운으로 깎음 |
+| Skill_EnemyClaw (일반 좀비) | 데미지 8, 반경 2.2m, 쿨다운 1.2초, 벽 너머 안 맞음 (obstacleMask Default) |
 | Gun_SMG (주무기) | 가격 60. 자동 12.5발/초, 데미지 머리 60 / 몸통 22 / 다리 18, 탄창 30 · 처음 120, 재장전 2.0초, 꺼내기 0.75초, 이동 90%. 퍼짐 정지 0.6° / 걷기 1.5° / 달리기 4°, 공중 8° · 착지 3°, 연사 퍼짐 2발 뒤 +0.3°/발 최대 +3°, 반동 16발 패턴(위로 약 3.5° 뒤 좌우), 소총 소리 1.18 음높이 · 크기 0.6 |
 | Gun_Shotgun (주무기) | 가격 90. 반자동 0.9초 간격, 탄알 12개 × (머리 36 / 몸통 18 / 다리 15) → 몸통에 다 맞으면 216 (4m에서 쏘면 9개쯤 맞아 일반 좀비 한 발), 탄알 퍼짐 4°, 탄창 8 · 처음 32, 재장전 3.0초(한 번에 다 채움, 탄 넣기·장전·펌프 소리), 꺼내기 0.9초, 이동 85%. 이동 퍼짐 0 / 1 / 2.5°, 반동 위 3° · 바로 회복 3°/초 (약 0.2초에 꼭대기, 1초쯤 제자리 — 사용자가 Inspector에서 맞춘 값) |
 | Gun_Rifle (주무기) | 발로란트 밴달 근사(이름은 Rifle). 가격 130. 이동 속도 80% (달리기 5.4 · 걷기 3.28), 꺼내기 1.0초. 데미지 머리 160 / 몸통 40 / 다리 34 (머리 1발, 몸통 4발, 다리 5발), 사거리 제한 없음, 자동 9.75발/초(간격 0.1026초), 탄창 25발, 처음 75발, 재장전 2.5초, 퍼짐 정지 0.25° / 걷기 ±3° / 달리기 ±15° (구간 27.5% / 65%), 반동 패턴 24발분 · 부드러움 0.05초 · 회복 20°/초, 연사 퍼짐 +0.4°/발 최대 +2.5° · 회복 0.4초, 공중 퍼짐 15° · 착지 퍼짐 7°(0.225초). 데미지·연사·탄창·재장전·착지 퍼짐은 출처 확인, 나머지 퍼짐 수치는 근사 |
@@ -447,44 +382,39 @@ Assets/
 - 커밋 0~34.5: ARPG 슬라이스(0~8) → 슈터 전환(9~14) → 1인칭·발로란트식 사격(15~26) → 동전·상점(28~34.5: 쿼터뷰 삭제, 부위 데미지, 동전·지갑·저장, 무기 2칸, 타이틀 상점, 반동 부드럽게, 사거리 제한 없앰)
 - 커밋 36~40.7: 숲 맵 하나, 10웨이브 생존, 점프, 지킬 집, 통나무 넘기, 좀비 공격 모션, 총소리·재장전·꺼내기·딸깍 소리. 자세한 내용은 `git log`
 
-## 지금: 웹 FPS 디펜스 (2026-12-13~)
+## 지난 단계: 웹 FPS 디펜스 (2026-12-13~19)
 | # | 커밋 | 상태 |
 |---|---|---|
 | 41 | feat: 웹 FPS 디펜스 한 판 완성 (웨이브 시작 준비 투표, 웨이브 사이 상점: 총 4종·탄약·HP·집 수리·지뢰·포탑, 탄약 자동 보충 없앰, 좀비 3종·좀비 겉모습, 저격 조준·산탄, 타이틀 상점·저장 삭제, WebGL 빌드) | [x] |
 | 41.5 | fix: 산탄총·저격총 반동 (올라가자마자 천천히 내려옴, 산탄 3° · 저격 1.8°) + 저격 조준을 우클릭 한 번으로 켜고 끄기 + 총에 맞은 좀비 감속 (발로란트 태깅) | [x] |
 | 41.6 | feat: 권총 재장전 모션 (총 들어 기울이기 → 탄창 빠져 떨어짐 → 새 탄창 꽂기 → 슬라이드 당겼다 놓기, 재장전 소리에 맞춤) | [x] |
 | 41.7 | feat: 플레이어·좀비 발자국 소리 (걸은 거리로 한 걸음, Shift 걷기는 조용, 착지 소리, 집 안은 나무 바닥 소리, 좀비 종류별 무게감) | [x] |
-| 41.8 | feat: 히트마커·맞힌 소리 (몸통 흰 X·톡 / 머리 빨간 X·팅 / 처치 큰 빨간 X·퍽, 산탄은 한 발에 한 번, 근접 포함) | [ ] 작업 완료, 사용자 Play 확인 대기 |
+| 41.8 | feat: 히트마커·맞힌 소리 (몸통 흰 X·톡 / 머리 빨간 X·팅 / 처치 큰 빨간 X·퍽, 산탄은 한 발에 한 번, 근접 포함) | [x] |
 | 41.9 | feat: 소총 재장전 모션 (총 기울이기 → 탄창 빠져 떨어짐 → 새 탄창 꽂기 → 장전 손잡이 당겼다 놓기, 재장전 소리에 맞춤) + 소총 장전 손잡이 모델 | [x] |
 | — | ~~웨이브 밸런스~~ · ~~꼭 먼저 잡아야 하는 좀비~~ | 산속 탈출로 방향을 바꾸며 보류 (2026-12-19) |
 
-## 다음: 밤 산속 탈출 (2026-12-19~, 위 '새 방향: 산속 탈출')
+## 지금: 밤 산속 탈출 (2026-12-19~, 위 '새 방향: 산속 탈출')
 | # | 커밋 | 상태 |
 |---|---|---|
 | 42 | feat: 밤 + 손전등 + 짧은 시야 (지금 숲에서 시험: 검은 안개 17m, 달빛, 손전등 그림자, 총 조명) | [x] |
-| 43 | feat: 밤 산길 맵 (이끼 나무·고사리·보라 꽃·뿌리 낀 흙길·달빛 줄기, 갈림길 4개, 비탈 점프) | [ ] 작업 완료, 사용자 Play 확인 대기 |
-| 44 | 탈출 한 판 흐름 (START → 산 맵, 출발·탈출 지점, 집·웨이브·준비 투표·동전·상점 없애기) | [ ] |
+| 43 | feat: 밤 산길 맵 (이끼 나무·고사리·보라 꽃·뿌리 낀 흙길·달빛 줄기, 갈림길 4개, 비탈 점프) | [x] |
+| 44 | feat: 산속 탈출 한 판 (START → 산, 출구 문에 닿으면 탈출·죽으면 실패, 좀비 16마리 배회·추격, 좀비 15% 느리게) + 집·웨이브·준비 투표·동전·상점 삭제 | [ ] 작업 완료, 사용자 Play 확인 대기 |
 | 45 | 등산로 표지판 + 시작 나침반 | [ ] |
 | 46 | 길에서 줍는 탄약·구급상자·총 | [ ] |
-| 47 | 산을 돌아다니는 좀비, 총소리·불빛에 모여듦 | [ ] |
+| 47 | 좀비가 총소리·불빛에 모여듦 (배회·추격은 44에서 넣음) | [ ] |
 | — | 멀티플레이 1~3명 | [ ] 보류 (접속 방식부터 정해야 함) |
 
 ## 열린 항목
-- 아래 밸런스·상점·지뢰·포탑·집 관련 항목은 집 지키기 방향 기준이라, 산속 탈출로 바꾸면서 대부분 없어지거나 다시 정한다
+- **밸런스** (44): 좀비 16마리·위치·속도는 처음 정한 값. 길을 알면 쉽고, 처음이면 헤매는 만큼 어렵다 — 체감 뒤 `EscapeSettings`·`EnemyStats_*` 조정. 맵 크기(본길 1분)도 한 판 해 본 뒤 키울지 정함
+- 권총 48발이 전부라 다 쓰면 근접(V)뿐이다 (46에서 줍기)
+- `Forest` 씬·숲 프리팹은 이제 안 쓴다. 지울지 정하면 됨
 - 손전등 끄고 켜기·배터리, 총 쏠 때 총구 불빛(어둠 속에서 번쩍)은 없음
-- **밸런스** (커밋 42): 가격·동전·좀비 수는 처음 정한 값이다. 1웨이브(일반 5마리)는 권총 48발로 충분하지만 이후는 탄을 사야 한다. 체감 피드백으로 `ShopSettings`·각 `GunData` 가격·`CoinSettings.valuePerCoin`·`WaveSettings.spawnGroups`·`EnemyStats_*`를 맞춘다
-  - 1웨이브 시험(포탑 하나만): 4마리가 벽을 두드려 집이 1초에 약 27씩 깎였다 (8 × 4 ÷ 1.2). 집 안에 숨어 있으면 금방 무너지니 나가서 싸우거나 창가 포탑·지뢰가 필요 — 의도대로인지 체감 대기
-- 태깅으로 좀비가 맞는 동안 크게 느려져(72.5%) 웨이브가 쉬워졌을 수 있다. 덩치도 같은 비율 — 체감 뒤 좀비 종류별 감속 저항이나 비율 조정 검토 (밸런스 커밋 42)
-- 상점 화면은 마우스로만 고른다 (패드·키보드 탐색 선택 처리 없음)
-- 지뢰·포탑을 놓기 전 미리보기(놓일 자리 표시)가 없다. 놓을 수 없으면 알림만 뜸
-- 좀비는 포탑을 노리지 않고, 포탑은 부서지지 않는다. 포탑이 너무 세면 탄약·내구도 검토
 - 저격총 조준 화면 테두리(스코프 그림) 없음 — 시야만 좁아짐
 - 재장전 모션은 권총·소총만 있다. 기관단총·저격총은 소총과 같은 구조(탄창 + 장전 손잡이)라 모델에 부품을 나누고 Timeline 값만 맞추면 된다. 산탄총은 한 발씩 넣기라 따로 만들어야 함. 권총 손잡이는 통짜 상자라 탄창이 빠져도 구멍이 안 보임
-- 피격 방향 표시, 집이 맞고 있다는 알림, 근접을 원형 → 부채꼴로 (1인칭에서 뒤까지 맞는 게 어색함)
+- 피격 방향 표시, 근접을 원형 → 부채꼴로 (1인칭에서 뒤까지 맞는 게 어색함)
 - 점프 체감: 공중 가속 5m/s²·공중 퍼짐은 발로란트 수치가 공개되지 않아 근사
 - 좀비는 통나무를 못 넘고 돌아간다 (NavMesh). 플레이어만 넘을 수 있어 통나무를 끼고 도망치기 쉬움 — 체감 대기
-- 웨이브 적이 길이 있는데도 어딘가에 끼어 안 오면 웨이브가 안 끝남 (등장 때 길 검사는 함). 생기면 오래 안 죽은 적을 다시 옮기는 안전장치 검토
-- 최고 기록(몇 웨이브까지 갔나) 저장·표시는 없음
+- 최고 기록(가장 빠른 탈출) 저장·표시는 없음
 - 맞혔을 때 좀비 몸이 움찔하거나 피가 튀는 연출은 없다 (히트마커·소리만). 처치 수 연속(콤보) 표시도 없음
 - 소리: 좀비 목소리, 내가 맞았을 때 소리, 배경음 없음. 발소리는 풀·나무 두 가지뿐 (바위·통나무 위도 풀 소리, 좀비 여럿이 한꺼번에 걸어도 줄이지 않음 — 시끄러우면 가까운 몇 마리만 내기 검토)
 - 웹 성능: 숲 드로우콜 약 1640. 웹 빌드가 맥북 에어 브라우저에서 무거우면 배경 나무를 줄이거나 잎 그림자를 끄기, `Mobile_RPAsset` 렌더 배율 조정

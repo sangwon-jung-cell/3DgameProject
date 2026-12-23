@@ -7,8 +7,8 @@ namespace Allike.Player
 {
     /// <summary>
     /// 두 칸(1 주무기 / 2 권총)의 총을 들고, 눈에서 시선 방향(고개 위아래·반동 포함 = 화면 중앙)으로 히트스캔 사격을 한다.
-    /// - 판 시작엔 시작 권총(GunCatalog.StartingSecondary)만 든다. 1번 칸(주무기)은 웨이브 사이 상점에서 사면 채워진다 (EquipPrimary)
-    /// - 탄은 저절로 채워지지 않는다. 상점에서 예비 탄을 산다 (AddReserveAmmo)
+    /// - 판 시작엔 시작 권총(GunCatalog.StartingSecondary)만 든다. 1번 칸(주무기)은 새 총을 얻으면 채워진다 (EquipPrimary)
+    /// - 탄은 저절로 채워지지 않는다. 예비 탄을 얻어야 한다 (AddReserveAmmo)
     /// - 숫자키 1·2로 바꿔 든다. 칸마다 탄약을 따로 기억하고, 꺼내는 동안(GunData.EquipDuration)은 쏘거나 재장전할 수 없다.
     ///   바꾸면 하던 재장전은 취소되고 연사 퍼짐은 처음으로 돌아간다
     /// - 자동 소총(GunData.IsAutomatic)이면 누르고 있는 동안 연사하고, 연속으로 쏠수록 퍼짐이 커진다 (연사 퍼짐)
@@ -196,7 +196,7 @@ namespace Allike.Player
         }
 
         /// <summary>
-        /// 상점에서 산 주무기를 1번 칸에 넣고 바로 든다. 원래 주무기는 버린다 (한 칸에 하나).
+        /// 새로 얻은 주무기를 1번 칸에 넣고 바로 든다. 원래 주무기는 버린다 (한 칸에 하나).
         /// 새 총은 처음 탄약(GunData.StartingTotalAmmo)을 가득 들고 온다. 죽었으면 아무것도 하지 않는다.
         /// </summary>
         public bool EquipPrimary(GunData gun)
@@ -219,7 +219,7 @@ namespace Allike.Player
 
         /// <summary>
         /// 그 칸 총의 예비 탄을 amount만큼 늘린다 (GunData.MaxReserveAmmo를 넘지 않음). 실제로 늘어난 수를 돌려준다.
-        /// 상점의 탄약 묶음이 쓴다. 빈 칸이면 0.
+        /// 탄약을 얻을 때 쓴다. 빈 칸이면 0.
         /// </summary>
         public int AddReserveAmmo(WeaponSlot slot, int amount)
         {
@@ -288,7 +288,7 @@ namespace Allike.Player
 
         /// <summary>
         /// 조준경이 있는 총이면 우클릭 한 번으로 확대를 켜고, 다시 누르면 끈다 (누르고 있을 필요 없음).
-        /// 재장전·꺼내기를 시작하거나 상점·커서 풀림으로 조작이 막히면 꺼지고, 그게 끝나도 저절로 다시 켜지지 않는다.
+        /// 재장전·꺼내기를 시작하거나 커서 풀림으로 조작이 막히면 꺼지고, 그게 끝나도 저절로 다시 켜지지 않는다.
         /// </summary>
         private void UpdateZoom()
         {

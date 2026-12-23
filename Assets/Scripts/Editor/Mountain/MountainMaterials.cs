@@ -22,6 +22,7 @@ namespace Allike.EditorTools.Mountain
         public static Material Fern => Load("M_Fern");
         public static Material Grass => Load("M_GrassTuft");
         public static Material MoonBeam => Load("M_MoonBeam");
+        public static Material Lantern => Load("M_Lantern");
         public static Material Terrain => Load("M_MountainTerrain");
 
         public static void BuildAll()
@@ -34,6 +35,7 @@ namespace Allike.EditorTools.Mountain
             Leaf("M_Fern", "T_Fern");
             Leaf("M_GrassTuft", "T_GrassTuft");
             BuildMoonBeam();
+            BuildLantern();
             GetOrCreate("M_MountainTerrain", "Universal Render Pipeline/Terrain/Lit");
 
             Layer("TL_ForestFloor", "T_ForestFloor", 2.2f);
@@ -105,6 +107,14 @@ namespace Allike.EditorTools.Mountain
             material.SetShaderPassEnabled("DepthOnly", false);
             material.SetShaderPassEnabled("ShadowCaster", false);
             material.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(material);
+        }
+
+        /// <summary>출구 등불. 빛을 안 받아도 스스로 밝다.</summary>
+        private static void BuildLantern()
+        {
+            Material material = GetOrCreate("M_Lantern", "Universal Render Pipeline/Unlit");
+            material.SetColor("_BaseColor", new Color(1f, 0.78f, 0.42f));
             EditorUtility.SetDirty(material);
         }
 

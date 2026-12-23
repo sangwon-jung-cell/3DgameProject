@@ -1,12 +1,11 @@
 using Allike.Core;
-using Allike.Stage;
 using TMPro;
 using UnityEngine;
 
 namespace Allike.UI
 {
     /// <summary>
-    /// HP를 숫자 + 막대로 보여준다. 우상단 플레이어 HP와 위쪽 가운데 지킬 집 HP가 같은 스크립트를 쓴다 (source로 고름).
+    /// 플레이어 HP를 숫자 + 막대로 보여준다 (우상단).
     /// Health의 이벤트에만 반응하므로 매 프레임 갱신하지 않는다.
     /// 막대는 채움 RectTransform의 오른쪽 앵커를 HP 비율만큼 줄여 표현한다 (스프라이트 없이 동작).
     /// </summary>
@@ -15,27 +14,15 @@ namespace Allike.UI
     {
         private const string PlayerTag = "Player";
 
-        /// <summary>누구의 HP를 보여줄지. health를 비워 두면 이걸로 찾는다.</summary>
-        public enum Source
-        {
-            /// <summary>Player 태그 오브젝트의 Health.</summary>
-            Player,
-            /// <summary>씬의 지킬 집(DefenseBase)의 Health. 집이 없는 씬이면 이 HUD를 숨긴다.</summary>
-            House,
-        }
-
         private static readonly Color HighColor = new Color(0.45f, 0.9f, 0.45f);
         private static readonly Color LowColor = new Color(1f, 0.78f, 0.25f);
         private static readonly Color CriticalColor = new Color(1f, 0.35f, 0.3f);
         private static readonly Color LabelColor = new Color(0.95f, 0.95f, 0.92f);
 
-        [Tooltip("health를 비워 두면 누구의 HP를 찾아 보여줄지")]
-        [SerializeField] private Source source = Source.Player;
-
-        [Tooltip("숫자 앞 글자 (HP / HOUSE)")]
+        [Tooltip("숫자 앞 글자 (HP)")]
         [SerializeField] private string labelPrefix = "HP";
 
-        [Tooltip("비워두면 Awake에서 source에 따라 찾는다 (플레이어 = Player 태그, 집 = 씬의 DefenseBase). 프리팹에는 씬 참조를 저장할 수 없어 보통 비워둔다")]
+        [Tooltip("비워두면 Awake에서 Player 태그로 찾는다. 프리팹에는 씬 참조를 저장할 수 없어 보통 비워둔다")]
         [SerializeField] private Health health;
 
         [Tooltip("\"HP 현재 / 최대\" 숫자")]
@@ -59,16 +46,9 @@ namespace Allike.UI
         {
             if (health == null) { TryResolveHealth(); }
 
-            // 집이 없는 씬이면 집 HP 칸은 그냥 숨긴다 (오류 아님).
-            if (health == null && source == Source.House)
-            {
-                gameObject.SetActive(false);
-                return;
-            }
-
             if (health == null || label == null || barFill == null)
             {
-                Debug.LogError($"[{nameof(HealthHud)}] {name}: {source} Health 또는 표시 요소가 연결되지 않았습니다.", this);
+                Debug.LogError($"[{nameof(HealthHud)}] {name}: 플레이어 Health 또는 표시 요소가 연결되지 않았습니다.", this);
                 enabled = false;
                 return;
             }
@@ -130,13 +110,6 @@ namespace Allike.UI
 
         private void TryResolveHealth()
         {
-            if (source == Source.House)
-            {
-                DefenseBase house = FindAnyObjectByType<DefenseBase>();
-                if (house != null) { health = house.Health; }
-                return;
-            }
-
             GameObject player = GameObject.FindGameObjectWithTag(PlayerTag);
             if (player != null) { health = player.GetComponent<Health>(); }
         }

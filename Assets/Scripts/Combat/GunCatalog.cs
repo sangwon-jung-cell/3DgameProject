@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Allike.Combat
 {
     /// <summary>
-    /// 플레이어가 가질 수 있는 총 전체와 시작 권총. 웨이브 사이 상점이 이 목록 순서대로 판다 (시작 권총은 팔지 않음).
+    /// 플레이어가 가질 수 있는 총 전체와 시작 권총. 목록은 주무기, 시작 권총은 따로 둔다.
     /// 몬스터·포탑 총은 넣지 않는다.
     /// </summary>
     [CreateAssetMenu(fileName = "GunCatalog", menuName = "Allike/Gun Catalog")]

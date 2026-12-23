@@ -16,7 +16,6 @@ namespace Allike.EditorTools.Mountain
     public static class MountainMapBuilder
     {
         public const string ScenePath = "Assets/Scenes/Mountain.unity";
-        private const string SourceScenePath = "Assets/Scenes/Forest.unity";
         private const string DataFolder = "Assets/Scenes/Mountain";
         private const string RootName = "Mountain";
         private const int Seed = 20261222;
@@ -31,6 +30,9 @@ namespace Allike.EditorTools.Mountain
 
         /// <summary>이보다 가파른 곳(도)엔 나무를 심지 않는다. 뿌리가 허공에 뜬다.</summary>
         private const float MaxTreeSlope = 43f;
+
+        /// <summary>출구 문 둘레 이만큼(m)은 나무·바위를 심지 않는다. 가지가 문을 가리지 않게.</summary>
+        private const float ExitTreeClearance = 9f;
 
         /// <summary>이 산에서의 손전등 세기. 흙·이끼가 숲의 단색 바닥보다 어두워 더 밝아야 비슷하게 보인다.</summary>
         private const float FlashlightIntensity = 70f;
@@ -55,10 +57,11 @@ namespace Allike.EditorTools.Mountain
             MountainPlants.BuildAll();
         }
 
-        /// <summary>2단계: 씬을 열고(없으면 숲 씬을 복사해 만들고) 지형·나무·달빛을 놓는다.</summary>
+        /// <summary>2단계: 산 씬을 열어 지형·나무·달빛·출구·좀비 자리를 놓는다. 플레이어·카메라·UI·진행 담당은 씬에 있는 것을 그대로 쓴다.</summary>
         public static void BuildScene()
         {
-            Scene scene = OpenScene();
+            Directory.CreateDirectory(DataFolder);
+            Scene scene = EditorSceneManager.OpenScene(ScenePath);
             GameObject old = FindRoot(scene);
             if (old != null) { Object.DestroyImmediate(old); }
 
@@ -74,6 +77,8 @@ namespace Allike.EditorTools.Mountain
             LayTrailRoots(layout, terrain, root.transform);
             PlaceMoonBeams(layout, terrain, root.transform);
             PlaceMarkers(terrain, root.transform);
+            PlaceExitGate(layout, terrain, root.transform);
+            SetUpTrailMap(layout, terrain, root);
             PlacePlayer(layout, terrain);
             SetNightLight();
 
@@ -105,38 +110,6 @@ namespace Allike.EditorTools.Mountain
             }
 
             return null;
-        }
-
-        /// <summary>플레이어·카메라·UI·밤 조명은 숲 씬 것을 그대로 가져오고, 숲과 웨이브만 뺀다.</summary>
-        private static Scene OpenScene()
-        {
-            Directory.CreateDirectory(DataFolder);
-            if (File.Exists(ScenePath)) { return EditorSceneManager.OpenScene(ScenePath); }
-
-            AssetDatabase.CopyAsset(SourceScenePath, ScenePath);
-            Scene scene = EditorSceneManager.OpenScene(ScenePath);
-
-            // 숲의 NavMesh 에셋과 먼저 끊는다 (안 끊으면 굽기가 숲 것을 지울 수 있다).
-            foreach (NavMeshSurface surface in Object.FindObjectsByType<NavMeshSurface>()) { surface.navMeshData = null; }
-            foreach (GameObject item in scene.GetRootGameObjects())
-            {
-                if (item.name == "Level" || item.name == "Backdrop" || item.name == "WaveDirector") { Object.DestroyImmediate(item); }
-                else if (item.name == "UI") { HideWaveUi(item); }
-            }
-
-            return scene;
-        }
-
-        /// <summary>웨이브·상점·동전 화면을 이 씬에서만 끈다 (UI 프리팹은 그대로).</summary>
-        private static void HideWaveUi(GameObject ui)
-        {
-            // 끄기만 하면 Awake는 돌아서 'WaveDirector가 없다'는 오류가 뜬다 → 이 씬에서만 떼어 낸다.
-            Object.DestroyImmediate(ui.GetComponent<Allike.UI.WaveHud>());
-            foreach (string name in new[] { "StageStatusLabel", "StageBannerLabel", "PromptLabel", "HousePanel", "CoinLabel", "BreakShop" })
-            {
-                Transform child = ui.transform.Find(name);
-                if (child != null) { child.gameObject.SetActive(false); }
-            }
         }
 
         // ---------------------------------------------------------------- 지형
@@ -434,6 +407,43 @@ namespace Allike.EditorTools.Mountain
             }
         }
 
+        /// <summary>탈출 지점에 길을 가로질러 나무 문을 세운다. 등불이 켜져 있어 어둠 속에서 '여기가 끝'이라는 걸 알 수 있다.</summary>
+        private static void PlaceExitGate(MountainLayout layout, Terrain terrain, Transform parent)
+        {
+            List<Vector2> trail = layout.Trails[0].Points;
+            int nearest = 0;
+            for (int i = 1; i < trail.Count; i++)
+            {
+                if ((trail[i] - MountainLayout.Exit).sqrMagnitude < (trail[nearest] - MountainLayout.Exit).sqrMagnitude) { nearest = i; }
+            }
+
+            Vector2 forward = trail[Mathf.Min(nearest + 3, trail.Count - 1)] - trail[Mathf.Max(nearest - 3, 0)];
+            var gate = (GameObject)PrefabUtility.InstantiatePrefab(MountainPlants.ExitGate, parent);
+            gate.transform.SetPositionAndRotation(
+                new Vector3(MountainLayout.Exit.x, GroundHeight(terrain, MountainLayout.Exit.x, MountainLayout.Exit.y), MountainLayout.Exit.y),
+                Quaternion.LookRotation(new Vector3(forward.x, 0f, forward.y)));
+        }
+
+        /// <summary>판 진행(EscapeDirector)이 읽을 탈출 지점과 좀비 후보 자리를 적어 둔다.</summary>
+        private static void SetUpTrailMap(MountainLayout layout, Terrain terrain, GameObject root)
+        {
+            const int StepMeters = 9;
+            const float ExitClearance = 14f, SideReach = 3.2f;
+            var random = new System.Random(Seed + 91);
+            var spots = new List<Vector3>();
+            foreach (MountainLayout.Trail trail in layout.Trails)
+            {
+                for (int i = 6; i < trail.Points.Count - 4; i += StepMeters)
+                {
+                    Vector2 point = trail.Points[i] + new Vector2(Next(random, -SideReach, SideReach), Next(random, -SideReach, SideReach));
+                    if (Vector2.Distance(point, MountainLayout.Exit) < ExitClearance) { continue; }
+                    spots.Add(new Vector3(point.x, GroundHeight(terrain, point.x, point.y), point.y));
+                }
+            }
+
+            root.AddComponent<Allike.Stage.TrailMap>().SetUp(root.transform.Find("TrailPoints/Exit"), spots);
+        }
+
         private static void PlacePlayer(MountainLayout layout, Terrain terrain)
         {
             GameObject player = GameObject.FindWithTag("Player");
@@ -460,7 +470,12 @@ namespace Allike.EditorTools.Mountain
 
         private static void Scatter(System.Random random, int attempts, System.Action<float, float> tryPlace)
         {
-            for (int i = 0; i < attempts; i++) { tryPlace(Next(random, 2f, MountainLayout.Size - 2f), Next(random, 2f, MountainLayout.Size - 2f)); }
+            for (int i = 0; i < attempts; i++)
+            {
+                var point = new Vector2(Next(random, 2f, MountainLayout.Size - 2f), Next(random, 2f, MountainLayout.Size - 2f));
+                if (Vector2.Distance(point, MountainLayout.Exit) < ExitTreeClearance) { continue; }
+                tryPlace(point.x, point.y);
+            }
         }
 
         private static Transform Group(Transform parent, string name)

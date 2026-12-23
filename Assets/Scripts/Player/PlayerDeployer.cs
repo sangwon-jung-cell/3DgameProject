@@ -7,7 +7,7 @@ using UnityEngine.AI;
 namespace Allike.Player
 {
     /// <summary>
-    /// 상점에서 산 지뢰·포탑을 들고 있다가, 키를 누르면 조준한 바닥에 놓는다 (G = 지뢰, T = 포탑).
+    /// 얻은 지뢰·포탑을 들고 있다가, 키를 누르면 조준한 바닥에 놓는다 (G = 지뢰, T = 포탑).
     /// 놓을 곳: 눈에서 시선 방향으로 placeRange 안에 닿은 평평한 바닥 중 NavMesh 위 (집 안·밖 모두 됨).
     /// 너무 멀거나, 벽·하늘을 보고 있거나, 다른 지뢰·포탑과 너무 가깝거나, 숲에 이미 최대 수가 있으면 놓지 않고 알림만 띄운다.
     /// 언제든(싸우는 중에도) 놓을 수 있다.
@@ -76,13 +76,13 @@ namespace Allike.Player
             if (inputReader.WasPlaceTurretPressedThisFrame) { TryPlaceTurret(); }
         }
 
-        /// <summary>지뢰를 더 들 수 있는지 (상점).</summary>
+        /// <summary>지뢰를 더 들 수 있는지.</summary>
         public bool CanCarryMoreMines => MinesCarried < mineData.MaxCarried;
 
-        /// <summary>포탑을 더 들 수 있는지 (상점).</summary>
+        /// <summary>포탑을 더 들 수 있는지.</summary>
         public bool CanCarryMoreTurrets => TurretsCarried < turretData.MaxCarried;
 
-        /// <summary>상점에서 산 지뢰를 넣는다. 들고 다닐 수 있는 만큼만. 실제로 넣은 수를 돌려준다.</summary>
+        /// <summary>얻은 지뢰를 넣는다. 들고 다닐 수 있는 만큼만. 실제로 넣은 수를 돌려준다.</summary>
         public int AddMines(int count)
         {
             int added = Mathf.Clamp(count, 0, mineData.MaxCarried - MinesCarried);
@@ -93,7 +93,7 @@ namespace Allike.Player
             return added;
         }
 
-        /// <summary>상점에서 산 포탑을 넣는다. 들고 다닐 수 있는 만큼만. 실제로 넣은 수를 돌려준다.</summary>
+        /// <summary>얻은 포탑을 넣는다. 들고 다닐 수 있는 만큼만. 실제로 넣은 수를 돌려준다.</summary>
         public int AddTurrets(int count)
         {
             int added = Mathf.Clamp(count, 0, turretData.MaxCarried - TurretsCarried);

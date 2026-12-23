@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 873eb1d61442045159b7985b116e9b11, type: 3}
+  m_Name: EscapeSettings
+  m_EditorClassIdentifier: Assembly-CSharp::Allike.Stage.EscapeSettings
+  exitRadius: 2.5
+  escapeReturnDelay: 7
+  deathReturnDelay: 5
+  zombies:
+  - prefab: {fileID: 6484043931722090810, guid: d9621917728f24404be6d40f15d10a77, type: 3}
+    count: 12
+  - prefab: {fileID: 2579722674291641850, guid: 848a5dcdd64844a4eb2cfb1c588664ef, type: 3}
+    count: 3
+  - prefab: {fileID: 1845032730692249563, guid: 5991bcd72832748e292b8915165fd79f, type: 3}
+    count: 1
+  safeStartRadius: 35
+  zombieSpacing: 18

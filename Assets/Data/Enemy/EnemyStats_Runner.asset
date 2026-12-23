@@ -13,21 +13,20 @@ MonoBehaviour:
   m_Name: EnemyStats_Runner
   m_EditorClassIdentifier: Assembly-CSharp::Allike.Enemy.EnemyStats
   maxHealth: 80
-  moveSpeed: 6.2
+  moveSpeed: 5.3
   angularSpeed: 720
   acceleration: 30
-  patrolSpeed: 1.6
+  patrolSpeed: 1.5
   patrolLegDuration: 2
   patrolLeashRadius: 6
-  detectionRange: 20
+  detectionRange: 15
   viewAngle: 135
   sightMask:
     serializedVersion: 2
     m_Bits: 513
-  loseTargetRange: 25
+  loseTargetRange: 22
   attackRange: 1.8
   shootRange: 10
   fireRange: 12
-  playerAggroRange: 8
   repathInterval: 0.2
   despawnDelay: 0.4
