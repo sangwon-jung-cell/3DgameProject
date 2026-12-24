@@ -105,6 +105,8 @@
 - 정의는 `GunData`, 목록은 `GunCatalog`: 기관단총·산탄총·소총·저격총(주무기) / 권총(시작). 판정은 `HitscanShooter`, 한 번의 결과는 `HitConfirm`
 - `recoilRecoverySpeed`는 초가 아니라 **도/초**. `tagSlow`는 최고 속도만 낮추면 늦게 느려져서 `agent.velocity`도 같이 자른다
 - 재장전 모션(`ViewModelReloadMotion` + `ReloadMotionTimeline`)의 시점은 `GunData.reloadSounds`의 `at`과 같은 자(재장전 시간의 비율)다 → 소리에서 실제로 크게 나는 순간에 맞춘다. 모델에서 움직이는 조각을 나눠 두었다: 소총·기관단총 `ChargingHandle`, 저격총 `Bolt`, 산탄총 `Shell`(한 발씩 넣기)
+- 총 모양은 메뉴 **Allike → Weapon → Rebuild Gun Models**(`GunModelMaker`, 모양은 `GunModels`)가 코드로 만들어 `VM_*` 프리팹에 입힌다. 프리팹에 손으로 붙인 자식은 지워지므로 모양은 코드에서 고친다. 움직이는 조각(`SlideAssembly`·`Magazine`·`ChargingHandle`·`Pump`·`Shell`·`Bolt`)과 `Muzzle`은 이름을 바꾸지 않는다
+- 총 머티리얼은 metallic 0이다: 밤 산엔 주변 반사가 없어 금속으로 두면 새까맣게 나온다. 쇠 느낌은 색·반들거림과 밝게 닳은 모서리(`M_GunWorn`)로 낸다
 - 예광선은 가산 머티리얼의 1.6cm 선이고 총구 0.5m 앞에서 시작한다 (가까우면 굵은 쐐기로 보인다)
 - 총소리는 AudioSource 여러 칸을 돌려 쓴다 (한 칸에서 음높이를 바꾸면 앞 소리까지 바뀜). 소리 파일 설정은 `Assets/FreeWeaponSFX_v1.1`의 가져오기 값만 바꾸고 파일은 고치지 않는다
 
@@ -149,13 +151,14 @@
 
 ## Play로 확인
 - 산 씬을 열고 Play하면 된다. 타이틀에서 시작되면 `SceneManager.LoadScene(1)`
+- 총을 하나씩 들어 보기: Play 중 메뉴 **Allike → Weapon → Try In Play**(`GunTryOut`). 탄도 가득 채운다. 손으로 할 땐 커서가 잠겨 있으니 Esc를 먼저 누른다
 - `csharp-exec`에서 `await Task.Delay(ms)` 하는 동안 Play가 돈다 → 상태를 시간별로 재서 확인한다. 화면은 `screenshot-game-view`(HUD 포함, Play 중에만 실제 값)
 - 자리 옮기기 `NavMeshAgent.Warp`, 안 죽게 `Health.Initialize(1000)`, 죽는 시험 `Initialize(20)`. 사격은 `PlayerGunner`의 private `HandleTrigger(true, true)`를 리플렉션으로
 - 키·마우스 흉내: 에디터가 뒤에 있으면 `QueueStateEvent`는 버려진다 → `InputSystem.onAfterUpdate`(Dynamic)에서 `InputState.Change`로 직접 바꾼다. `lookPitch`는 +가 위. 실제 손맛은 사용자만 확인할 수 있다
 - `Warp` 직후 같은 프레임의 레이 검사는 `Physics.SyncTransforms()`가 먼저다. 좀비는 다음 프레임까지 몸이 1m 낮다
 - 난이도는 `MountainMapBuilder.RouteToExit(옛길로 갈지)`의 1m 간격 점을 따라가는 봇으로 여러 판 잰다(산 씬이 열려 있어야 함). **배속으로 잴 땐 카메라·HUD를 끄고 게임 뷰를 최대화해 프레임을 200 이상으로 올린다**. 그냥 5배로 돌리면 한 프레임이 0.15초라 좀비가 스쳐도 안 맞은 것으로 나온다
 - 프레임은 게임 뷰를 최대화하고 잰다. 씬 뷰가 같이 보이면 반으로 나온다 (참고: 60 고정, 제한을 풀면 약 106)
-- 시험하고 나면 PlayerPrefs의 `BestEscapeSeconds`를 지운다
+- 시험 기록이 남지 않게 PlayerPrefs의 `BestEscapeSeconds`를 시험 전에 읽어 두고 끝나면 그 값으로 되돌린다 (없었으면 지운다)
 - 무거우면 렌더 배율·잎 그림자·나무 수부터 줄인다
 - 소리가 `isPlaying`인데 `timeSamples`가 0이면 맥 출력 장치가 바뀐 것 → Play를 끄고 `AudioSettings.Reset(AudioSettings.GetConfiguration())`
 
