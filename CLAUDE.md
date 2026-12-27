@@ -138,7 +138,7 @@
 # Unity 작업 주의
 ## 고치기
 - 씬·프리팹은 MCP로만 고친다. `.unity`/`.prefab` YAML을 직접 고치거나 `.meta`를 직접 만들지 않는다. 임시 에디터 스크립트는 `Assets/Editor/TemporaryGeneratedScripts/`에 두고 끝나면 지운다
-- **Play 중엔 `.cs`를 고치지 않는다**: Input System 상태가 깨져 다음 Play까지 NullReferenceException이 쏟아진다. 났으면 Play를 끄고 `EditorUtility.RequestScriptReload()`
+- **Play 중에 코드를 다시 읽으면(도메인 리로드) 안 된다**: Awake에서 찾아 둔 것과 Input System 상태가 비워져 `FootstepEmitter`·`PlayerGunner`에서 NullReferenceException이 매 프레임 쏟아진다. `.cs`를 고쳤을 때뿐 아니라 MCP 플러그인이 스스로 업데이트될 때도 일어난다 → `PlayModeReloadGuard`가 Play를 끌 때까지 미룬다. 그래서 Play 중에 고친 `.cs`는 Play를 꺼야 반영된다. 그래도 났으면 Play를 끄고 `EditorUtility.RequestScriptReload()`
 - `.cs`를 고친 뒤엔 `editor | call RefreshAssets()`(rql-mutate)로 컴파일시킨다. 안 하면 옛 코드가 돈다. 오류는 콘솔이나 `Logs/Editor.log`(프로젝트 안)
 - 내가 만들지 않은 저장 안 된 씬 변경이 있으면 저장하지도 버리지도 말고 먼저 알린다
 - SO에 새 필드를 넣으면 의도한 값을 SerializedObject로 직접 넣고 저장한다. 클래스 이름을 바꿀 땐 `.cs`와 `.meta`를 같이 `git mv`
