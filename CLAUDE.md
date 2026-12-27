@@ -105,6 +105,7 @@
 - 정의는 `GunData`, 목록은 `GunCatalog`: 기관단총·산탄총·소총·저격총(주무기) / 권총(시작). 판정은 `HitscanShooter`, 한 번의 결과는 `HitConfirm`
 - `recoilRecoverySpeed`는 초가 아니라 **도/초**. `tagSlow`는 최고 속도만 낮추면 늦게 느려져서 `agent.velocity`도 같이 자른다
 - 재장전 모션(`ViewModelReloadMotion` + `ReloadMotionTimeline`)의 시점은 `GunData.reloadSounds`의 `at`과 같은 자(재장전 시간의 비율)다 → 소리에서 실제로 크게 나는 순간에 맞춘다. 모델에서 움직이는 조각을 나눠 두었다: 소총·기관단총 `ChargingHandle`, 저격총 `Bolt`, 산탄총 `Shell`(한 발씩 넣기)
+- 산탄총은 **빈 만큼만 한 발씩** 넣는다(예비 탄이 모자라면 있는 만큼). `GunData`의 `roundInsertStart`~`roundInsertEnd` 구간을 발 수만큼 되풀이하고, 한 발 들어갈 때마다 탄창이 늘어 도중에 총을 바꿔도 넣은 탄은 남는다. 넣는 도중에 좌클릭하면 멈추고 바로 쏜다(탄창이 비었거나 발사 간격이 남았으면 계속 넣는다). `reloadDuration`은 한 발만 넣을 때의 시간(1.83초)이고 한 발 늘 때마다 0.39초 길어진다. `roundInsertStart`·`roundInsertEnd`는 `VM_Shotgun` 시간표의 `newMagRiseStart`·`magSeatedAt`과 같아야 한다
 - 총 모양은 메뉴 **Allike → Weapon → Rebuild Gun Models**(`GunModelMaker`, 모양은 `GunModels`)가 코드로 만들어 `VM_*` 프리팹에 입힌다. 프리팹에 손으로 붙인 자식은 지워지므로 모양은 코드에서 고친다. 움직이는 조각(`SlideAssembly`·`Magazine`·`ChargingHandle`·`Pump`·`Shell`·`Bolt`)과 `Muzzle`은 이름을 바꾸지 않는다
 - 총 머티리얼은 metallic 0이다: 밤 산엔 주변 반사가 없어 금속으로 두면 새까맣게 나온다. 쇠 느낌은 색·반들거림과 밝게 닳은 모서리(`M_GunWorn`)로 낸다
 - 예광선은 가산 머티리얼의 1.6cm 선이고 총구 0.5m 앞에서 시작한다 (가까우면 굵은 쐐기로 보인다)
@@ -157,6 +158,7 @@
 - 키·마우스 흉내: 에디터가 뒤에 있으면 `QueueStateEvent`는 버려진다 → `InputSystem.onAfterUpdate`(Dynamic)에서 `InputState.Change`로 직접 바꾼다. `lookPitch`는 +가 위. 실제 손맛은 사용자만 확인할 수 있다
 - `Warp` 직후 같은 프레임의 레이 검사는 `Physics.SyncTransforms()`가 먼저다. 좀비는 다음 프레임까지 몸이 1m 낮다
 - 난이도는 `MountainMapBuilder.RouteToExit(옛길로 갈지)`의 1m 간격 점을 따라가는 봇으로 여러 판 잰다(산 씬이 열려 있어야 함). **배속으로 잴 땐 카메라·HUD를 끄고 게임 뷰를 최대화해 프레임을 200 이상으로 올린다**. 그냥 5배로 돌리면 한 프레임이 0.15초라 좀비가 스쳐도 안 맞은 것으로 나온다
+- **게임 중 자주 켜고 끄는 것은 `SetActive`가 아니라 `Renderer.enabled`·`Light.enabled`로 한다**: `SetActive`는 Hierarchy 창을 다시 그리게 해 그 순간 프레임이 두 배로 튄다 (창이 같이 보일 때만, 앱과는 무관). 쏠 때마다 끊기던 원인이었다 (`MuzzleFlash`)
 - 프레임은 게임 뷰를 최대화하고 잰다. 씬 뷰가 같이 보이면 반으로 나온다 (참고: 60 고정, 제한을 풀면 약 106)
 - 시험 기록이 남지 않게 PlayerPrefs의 `BestEscapeSeconds`를 시험 전에 읽어 두고 끝나면 그 값으로 되돌린다 (없었으면 지운다)
 - 무거우면 렌더 배율·잎 그림자·나무 수부터 줄인다
