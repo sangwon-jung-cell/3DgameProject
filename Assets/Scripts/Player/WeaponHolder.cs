@@ -173,12 +173,12 @@ namespace Allike.Player
             TickReloadMotion();
         }
 
-        /// <summary>재장전 중이면 진행도대로 모델을 움직이고, 아니면 쉬는 자세로 둔다 (취소되면 바로 제자리).</summary>
+        /// <summary>재장전 중이면 진행도대로 모델을 움직이고, 아니면 쉬는 자세로 둔다 (장전을 끊고 쏘면 짧게 이어서 돌아온다).</summary>
         private void TickReloadMotion()
         {
             if (currentReloadMotion == null) { return; }
 
-            if (gunner != null && gunner.IsReloading) { currentReloadMotion.Apply(gunner.ReloadProgress); }
+            if (gunner != null && gunner.IsReloading) { currentReloadMotion.Apply(gunner.ReloadProgress, gunner.HasInsertedRound); }
             else if (gunner != null) { currentReloadMotion.ApplyShotCycle(gunner.ShotCycleProgress); }
         }
 

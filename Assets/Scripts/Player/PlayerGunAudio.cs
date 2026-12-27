@@ -12,6 +12,7 @@ namespace Allike.Player
     /// (한 AudioSource의 PlayOneShot은 음높이를 바꾸면 이미 울리는 소리까지 같이 바뀐다).
     /// 꼬리는 칸 하나로 쏠 때마다 처음부터 다시 튼다 → 연사 중엔 쌓이지 않고, 마지막 발 뒤에만 끝까지 울린다.
     /// 재장전 소리(GunData.reloadSounds)는 재장전 시간의 정해진 지점마다 내고, 재장전이 취소되면 남은 소리를 버리고 울리던 소리도 끊는다.
+    /// 한 발씩 넣는 총(산탄총)은 넣는 구간의 소리를 넣는 발 수만큼 다시 낸다.
     /// 바꿔 들면(PlayerGunner.OnWeaponChanged) 새 총의 꺼내는 소리(GunData.equipSounds 중 하나)를 낸다. 빨리 연달아 바꾸면 앞 소리는 끊는다.
     /// 빈 탄창으로 방아쇠를 당기면(PlayerGunner.OnDryFire) 딸깍 소리(GunData.dryFireSound)를 낸다.
     /// </summary>
@@ -56,9 +57,8 @@ namespace Allike.Player
         /// <summary>총마다 지난번에 고른 꺼내는 소리. 총을 번갈아 들기 때문에 총별로 따로 기억해야 같은 총의 같은 소리가 연달아 나지 않는다.</summary>
         private readonly Dictionary<GunData, int> lastEquipIndexByGun = new Dictionary<GunData, int>();
 
-        /// <summary>지금 재장전 중인 총 (재장전 중이 아니면 null)과 시작 뒤 흐른 시간, 다음에 낼 소리 순번.</summary>
+        /// <summary>지금 재장전 중인 총 (재장전 중이 아니면 null)과 다음에 낼 소리 순번.</summary>
         private GunData reloadingGun;
-        private float reloadElapsed;
         private int nextReloadCue;
 
         private void Awake()
@@ -97,6 +97,7 @@ namespace Allike.Player
         {
             gunner.OnFired += HandleFired;
             gunner.OnReloadStarted += HandleReloadStarted;
+            gunner.OnReloadRepeated += HandleReloadRepeated;
             gunner.OnReloadEnded += HandleReloadEnded;
             gunner.OnWeaponChanged += HandleWeaponChanged;
             gunner.OnDryFire += HandleDryFire;
@@ -106,6 +107,7 @@ namespace Allike.Player
         {
             gunner.OnFired -= HandleFired;
             gunner.OnReloadStarted -= HandleReloadStarted;
+            gunner.OnReloadRepeated -= HandleReloadRepeated;
             gunner.OnReloadEnded -= HandleReloadEnded;
             gunner.OnWeaponChanged -= HandleWeaponChanged;
             gunner.OnDryFire -= HandleDryFire;
@@ -115,8 +117,7 @@ namespace Allike.Player
         {
             if (reloadingGun == null) { return; }
 
-            reloadElapsed += Time.deltaTime;
-            PlayReloadCuesUpTo(reloadElapsed / reloadingGun.ReloadDuration);
+            PlayReloadCuesUpTo(gunner.ReloadProgress);
         }
 
         private void HandleWeaponChanged(GunData gun)
@@ -147,11 +148,22 @@ namespace Allike.Player
         private void HandleReloadStarted()
         {
             reloadingGun = gunner.CurrentGun;
-            reloadElapsed = 0f;
             nextReloadCue = 0;
 
             // 0% 지점 소리는 누른 그 순간에 낸다.
             if (reloadingGun != null) { PlayReloadCuesUpTo(0f); }
+        }
+
+        /// <summary>다음 발을 넣으러 되돌아간다 → 아직 안 낸 소리를 마저 내고, 넣는 구간의 첫 소리부터 다시 낸다.</summary>
+        private void HandleReloadRepeated()
+        {
+            if (reloadingGun == null) { return; }
+
+            PlayReloadCuesUpTo(reloadingGun.RoundInsertEnd);
+
+            IReadOnlyList<TimedSound> cues = reloadingGun.ReloadSounds;
+            nextReloadCue = 0;
+            while (nextReloadCue < cues.Count && cues[nextReloadCue].at < reloadingGun.RoundInsertStart) { nextReloadCue++; }
         }
 
         private void HandleReloadEnded(bool completed)

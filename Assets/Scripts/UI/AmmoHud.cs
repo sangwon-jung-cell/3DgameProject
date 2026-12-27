@@ -75,7 +75,8 @@ namespace Allike.UI
 
         private void Refresh()
         {
-            if (gunner.IsReloading)
+            bool countsUpWhileReloading = gunner.IsReloading && gunner.CurrentGun.LoadsOneByOne;
+            if (gunner.IsReloading && !countsUpWhileReloading)
             {
                 // TMP 기본 폰트에 한글이 없어 영어로 표시한다.
                 label.text = "RELOADING";
@@ -85,7 +86,9 @@ namespace Allike.UI
 
             label.text = $"{gunner.AmmoInMagazine} / {gunner.ReserveAmmo}";
 
-            if (gunner.IsOutOfAmmo) { label.color = EmptyColor; }
+            // 한 발씩 넣는 총은 재장전 중에도 늘어나는 수를 그대로 보여 준다 (색으로만 재장전 중임을 알린다).
+            if (countsUpWhileReloading) { label.color = LowColor; }
+            else if (gunner.IsOutOfAmmo) { label.color = EmptyColor; }
             else if (gunner.AmmoInMagazine <= lowAmmoThreshold) { label.color = LowColor; }
             else { label.color = NormalColor; }
         }

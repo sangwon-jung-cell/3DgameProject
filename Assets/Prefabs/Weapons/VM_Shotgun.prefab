@@ -244,25 +244,24 @@ MonoBehaviour:
   timeline:
     reloadOffset: {x: -0.05, y: 0.06, z: -0.02}
     reloadEuler: {x: -14, y: -12, z: -38}
-    poseInEnd: 0.12
-    poseOutStart: 0.88
+    poseInEnd: 0.1967213
+    poseOutStart: 0.8032787
     magReleaseAt: 0
     magPullOutEnd: 0.155
     magPullOutDistance: 0
     magFallEnd: 0.32
     magFallDistance: 0
-    newMagRiseStart: 0.12
-    newMagRiseEnd: 0.36
+    newMagRiseStart: 0.1967213
+    newMagRiseEnd: 0.29508197
     newMagRiseDistance: 0.2
     newMagEntranceDepth: 0.05
-    magInsertStart: 0.4
-    magSeatedAt: 0.64
-    insertRepeats: 4
-    slideBackStart: 0.74
-    slideBackEnd: 0.79
-    slideReleaseAt: 0.865
-    slideHomeAt: 0.895
-    joltDuration: 0.035
+    magInsertStart: 0.3114754
+    magSeatedAt: 0.40983605
+    slideBackStart: 0.5737705
+    slideBackEnd: 0.65573776
+    slideReleaseAt: 0.77868855
+    slideHomeAt: 0.8278688
+    joltDuration: 0.057377048
     insertJoltOffset: {x: 0, y: 0.015, z: 0}
     insertJoltEuler: {x: -4, y: 0, z: 2}
     slideJoltOffset: {x: 0, y: 0, z: 0.012}

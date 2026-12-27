@@ -53,11 +53,13 @@ MonoBehaviour:
   recoilPattern:
   - {x: 0, y: 3}
   recoilSmoothTime: 0.06
-  recoilRecoverySpeed: 3
+  recoilRecoverySpeed: 2
   recoilRecoversRightAway: 1
   magazineSize: 8
   startingTotalAmmo: 32
-  reloadDuration: 3
+  reloadDuration: 1.83
+  roundInsertStart: 0.1967213
+  roundInsertEnd: 0.40983605
   fireSounds:
   - {fileID: 8300000, guid: a42a25bfe713e63498febabb408fceea, type: 3}
   - {fileID: 8300000, guid: b322a4e6a9f59b04a82a3336dde02871, type: 3}
@@ -71,19 +73,13 @@ MonoBehaviour:
   firePitchVariation: 0.03
   reloadSounds:
   - clip: {fileID: 8300000, guid: d99d971ec0a16cb40a74f53191fb704b, type: 3}
-    at: 0.06
+    at: 0.09836065
   - clip: {fileID: 8300000, guid: 1e33cfc113bf1b945b17141369ca7953, type: 3}
-    at: 0.225
-  - clip: {fileID: 8300000, guid: 1e33cfc113bf1b945b17141369ca7953, type: 3}
-    at: 0.355
-  - clip: {fileID: 8300000, guid: 1e33cfc113bf1b945b17141369ca7953, type: 3}
-    at: 0.485
-  - clip: {fileID: 8300000, guid: 1e33cfc113bf1b945b17141369ca7953, type: 3}
-    at: 0.615
+    at: 0.36885244
   - clip: {fileID: 8300000, guid: b36593ecec3d81d4a959516b91c8f25e, type: 3}
-    at: 0.74
+    at: 0.5737705
   - clip: {fileID: 8300000, guid: a9ba81f40042d9a459cc55ed3001caa1, type: 3}
-    at: 0.86
+    at: 0.77049184
   reloadVolume: 0.6
   equipSounds:
   - {fileID: 8300000, guid: 22eeebf8ebfe4fe41b78c2508d1f8ea8, type: 3}

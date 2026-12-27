@@ -184,9 +184,17 @@ namespace Allike.Combat
         [Min(0)]
         [SerializeField] private int startingTotalAmmo = 24;
 
-        [Tooltip("재장전에 걸리는 시간 (초). 이 동안에는 쏠 수 없다")]
+        [Tooltip("재장전에 걸리는 시간 (초). 이 동안에는 쏠 수 없다. 한 발씩 넣는 총은 '한 발만 넣을 때'의 시간이다")]
         [Min(0.1f)]
         [SerializeField] private float reloadDuration = 1.2f;
+
+        [Tooltip("한 발씩 넣는 총(산탄총): 재장전 시간에서 한 발을 넣는 구간의 시작 (비율). 빈 만큼 이 구간을 되풀이한다. 끝과 같으면 탄창째 한 번에 채운다. 모델 시간표의 '올라오기 시작'과 같게 둔다")]
+        [Range(0f, 1f)]
+        [SerializeField] private float roundInsertStart;
+
+        [Tooltip("한 발이 다 들어가는 지점 (비율). 이때 탄창이 한 발 늘어난다. 모델 시간표의 '다 꽂힘'과 같게 둔다")]
+        [Range(0f, 1f)]
+        [SerializeField] private float roundInsertEnd;
 
         [Header("소리")]
         [Tooltip("한 발 쏠 때 나는 소리. 쏠 때마다 이 중 하나를 무작위로 고른다 (같은 소리가 두 번 연달아 나지 않게). 비우면 소리 없음")]
@@ -310,6 +318,11 @@ namespace Allike.Combat
         public int MagazineSize => magazineSize;
         public int StartingTotalAmmo => startingTotalAmmo;
         public float ReloadDuration => reloadDuration;
+
+        /// <summary>탄창째 갈지 않고 빈 만큼 한 발씩 넣는 총인지 (산탄총).</summary>
+        public bool LoadsOneByOne => roundInsertEnd > roundInsertStart;
+        public float RoundInsertStart => roundInsertStart;
+        public float RoundInsertEnd => roundInsertEnd;
         public LayerMask HitMask => hitMask;
         public float StationarySpreadAngle => stationarySpreadAngle;
         public float WalkingSpreadAngle => walkingSpreadAngle;

@@ -13,6 +13,8 @@ namespace Allike.Player
     ///   바꾸면 하던 재장전은 취소되고 연사 퍼짐은 처음으로 돌아간다
     /// - 자동 소총(GunData.IsAutomatic)이면 누르고 있는 동안 연사하고, 연속으로 쏠수록 퍼짐이 커진다 (연사 퍼짐)
     /// - 산탄총은 한 발에 탄알 여러 개(GunData.PelletsPerShot), 저격총은 우클릭으로 조준(확대)한다
+    /// - 재장전은 탄창째 채우거나, 한 발씩 넣는 총(GunData.LoadsOneByOne)이면 빈 만큼만 되풀이해 넣는다.
+    ///   한 발씩 넣는 총은 넣는 도중에 방아쇠를 당기면 멈추고 바로 쏜다 (넣은 탄은 남는다)
     /// 벽·장애물에는 막힌다. 예광선은 손에 든 총 모델의 총구(WeaponHolder.Muzzle)에서 그린다.
     /// </summary>
     [DisallowMultipleComponent]
@@ -61,7 +63,13 @@ namespace Allike.Player
         private WeaponSlot currentSlot = WeaponSlot.Secondary;
 
         private float cooldownRemaining;
-        private float reloadRemaining;
+        private bool isReloading;
+
+        /// <summary>재장전 진행도 (0~1). 한 발씩 넣는 총은 한 발 넣을 때마다 넣는 구간의 처음으로 되돌아간다.</summary>
+        private float reloadProgress;
+
+        /// <summary>이번 재장전에서 한 발씩 넣은 수.</summary>
+        private int roundsInserted;
         private float equipRemaining;
 
         /// <summary>이번에 방아쇠를 당긴 동안 이미 딸깍했는지. 놓으면 풀린다.</summary>
@@ -101,18 +109,16 @@ namespace Allike.Player
         /// <summary>지금 든 총의 탄창 최대치. UI가 GunData를 직접 참조하지 않도록 여기서 알려준다.</summary>
         public int MagazineSize => CurrentGun != null ? CurrentGun.MagazineSize : 0;
 
-        public bool IsReloading => reloadRemaining > 0f;
+        public bool IsReloading => isReloading;
 
-        /// <summary>재장전이 얼마나 진행됐는지 (0 = 막 시작, 1 = 끝). 재장전 중이 아니면 0. 1인칭 재장전 모션이 소리와 같은 자로 쓴다.</summary>
-        public float ReloadProgress
-        {
-            get
-            {
-                if (!IsReloading || CurrentGun == null || CurrentGun.ReloadDuration <= 0f) { return 0f; }
+        /// <summary>
+        /// 재장전이 얼마나 진행됐는지 (0 = 막 시작, 1 = 끝). 재장전 중이 아니면 0. 1인칭 재장전 모션과 소리가 같은 자로 쓴다.
+        /// 한 발씩 넣는 총은 넣을 탄이 남아 있는 동안 넣는 구간(GunData.RoundInsertStart~End)을 오간다.
+        /// </summary>
+        public float ReloadProgress => isReloading ? reloadProgress : 0f;
 
-                return 1f - reloadRemaining / CurrentGun.ReloadDuration;
-            }
-        }
+        /// <summary>이번 재장전에서 이미 한 발 이상 넣었는지 (한 발씩 넣는 총만). 앞 발의 '툭' 충격이 다음 발로 이어지게 할 때 쓴다.</summary>
+        public bool HasInsertedRound => isReloading && roundsInserted > 0;
 
         /// <summary>총을 꺼내는 중이라 아직 쏠 수 없다.</summary>
         public bool IsEquipping => equipRemaining > 0f;
@@ -162,7 +168,10 @@ namespace Allike.Player
         /// <summary>재장전을 시작했을 때 발행 (재장전 소리가 구독).</summary>
         public event Action OnReloadStarted;
 
-        /// <summary>재장전이 끝났을 때 발행. 인자 true = 다 채움, false = 도중에 취소됨 (총 교체·탄약 보충·사망).</summary>
+        /// <summary>한 발을 넣고 다음 발을 넣으러 되돌아갈 때 발행 (한 발씩 넣는 총만). 넣는 소리를 다시 낼 때 쓴다.</summary>
+        public event Action OnReloadRepeated;
+
+        /// <summary>재장전이 끝났을 때 발행. 인자 true = 다 채움, false = 도중에 취소됨 (총 교체·장전 중 발사·사망).</summary>
         public event Action<bool> OnReloadEnded;
 
         private void Awake()
@@ -319,7 +328,7 @@ namespace Allike.Player
 
         /// <summary>
         /// 그 칸의 총으로 바꿔 든다. 이미 들고 있거나 빈 칸이면 아무것도 하지 않는다.
-        /// 재장전은 취소되고(탄은 넣기 전 그대로), 꺼내는 시간 동안 쏠 수 없으며, 이동 속도는 새 총 기준이 된다.
+        /// 재장전은 취소되고(한 발씩 넣는 총은 이미 넣은 탄이 남는다), 꺼내는 시간 동안 쏠 수 없으며, 이동 속도는 새 총 기준이 된다.
         /// </summary>
         public bool TrySwitchTo(WeaponSlot slot)
         {
@@ -368,6 +377,8 @@ namespace Allike.Player
                 return;
             }
 
+            if (pressedThisFrame && CanInterruptReload) { CancelReload(); }
+
             if (!IsReady) { return; }
 
             Vector3 direction = mover.LookDirection;
@@ -375,6 +386,11 @@ namespace Allike.Player
 
             Fire(direction);
         }
+
+        /// <summary>
+        /// 방아쇠로 장전을 끊고 바로 쏠 수 있는지 (한 발씩 넣는 총만). 발사 간격이 남아 있으면 끊어도 못 쏘므로 장전을 계속한다.
+        /// </summary>
+        private bool CanInterruptReload => isReloading && CurrentGun.LoadsOneByOne && AmmoInMagazine > 0 && cooldownRemaining <= 0f;
 
         /// <summary>
         /// 빈 탄창으로 방아쇠를 당기면 딸깍(OnDryFire)하고 알아서 재장전을 시작한다. 예비 탄이 없으면 딸깍만 한다.
@@ -416,11 +432,40 @@ namespace Allike.Player
 
         private void TickReload()
         {
-            if (reloadRemaining <= 0f) { return; }
+            if (!isReloading) { return; }
 
-            reloadRemaining = Mathf.Max(0f, reloadRemaining - Time.deltaTime);
+            float previous = reloadProgress;
+            reloadProgress += Time.deltaTime / CurrentGun.ReloadDuration;
 
-            if (reloadRemaining <= 0f) { FinishReload(); }
+            if (CurrentGun.LoadsOneByOne && previous < CurrentGun.RoundInsertEnd) { InsertRounds(CurrentGun); }
+            if (reloadProgress >= 1f) { FinishReload(); }
+        }
+
+        /// <summary>넣는 구간의 끝에 닿을 때마다 한 발 넣고, 더 넣을 수 있으면 구간의 처음으로 되돌아간다. 프레임이 길어도 발 수는 맞다.</summary>
+        private void InsertRounds(GunData gun)
+        {
+            while (reloadProgress >= gun.RoundInsertEnd)
+            {
+                roundsInserted++;
+                LoadFromReserve(1);
+                if (!CanLoadMore) { return; }
+
+                OnReloadRepeated?.Invoke();
+                reloadProgress -= gun.RoundInsertEnd - gun.RoundInsertStart;
+            }
+        }
+
+        private bool CanLoadMore => AmmoInMagazine < MagazineSize && ReserveAmmo > 0;
+
+        /// <summary>예비 탄에서 탄창으로 많아야 rounds발 옮긴다. 빈 자리와 남은 예비 탄을 넘지 않는다.</summary>
+        private void LoadFromReserve(int rounds)
+        {
+            SlotState state = Current;
+            int loaded = Mathf.Min(rounds, state.Gun.MagazineSize - state.Magazine, state.Reserve);
+
+            state.Magazine += loaded;
+            state.Reserve -= loaded;
+            OnAmmoChanged?.Invoke();
         }
 
         /// <summary>재장전을 시작한다. 꺼내는 중이거나, 이미 가득 찼거나, 예비 탄이 없으면 아무 일도 일어나지 않는다.</summary>
@@ -439,31 +484,29 @@ namespace Allike.Player
                 return false;
             }
 
-            reloadRemaining = CurrentGun.ReloadDuration;
+            isReloading = true;
+            reloadProgress = 0f;
+            roundsInserted = 0;
             OnAmmoChanged?.Invoke();
             OnReloadStarted?.Invoke();
             return true;
         }
 
-        /// <summary>재장전 중이면 멈춘다 (탄은 넣기 전 그대로).</summary>
+        /// <summary>재장전 중이면 멈춘다. 탄창째 가는 총은 넣기 전 그대로, 한 발씩 넣는 총은 넣은 데까지 남는다.</summary>
         private void CancelReload()
         {
             if (!IsReloading) { return; }
 
-            reloadRemaining = 0f;
+            isReloading = false;
             OnReloadEnded?.Invoke(false);
         }
 
         private void FinishReload()
         {
-            SlotState state = Current;
-            int needed = state.Gun.MagazineSize - state.Magazine;
-            int loaded = Mathf.Min(needed, state.Reserve);
+            isReloading = false;
 
-            state.Magazine += loaded;
-            state.Reserve -= loaded;
-
-            OnAmmoChanged?.Invoke();
+            // 한 발씩 넣는 총은 넣을 때마다 이미 채웠다. 여기서는 화면 표시만 재장전 전으로 돌아간다.
+            LoadFromReserve(CurrentGun.LoadsOneByOne ? 0 : MagazineSize);
             OnReloadEnded?.Invoke(true);
         }
 

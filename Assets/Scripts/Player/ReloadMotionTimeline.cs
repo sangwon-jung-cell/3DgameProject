@@ -36,6 +36,7 @@ namespace Allike.Player
     /// 재장전 소리(GunData.reloadSounds의 at)와 같은 자로 맞춘다. 애니메이션 클립 없이 코드로 계산한다.
     /// 순서: 총을 들어 기울임 → 탄창이 빠져 떨어짐 → 새 탄창이 아래에서 올라와 꽂힘(총이 툭 들림)
     /// → 슬라이드를 당겼다 놓음(총이 툭) → 쏘는 자세로 돌아옴.
+    /// 한 발씩 넣는 총(산탄총)은 PlayerGunner가 진행도를 '올라오기 시작'~'다 꽂힘' 사이에서 되돌려, 넣는 발 수만큼 되풀이한다.
     /// 기본값은 권총(재장전 1.75초)의 소리에 맞춘 값이다.
     /// </summary>
     [Serializable]
@@ -98,10 +99,6 @@ namespace Allike.Player
         [Range(0f, 1f)]
         [SerializeField] private float magSeatedAt = 0.634f;
 
-        [Tooltip("새 탄창(산탄총은 탄 한 발)을 넣는 동작을 이 횟수만큼 되풀이한다. '올라오기 시작'부터 '다 꽂힘'까지를 나눠 쓴다")]
-        [Range(1, 8)]
-        [SerializeField] private int insertRepeats = 1;
-
         [Header("슬라이드")]
         [Tooltip("슬라이드를 당기기 시작하는 지점 (장전 소리의 처음)")]
         [Range(0f, 1f)]
@@ -139,8 +136,8 @@ namespace Allike.Player
         /// <summary>새 탄창(탄)이 손에 들려 있는 동안인지. 산탄총의 탄은 이때만 보인다.</summary>
         public bool IsInserting(float progress) => progress >= newMagRiseStart && progress < magSeatedAt;
 
-        /// <summary>재장전 진행도(0~1)에서의 자세. 0과 1은 쉬는 자세와 같다.</summary>
-        public ReloadMotionPose Evaluate(float progress)
+        /// <summary>재장전 진행도(0~1)에서의 자세. 0과 1은 쉬는 자세와 같다. hasInsertedRound = 되풀이해 넣는 중이라 앞 발이 이미 들어갔는지.</summary>
+        public ReloadMotionPose Evaluate(float progress, bool hasInsertedRound)
         {
             float t = Mathf.Clamp01(progress);
 
@@ -148,9 +145,9 @@ namespace Allike.Player
             float poseOut = Mathf.SmoothStep(0f, 1f, Phase(t, poseOutStart, 1f));
             float poseWeight = poseIn * (1f - poseOut);
 
-            float insertJolt = 0f;
-            float insertSpan = magSeatedAt - newMagRiseStart;
-            for (int i = 1; i <= insertRepeats; i++) { insertJolt += Jolt(t, newMagRiseStart + insertSpan * i / insertRepeats); }
+            // 앞 발이 꽂힌 충격은 되돌아온 진행도의 처음(다음 발이 올라오는 동안)에 이어진다.
+            float insertJolt = Jolt(t, magSeatedAt);
+            if (hasInsertedRound) { insertJolt += Jolt(t, newMagRiseStart); }
             float slideJolt = Jolt(t, slideHomeAt);
 
             Vector3 gunOffset = reloadOffset * poseWeight + insertJoltOffset * insertJolt + slideJoltOffset * slideJolt;
@@ -168,9 +165,8 @@ namespace Allike.Player
             else
             {
                 // 새 탄창: 아래에서 입구까지 올라와 잠깐 멈췄다가, 빠르게 밀려 들어간다.
-                float local = t < magSeatedAt ? newMagRiseStart + Mathf.Repeat((t - newMagRiseStart) * insertRepeats, insertSpan) : t;
-                float rise = EaseOutCubic(Phase(local, newMagRiseStart, newMagRiseEnd));
-                float insert = Phase(local, magInsertStart, magSeatedAt);
+                float rise = EaseOutCubic(Phase(t, newMagRiseStart, newMagRiseEnd));
+                float insert = Phase(t, magInsertStart, magSeatedAt);
                 magazineOut = newMagEntranceDepth * (1f - insert * insert);
                 magazineDrop = newMagRiseDistance * (1f - rise);
             }
